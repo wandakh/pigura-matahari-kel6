@@ -1,0 +1,16 @@
+﻿<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Distributor extends Model
+{
+    protected $table = 'distributor';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'nama', 'kontak', 'alamat'
+    ];
+}
