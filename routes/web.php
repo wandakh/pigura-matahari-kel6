@@ -1,11 +1,15 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BerandaController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Halaman Landing / Katalog Publik
+
 Route::get('/', function () {
-    return redirect()->route('login');
+    return Auth::check()
+        ? redirect()->route('beranda')
+        : redirect()->route('login');
 });
 
 // Autentikasi 1 Pintu untuk Pemilik, Karyawan, & Pelanggan
@@ -20,8 +24,9 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-
 Route::middleware('auth')->group(function () {
+    Route::get('/beranda', [BerandaController::class, 'index'])->name('beranda');
+
     require __DIR__ . '/crm.php';
     require __DIR__ . '/pesanan.php';
     require __DIR__ . '/stok.php';

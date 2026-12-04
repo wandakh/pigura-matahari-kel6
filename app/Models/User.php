@@ -37,4 +37,50 @@ class User extends Authenticatable
     {
         return $this->hasOne(Pelanggan::class, 'user_id');
     }
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function promosi(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Promosi::class, 'dibuat_oleh');
+    }
+
+    public function pesananDicatat(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pesanan::class, 'dicatat_oleh');
+    }
+
+    public function pembayaranDicatat(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pembayaran::class, 'dicatat_oleh');
+    }
+
+    public function purchaseOrder(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\PurchaseOrder::class, 'dibuat_oleh');
+    }
+
+    public function penerimaanBarang(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\PenerimaanBarang::class, 'diterima_oleh');
+    }
+
+    public function pengeluaranDicatat(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pengeluaran::class, 'dicatat_oleh');
+    }
+
+    public function pengeluaranGaji(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pengeluaran::class, 'karyawan_id');
+    }
+
+    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\MutasiStok::class, 'dicatat_oleh');
+    }
+
+    public function riwayatPerawatan(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\RiwayatPerawatan::class, 'dikonfirmasi_oleh');
+    }
 }

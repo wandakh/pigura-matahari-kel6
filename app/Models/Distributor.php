@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -13,4 +13,10 @@ class Distributor extends Model
     protected $fillable = [
         'nama', 'kontak', 'alamat'
     ];
+
+   
+    public function purchaseOrder(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\PurchaseOrder::class, 'distributor_id');
+    }
 }

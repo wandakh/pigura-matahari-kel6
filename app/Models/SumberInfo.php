@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -13,4 +13,10 @@ class SumberInfo extends Model
     protected $fillable = [
         'nama'
     ];
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function pelanggan(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pelanggan::class, 'sumber_info_id');
+    }
 }
