@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -13,4 +13,20 @@ class DetailPo extends Model
     protected $fillable = [
         'po_id', 'bahan_baku_id', 'jumlah', 'harga_kesepakatan'
     ];
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function purchaseOrder(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\PurchaseOrder::class, 'po_id');
+    }
+
+    public function bahanBaku(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\BahanBaku::class, 'bahan_baku_id');
+    }
+
+    public function detailPenerimaan(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\DetailPenerimaan::class, 'detail_po_id');
+    }
 }

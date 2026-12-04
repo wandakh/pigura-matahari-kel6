@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -13,4 +13,15 @@ class PiguraStandar extends Model
     protected $fillable = [
         'ukuran', 'harga', 'stok', 'batas_minimum'
     ];
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function detailPesanan(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\DetailPesanan::class, 'pigura_standar_id');
+    }
+
+    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\MutasiStok::class, 'pigura_standar_id');
+    }
 }

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 namespace App\Models;
 
@@ -13,4 +13,10 @@ class JadwalPerawatan extends Model
     protected $fillable = [
         'tugas', 'interval_hari', 'tanggal_berikutnya', 'aktif'
     ];
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function riwayat(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\RiwayatPerawatan::class, 'jadwal_id');
+    }
 }
