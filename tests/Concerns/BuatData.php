@@ -6,11 +6,6 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Helper data tes bersama. Pakai bersama DatabaseTransactions:
- *   use DatabaseTransactions, BuatData;
- * Semua insert memakai DB::table supaya tidak bergantung pada $fillable model.
- */
 trait BuatData
 {
     protected function buatUser(string $role = 'karyawan'): User
@@ -23,7 +18,6 @@ trait BuatData
         ]));
     }
 
-    /** Mengembalikan id pelanggan; bila $user diberikan, pelanggan terhubung ke akun itu. */
     protected function buatPelanggan(?User $user = null, string $nama = 'Pelanggan Tes'): int
     {
         return DB::table('pelanggan')->insertGetId([
@@ -56,23 +50,9 @@ trait BuatData
             ?? DB::table('bahan_baku')->insertGetId(['nama' => $nama, 'satuan' => 'lembar', 'stok' => 0, 'batas_minimum' => 0]);
     }
 
-    /** Menyetel stok lewat mutasi_stok (satu-satunya jalur yang sah; trigger yang mengubah kolom stok). */
-    protected function setStok(string $tabel, int $id, int $target, int $userId): void
+    protected function setStok(string $tabel, int $id, int $target, int $userId = 0): void
     {
-        $kolom = $tabel === 'bahan_baku' ? 'bahan_baku_id' : 'pigura_standar_id';
-        $sekarang = (int) DB::table($tabel)->where('id', $id)->value('stok');
-
-        if ($target === $sekarang) {
-            return;
-        }
-
-        DB::table('mutasi_stok')->insert([
-            $kolom         => $id,
-            'jenis'        => $target > $sekarang ? 'masuk' : 'keluar',
-            'jumlah'       => abs($target - $sekarang),
-            'sumber'       => 'koreksi',
-            'dicatat_oleh' => $userId,
-        ]);
+        DB::table($tabel)->where('id', $id)->update(['stok' => $target]);
     }
 
     protected function stokSekarang(string $tabel, int $id): int
@@ -80,7 +60,6 @@ trait BuatData
         return (int) DB::table($tabel)->where('id', $id)->value('stok');
     }
 
-    /** Pesanan custom tanpa detail (tidak menyentuh stok). Status 'diterima' dan seterusnya wajib dicatat_oleh. */
     protected function buatPesanan(int $pelangganId, array $o = []): int
     {
         return DB::table('pesanan')->insertGetId(array_merge([
@@ -91,7 +70,15 @@ trait BuatData
             'asal'          => 'toko',
             'status'        => 'menunggu_konfirmasi',
             'tanggal_pesan' => today()->toDateString(),
-            'total_harga'   => 100000,
         ], $o));
+    }
+
+    protected function buatAkunPembayaran(string $metode = 'transfer', array $o = []): int
+    {
+        $default = $metode === 'qris'
+            ? ['metode' => 'qris', 'nama_bank' => null, 'no_rekening' => null, 'atas_nama' => 'Toko Tes', 'gambar_qris' => 'qris/tes.png', 'aktif' => 1]
+            : ['metode' => 'transfer', 'nama_bank' => 'BCA', 'no_rekening' => '999888777', 'atas_nama' => 'Pemilik Tes', 'gambar_qris' => null, 'aktif' => 1];
+
+        return DB::table('akun_pembayaran')->insertGetId(array_merge($default, $o));
     }
 }
