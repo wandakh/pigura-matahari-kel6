@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 class BerandaController extends Controller
 {
-    // View: beranda — variabel: $user, $menu (array label + url, hanya route yang sudah ada)
     public function index()
     {
-        $user = auth()->user();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
         $kandidat = match ($user->role) {
             'pemilik' => [
