@@ -14,7 +14,7 @@ class DetailPenerimaan extends Model
         'penerimaan_id', 'detail_po_id', 'jumlah_diterima'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+    
     public function penerimaan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\PenerimaanBarang::class, 'penerimaan_id');

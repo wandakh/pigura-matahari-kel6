@@ -14,7 +14,7 @@ class JadwalPerawatan extends Model
         'tugas', 'interval_hari', 'tanggal_berikutnya', 'aktif'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+   
     public function riwayat(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\RiwayatPerawatan::class, 'jadwal_id');

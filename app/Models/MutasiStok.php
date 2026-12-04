@@ -14,7 +14,7 @@ class MutasiStok extends Model
         'bahan_baku_id', 'pigura_standar_id', 'jenis', 'jumlah', 'sumber', 'detail_penerimaan_id', 'detail_pesanan_id', 'dicatat_oleh', 'tanggal', 'catatan'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+   
     public function bahanBaku(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\BahanBaku::class, 'bahan_baku_id');

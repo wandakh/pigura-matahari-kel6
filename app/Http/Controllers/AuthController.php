@@ -16,7 +16,7 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request)
     {
-        // Tabel users tidak punya kolom remember_token, jadi tanpa "remember me".
+        
         if (! Auth::attempt($request->only('username', 'password'))) {
             return back()
                 ->withErrors(['username' => 'Username atau password salah.'])

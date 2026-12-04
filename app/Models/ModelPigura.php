@@ -14,7 +14,7 @@ class ModelPigura extends Model
         'nama', 'deskripsi', 'foto', 'harga', 'aktif'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+  
     public function warna(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\WarnaPigura::class, 'model_id');

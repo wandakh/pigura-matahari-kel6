@@ -14,7 +14,7 @@ class DetailPesanan extends Model
         'pesanan_id', 'model_id', 'warna_id', 'pigura_standar_id', 'jenis_bingkai', 'panjang_cm', 'lebar_cm', 'jumlah', 'harga_satuan'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+
     public function pesanan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\Pesanan::class, 'pesanan_id');

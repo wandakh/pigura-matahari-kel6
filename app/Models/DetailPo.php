@@ -14,7 +14,7 @@ class DetailPo extends Model
         'po_id', 'bahan_baku_id', 'jumlah', 'harga_kesepakatan'
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
+   
     public function purchaseOrder(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\PurchaseOrder::class, 'po_id');

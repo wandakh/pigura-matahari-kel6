@@ -29,7 +29,7 @@ class Pelanggan extends Model
         return $this->belongsTo(SumberInfo::class, 'sumber_info_id');
     }
 
-    // --- Relasi (tools/add_relations.php) ---
+    
     public function pesanan(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\Pesanan::class, 'pelanggan_id');
