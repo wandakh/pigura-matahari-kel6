@@ -3,25 +3,51 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pembayaran extends Model
 {
     protected $table = 'pembayaran';
 
-    public $timestamps = false;
-
     protected $fillable = [
-        'pesanan_id', 'dicatat_oleh', 'jenis', 'nominal', 'tanggal'
+        'pesanan_id',
+        'jenis',
+        'metode',
+        'nominal',
+        'tanggal',
+        'status',
+        'akun_pembayaran_id',
+        'bukti_path',
+        'no_referensi',
+        'dibuat_oleh',
+        'diverifikasi_oleh',
+        'diverifikasi_pada',
+        'catatan',
     ];
 
-    // --- Relasi (tools/add_relations.php) ---
-    public function pesanan(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    protected $casts = [
+        'nominal'           => 'decimal:2',
+        'tanggal'           => 'datetime',
+        'diverifikasi_pada' => 'datetime',
+    ];
+
+    public function pesanan(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Pesanan::class, 'pesanan_id');
+        return $this->belongsTo(Pesanan::class, 'pesanan_id');
     }
 
-    public function pencatat(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function akunPembayaran(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\User::class, 'dicatat_oleh');
+        return $this->belongsTo(AkunPembayaran::class, 'akun_pembayaran_id');
+    }
+
+    public function pencatat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dibuat_oleh');
+    }
+
+    public function verifikator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
 }

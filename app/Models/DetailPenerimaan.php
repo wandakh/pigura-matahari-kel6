@@ -25,8 +25,4 @@ class DetailPenerimaan extends Model
         return $this->belongsTo(\App\Models\DetailPo::class, 'detail_po_id');
     }
 
-    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(\App\Models\MutasiStok::class, 'detail_penerimaan_id');
-    }
 }

@@ -19,7 +19,10 @@ class DataContohSeeder extends Seeder
         foreach ($katalog as $m) {
             $modelId = DB::table('model_pigura')->where('nama', $m['nama'])->value('id')
                 ?? DB::table('model_pigura')->insertGetId([
-                    'nama' => $m['nama'], 'deskripsi' => $m['deskripsi'], 'harga' => $m['harga'], 'aktif' => 1,
+                    'nama' => $m['nama'],
+                    'deskripsi' => $m['deskripsi'],
+                    'harga' => $m['harga'],
+                    'aktif' => 1,
                 ]);
 
             foreach ($m['warna'] as $warna) {
@@ -29,29 +32,62 @@ class DataContohSeeder extends Seeder
                 }
             }
         }
+        if (! DB::table('akun_pembayaran')->where('metode', 'transfer')->exists()) {
+            DB::table('akun_pembayaran')->insert([
+                'metode'      => 'transfer',
+                'nama_bank'   => 'BCA',
+                'no_rekening' => '1234567890',
+                'atas_nama'   => 'Agus Haricahyono',
+                'gambar_qris' => null,
+                'aktif'       => 1,
+            ]);
+        }
 
-        
+        if (! DB::table('akun_pembayaran')->where('metode', 'qris')->exists()) {
+            DB::table('akun_pembayaran')->insert([
+                'metode'      => 'qris',
+                'nama_bank'   => null,
+                'no_rekening' => null,
+                'atas_nama'   => 'Pigura Matahari Purwokerto',
+                'gambar_qris' => 'qris/qris-contoh.png',
+                'aktif'       => 1,
+            ]);
+        }
+
+
         $sumberId = DB::table('sumber_info')->orderBy('id')->value('id');
 
         if (! DB::table('pelanggan')->whereNull('user_id')->where('nama', 'Budi (Walk-in Contoh)')->exists()) {
             DB::table('pelanggan')->insert([
-                'user_id' => null, 'sumber_info_id' => $sumberId, 'nama' => 'Budi (Walk-in Contoh)',
-                'jenis' => 'individu', 'no_hp' => '081234567890', 'alamat' => 'Purwokerto',
+                'user_id' => null,
+                'sumber_info_id' => $sumberId,
+                'nama' => 'Budi (Walk-in Contoh)',
+                'jenis' => 'individu',
+                'no_hp' => '081234567890',
+                'alamat' => 'Purwokerto',
             ]);
         }
         if (! DB::table('pelanggan')->whereNull('user_id')->where('nama', 'Studio Foto Contoh')->exists()) {
             DB::table('pelanggan')->insert([
-                'user_id' => null, 'sumber_info_id' => $sumberId, 'nama' => 'Studio Foto Contoh',
-                'jenis' => 'reseller', 'no_hp' => '081298765432', 'alamat' => 'Purwokerto',
+                'user_id' => null,
+                'sumber_info_id' => $sumberId,
+                'nama' => 'Studio Foto Contoh',
+                'jenis' => 'reseller',
+                'no_hp' => '081298765432',
+                'alamat' => 'Purwokerto',
             ]);
         }
 
-        
+
         $pemilikId = DB::table('users')->where('username', 'pemilik')->value('id');
         if ($pemilikId && ! DB::table('promosi')->where('judul', 'Diskon Awal Tahun (Contoh)')->exists()) {
             DB::table('promosi')->insert([
-                'dibuat_oleh' => $pemilikId, 'judul' => 'Diskon Awal Tahun (Contoh)',
-                'isi' => 'Potongan untuk pemesanan bingkai custom.', 'mulai' => null, 'selesai' => null, 'aktif' => 1,
+                'dibuat_oleh' => $pemilikId,
+                'judul' => 'Diskon Awal Tahun (Contoh)',
+                'isi' => 'Potongan untuk pemesanan bingkai custom.',
+                'mulai' => null,
+                'selesai' => null,
+                'aktif' => 1,
             ]);
         }
     }

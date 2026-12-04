@@ -74,13 +74,13 @@ class User extends Authenticatable
         return $this->hasMany(\App\Models\Pengeluaran::class, 'karyawan_id');
     }
 
-    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(\App\Models\MutasiStok::class, 'dicatat_oleh');
-    }
 
     public function riwayatPerawatan(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(\App\Models\RiwayatPerawatan::class, 'dikonfirmasi_oleh');
     }
+    public function pembayaranDiverifikasi(): \Illuminate\Database\Eloquent\Relations\HasMany
+{
+    return $this->hasMany(Pembayaran::class, 'diverifikasi_oleh');
+}
 }
