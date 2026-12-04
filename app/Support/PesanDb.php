@@ -4,18 +4,32 @@ namespace App\Support;
 
 use Illuminate\Database\QueryException;
 
-/**
- * Menerjemahkan error database (trigger, CHECK, FK, UNIQUE) jadi pesan yang aman ditampilkan ke pengguna.
- * Pemakaian:
- *   try { ... } catch (QueryException $e) { return back()->withErrors(['umum' => PesanDb::ramah($e)]); }
- */
 class PesanDb
 {
     public static function ramah(QueryException $e): string
     {
         $pesan = $e->getMessage();
 
-        if (str_contains($pesan, 'Stok tidak mencukupi')) {
+        $aturanProsedur = [
+            'Pembayaran tunai hanya untuk pesanan offline (toko)',
+            'Nominal pembayaran melebihi sisa tagihan pesanan',
+            'Pesanan standar wajib memilih ukuran pigura standar',
+            'Pesanan custom tidak boleh memakai ukuran pigura standar',
+            'Item yang diterima bukan bagian dari PO penerimaan ini',
+            'Jumlah diterima melebihi jumlah yang dipesan di PO',
+            'Penerimaan barang tidak boleh diubah; catat koreksi stok secara terpisah',
+            'Penerimaan barang tidak boleh dihapus; catat koreksi stok secara terpisah',
+            'Pesanan tidak ada atau statusnya tidak bisa diterima',
+            'Pesanan tidak ada atau sudah dikerjakan sehingga tidak bisa dibatalkan',
+        ];
+
+        foreach ($aturanProsedur as $aturan) {
+            if (str_contains($pesan, $aturan)) {
+                return $aturan . '.';
+            }
+        }
+
+        if (str_contains($pesan, 'Stok tidak mencukupi') || str_contains($pesan, 'ck_pstd_stok') || str_contains($pesan, 'ck_bahan_stok')) {
             return 'Stok tidak mencukupi.';
         }
         if (str_contains($pesan, 'Duplicate entry')) {
@@ -31,7 +45,7 @@ class PesanDb
             return 'Data melanggar aturan database, periksa kembali isiannya.';
         }
 
-        report($e); // error tak dikenal tetap tercatat di log
+        report($e);
         return 'Terjadi kesalahan database. Coba lagi atau hubungi Tech Lead.';
     }
 }
