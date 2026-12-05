@@ -50,4 +50,15 @@ class Pembayaran extends Model
     {
         return $this->belongsTo(User::class, 'diverifikasi_oleh');
     }
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function pembuat(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'dibuat_oleh');
+    }
+
+    public function pemverifikasi(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\User::class, 'diverifikasi_oleh');
+    }
 }

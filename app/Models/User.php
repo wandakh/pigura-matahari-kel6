@@ -83,4 +83,10 @@ class User extends Authenticatable
 {
     return $this->hasMany(Pembayaran::class, 'diverifikasi_oleh');
 }
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function pembayaranDibuat(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\Pembayaran::class, 'dibuat_oleh');
+    }
 }
