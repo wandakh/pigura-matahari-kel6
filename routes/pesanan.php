@@ -4,6 +4,7 @@
 
 use App\Http\Controllers\Pesanan\DataController;
 use App\Http\Controllers\Pesanan\PesananController;
+use App\Http\Controllers\Pesanan\PesananSayaController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
@@ -14,5 +15,14 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
     // Pemilik + karyawan
     Route::middleware('role:pemilik,karyawan')->group(function () {
         Route::resource('pesanan', PesananController::class)->only(['index', 'create', 'store', 'show']);
+    });
+
+    // Pelanggan saja
+    Route::middleware('role:pelanggan')->prefix('saya')->name('saya.')->group(function () {
+        Route::get('/', [PesananSayaController::class, 'index'])->name('index');
+        Route::get('buat', [PesananSayaController::class, 'create'])->name('create');
+        Route::post('/', [PesananSayaController::class, 'store'])->name('store');
+        Route::get('{pesanan}', [PesananSayaController::class, 'show'])->name('show');
+        Route::patch('{pesanan}/batal', [PesananSayaController::class, 'batal'])->name('batal');
     });
 });
