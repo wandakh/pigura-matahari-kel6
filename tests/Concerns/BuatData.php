@@ -6,17 +6,9 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Helper data tes bersama. Pakai bersama DatabaseTransactions:
- *   use DatabaseTransactions, BuatData;
- * Semua insert memakai DB::table supaya tidak bergantung pada $fillable model.
- *
- * PENTING: prosedur database (sp_terima_pesanan, sp_batalkan_pesanan, sp_konfirmasi_perawatan) memakai START TRANSACTION,
- * yang otomatis meng-commit transaksi tes. Tes yang memanggilnya memanggil butuhDatabaseTes() dan hanya jalan di database *_test.
- */
+
 trait BuatData
 {
-    /** Lewati tes ini kecuali berjalan di database khusus tes (nama berakhiran _test). */
     protected function butuhDatabaseTes(): void
     {
         if (! str_ends_with((string) DB::getDatabaseName(), '_test')) {
