@@ -2,33 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 class BerandaController extends Controller
 {
+    // View: beranda — variabel: $user, $menu (array label + url; hanya route yang sudah ada)
     public function index()
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
+        $user = auth()->user();
 
         $kandidat = match ($user->role) {
             'pemilik' => [
-                'Katalog model'  => 'crm.model-pigura.index',
-                'Pelanggan'      => 'crm.pelanggan.index',
-                'Sumber info'    => 'crm.sumber-info.index',
-                'Promosi'        => 'crm.promosi.index',
-                'Akun karyawan'  => 'crm.akun-karyawan.index',
+                'Dashboard'            => 'keuangan.dashboard',
+                'Laporan keuangan'     => 'keuangan.laporan',
+                'Pengeluaran'          => 'keuangan.pengeluaran.index',
+                'Jadwal perawatan'     => 'keuangan.jadwal-perawatan.index',
+                'Pesanan'              => 'pesanan.pesanan.index',
+                'Antrean konfirmasi'   => 'pesanan.antrean.index',
+                'Purchase order'       => 'stok.purchase-order.index',
+                'Penerimaan barang'    => 'stok.penerimaan.index',
+                'Stok pigura standar'  => 'stok.pigura-standar.index',
+                'Bahan baku'           => 'stok.bahan-baku.index',
+                'Distributor'          => 'stok.distributor.index',
+                'Mutasi stok'          => 'stok.mutasi.index',
+                'Stok menipis'         => 'stok.menipis',
+                'Katalog model'        => 'crm.model-pigura.index',
+                'Pelanggan'            => 'crm.pelanggan.index',
+                'Sumber info'          => 'crm.sumber-info.index',
+                'Promosi'              => 'crm.promosi.index',
+                'Akun karyawan'        => 'crm.akun-karyawan.index',
             ],
             'karyawan' => [
-                'Katalog model'  => 'crm.model-pigura.index',
-                'Pelanggan'      => 'crm.pelanggan.index',
-                'Sumber info'    => 'crm.sumber-info.index',
+                'Pesanan'              => 'pesanan.pesanan.index',
+                'Catat pesanan toko'   => 'pesanan.pesanan.create',
+                'Antrean konfirmasi'   => 'pesanan.antrean.index',
+                'Penerimaan barang'    => 'stok.penerimaan.index',
+                'Mutasi stok'          => 'stok.mutasi.index',
+                'Stok menipis'         => 'stok.menipis',
+                'Perawatan jatuh tempo' => 'keuangan.perawatan.index',
+                'Katalog model'        => 'crm.model-pigura.index',
+                'Pelanggan'            => 'crm.pelanggan.index',
+                'Sumber info'          => 'crm.sumber-info.index',
             ],
             default => [
-                'Katalog'        => 'crm.katalog',
-                'Promosi aktif'  => 'crm.promosi-aktif',
-                'Profil saya'    => 'crm.profil.edit',
+                'Pesan sekarang'       => 'pesanan.saya.create',
+                'Pesanan saya'         => 'pesanan.saya.index',
+                'Katalog'              => 'crm.katalog',
+                'Promosi aktif'        => 'crm.promosi-aktif',
+                'Profil saya'          => 'crm.profil.edit',
             ],
         };
 

@@ -34,4 +34,8 @@ class Pesanan extends Model
     {
         return $this->hasMany(\App\Models\Pembayaran::class, 'pesanan_id');
     }
+    public function tagihan(): \Illuminate\Database\Eloquent\Relations\HasOne
+{
+    return $this->hasOne(VPesananTagihan::class, 'pesanan_id');
+}
 }

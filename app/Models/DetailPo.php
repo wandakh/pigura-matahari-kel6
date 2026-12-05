@@ -29,4 +29,10 @@ class DetailPo extends Model
     {
         return $this->hasMany(\App\Models\DetailPenerimaan::class, 'detail_po_id');
     }
+
+    // --- Relasi (tools/add_relations.php) ---
+    public function piguraStandar(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\PiguraStandar::class, 'pigura_standar_id');
+    }
 }

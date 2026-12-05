@@ -35,8 +35,4 @@ class DetailPesanan extends Model
         return $this->belongsTo(\App\Models\PiguraStandar::class, 'pigura_standar_id');
     }
 
-    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(\App\Models\MutasiStok::class, 'detail_pesanan_id');
-    }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -36,6 +37,17 @@ class LoginTest extends TestCase
         $user = $this->buatUser('karyawan');
 
         $this->post('/login', ['username' => $user->username, 'password' => 'salah'])
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_akun_nonaktif_tidak_bisa_login(): void
+    {
+        $user = $this->buatUser('karyawan');
+        DB::table('users')->where('id', $user->id)->update(['aktif' => 0]);
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'password123'])
             ->assertSessionHasErrors('username');
 
         $this->assertGuest();

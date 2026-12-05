@@ -18,80 +18,57 @@ SPEC = [
     ("user", "pelanggan", "hasOne", "pelanggan", "user_id"),
     ("user", "promosi", "hasMany", "promosi", "dibuat_oleh"),
     ("user", "pesananDicatat", "hasMany", "pesanan", "dicatat_oleh"),
-    ("user", "pembayaranDicatat", "hasMany", "pembayaran", "dicatat_oleh"),
     ("user", "purchaseOrder", "hasMany", "purchaseorder", "dibuat_oleh"),
     ("user", "penerimaanBarang", "hasMany", "penerimaanbarang", "diterima_oleh"),
     ("user", "pengeluaranDicatat", "hasMany", "pengeluaran", "dicatat_oleh"),
     ("user", "pengeluaranGaji", "hasMany", "pengeluaran", "karyawan_id"),
-    ("user", "mutasiStok", "hasMany", "mutasistok", "dicatat_oleh"),
     ("user", "riwayatPerawatan", "hasMany", "riwayatperawatan", "dikonfirmasi_oleh"),
-
     ("pelanggan", "user", "belongsTo", "user", "user_id"),
     ("pelanggan", "sumberInfo", "belongsTo", "sumberinfo", "sumber_info_id"),
     ("pelanggan", "pesanan", "hasMany", "pesanan", "pelanggan_id"),
-
     ("sumberinfo", "pelanggan", "hasMany", "pelanggan", "sumber_info_id"),
-
     ("modelpigura", "warna", "hasMany", "warnapigura", "model_id"),
     ("modelpigura", "detailPesanan", "hasMany", "detailpesanan", "model_id"),
-
     ("warnapigura", "modelPigura", "belongsTo", "modelpigura", "model_id"),
     ("warnapigura", "detailPesanan", "hasMany", "detailpesanan", "warna_id"),
-
     ("promosi", "pembuat", "belongsTo", "user", "dibuat_oleh"),
-
     ("pesanan", "pelanggan", "belongsTo", "pelanggan", "pelanggan_id"),
     ("pesanan", "pencatat", "belongsTo", "user", "dicatat_oleh"),
     ("pesanan", "detail", "hasMany", "detailpesanan", "pesanan_id"),
     ("pesanan", "pembayaran", "hasMany", "pembayaran", "pesanan_id"),
-
     ("detailpesanan", "pesanan", "belongsTo", "pesanan", "pesanan_id"),
     ("detailpesanan", "modelPigura", "belongsTo", "modelpigura", "model_id"),
     ("detailpesanan", "warna", "belongsTo", "warnapigura", "warna_id"),
     ("detailpesanan", "piguraStandar", "belongsTo", "pigurastandar", "pigura_standar_id"),
-    ("detailpesanan", "mutasiStok", "hasMany", "mutasistok", "detail_pesanan_id"),
-
     ("pembayaran", "pesanan", "belongsTo", "pesanan", "pesanan_id"),
-    ("pembayaran", "pencatat", "belongsTo", "user", "dicatat_oleh"),
-
     ("pigurastandar", "detailPesanan", "hasMany", "detailpesanan", "pigura_standar_id"),
-    ("pigurastandar", "mutasiStok", "hasMany", "mutasistok", "pigura_standar_id"),
-
     ("bahanbaku", "detailPo", "hasMany", "detailpo", "bahan_baku_id"),
-    ("bahanbaku", "mutasiStok", "hasMany", "mutasistok", "bahan_baku_id"),
-
     ("distributor", "purchaseOrder", "hasMany", "purchaseorder", "distributor_id"),
-
     ("purchaseorder", "distributor", "belongsTo", "distributor", "distributor_id"),
     ("purchaseorder", "pembuat", "belongsTo", "user", "dibuat_oleh"),
     ("purchaseorder", "detail", "hasMany", "detailpo", "po_id"),
     ("purchaseorder", "penerimaan", "hasMany", "penerimaanbarang", "po_id"),
-
     ("detailpo", "purchaseOrder", "belongsTo", "purchaseorder", "po_id"),
     ("detailpo", "bahanBaku", "belongsTo", "bahanbaku", "bahan_baku_id"),
     ("detailpo", "detailPenerimaan", "hasMany", "detailpenerimaan", "detail_po_id"),
-
     ("penerimaanbarang", "purchaseOrder", "belongsTo", "purchaseorder", "po_id"),
     ("penerimaanbarang", "penerima", "belongsTo", "user", "diterima_oleh"),
     ("penerimaanbarang", "detail", "hasMany", "detailpenerimaan", "penerimaan_id"),
-
     ("detailpenerimaan", "penerimaan", "belongsTo", "penerimaanbarang", "penerimaan_id"),
     ("detailpenerimaan", "detailPo", "belongsTo", "detailpo", "detail_po_id"),
-    ("detailpenerimaan", "mutasiStok", "hasMany", "mutasistok", "detail_penerimaan_id"),
-
-    ("mutasistok", "bahanBaku", "belongsTo", "bahanbaku", "bahan_baku_id"),
-    ("mutasistok", "piguraStandar", "belongsTo", "pigurastandar", "pigura_standar_id"),
-    ("mutasistok", "detailPenerimaan", "belongsTo", "detailpenerimaan", "detail_penerimaan_id"),
-    ("mutasistok", "detailPesanan", "belongsTo", "detailpesanan", "detail_pesanan_id"),
-    ("mutasistok", "pencatat", "belongsTo", "user", "dicatat_oleh"),
-
     ("pengeluaran", "pencatat", "belongsTo", "user", "dicatat_oleh"),
     ("pengeluaran", "karyawan", "belongsTo", "user", "karyawan_id"),
-
     ("jadwalperawatan", "riwayat", "hasMany", "riwayatperawatan", "jadwal_id"),
-
     ("riwayatperawatan", "jadwal", "belongsTo", "jadwalperawatan", "jadwal_id"),
     ("riwayatperawatan", "pengonfirmasi", "belongsTo", "user", "dikonfirmasi_oleh"),
+    ("user", "pembayaranDibuat", "hasMany", "pembayaran", "dibuat_oleh"),
+    ("user", "pembayaranDiverifikasi", "hasMany", "pembayaran", "diverifikasi_oleh"),
+    ("pembayaran", "pembuat", "belongsTo", "user", "dibuat_oleh"),
+    ("pembayaran", "pemverifikasi", "belongsTo", "user", "diverifikasi_oleh"),
+    ("pembayaran", "akunPembayaran", "belongsTo", "akunpembayaran", "akun_pembayaran_id"),
+    ("akunpembayaran", "pembayaran", "hasMany", "pembayaran", "akun_pembayaran_id"),
+    ("detailpo", "piguraStandar", "belongsTo", "pigurastandar", "pigura_standar_id"),
+    ("pigurastandar", "detailPo", "hasMany", "detailpo", "pigura_standar_id"),
 ]
 
 

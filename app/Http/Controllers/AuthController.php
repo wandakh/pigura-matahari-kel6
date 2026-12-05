@@ -16,10 +16,11 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request)
     {
-        
-        if (! Auth::attempt($request->only('username', 'password'))) {
+        // Tabel users tidak punya kolom remember_token, jadi tanpa "remember me".
+        // 'aktif' => 1: akun yang dinonaktifkan pemilik (users.aktif = 0) tidak bisa masuk.
+        if (! Auth::attempt($request->only('username', 'password') + ['aktif' => 1])) {
             return back()
-                ->withErrors(['username' => 'Username atau password salah.'])
+                ->withErrors(['username' => 'Username atau password salah, atau akun dinonaktifkan.'])
                 ->onlyInput('username');
         }
 

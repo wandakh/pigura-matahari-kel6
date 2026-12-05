@@ -20,8 +20,9 @@ class PiguraStandar extends Model
         return $this->hasMany(\App\Models\DetailPesanan::class, 'pigura_standar_id');
     }
 
-    public function mutasiStok(): \Illuminate\Database\Eloquent\Relations\HasMany
+    // --- Relasi (tools/add_relations.php) ---
+    public function detailPo(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(\App\Models\MutasiStok::class, 'pigura_standar_id');
+        return $this->hasMany(\App\Models\DetailPo::class, 'pigura_standar_id');
     }
 }
