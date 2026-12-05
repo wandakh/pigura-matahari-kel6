@@ -15,6 +15,12 @@ class PesanDb
     {
         $pesan = $e->getMessage();
 
+        // Aturan di database (SIGNAL SQLSTATE '45000') sengaja ditulis dalam bahasa pengguna: tampilkan apa adanya.
+        // Contoh: "Nominal pembayaran melebihi sisa tagihan pesanan".
+        if (preg_match('/1644 (.+?) \(Connection:/s', $pesan, $m)) {
+            return trim($m[1]);
+        }
+
         if (str_contains($pesan, 'Stok tidak mencukupi')) {
             return 'Stok tidak mencukupi.';
         }

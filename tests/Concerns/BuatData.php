@@ -10,9 +10,20 @@ use Illuminate\Support\Facades\Hash;
  * Helper data tes bersama. Pakai bersama DatabaseTransactions:
  *   use DatabaseTransactions, BuatData;
  * Semua insert memakai DB::table supaya tidak bergantung pada $fillable model.
+ *
+ * PENTING: prosedur database (sp_terima_pesanan, sp_batalkan_pesanan, sp_konfirmasi_perawatan) memakai START TRANSACTION,
+ * yang otomatis meng-commit transaksi tes. Tes yang memanggilnya memanggil butuhDatabaseTes() dan hanya jalan di database *_test.
  */
 trait BuatData
 {
+    /** Lewati tes ini kecuali berjalan di database khusus tes (nama berakhiran _test). */
+    protected function butuhDatabaseTes(): void
+    {
+        if (! str_ends_with((string) DB::getDatabaseName(), '_test')) {
+            $this->markTestSkipped('Tes ini memanggil prosedur database yang meng-commit data. Jalankan di database *_test (lihat PANDUAN-TIM.md).');
+        }
+    }
+
     protected function buatUser(string $role = 'karyawan'): User
     {
         return User::unguarded(fn () => User::create([
@@ -56,23 +67,10 @@ trait BuatData
             ?? DB::table('bahan_baku')->insertGetId(['nama' => $nama, 'satuan' => 'lembar', 'stok' => 0, 'batas_minimum' => 0]);
     }
 
-    /** Menyetel stok lewat mutasi_stok (satu-satunya jalur yang sah; trigger yang mengubah kolom stok). */
-    protected function setStok(string $tabel, int $id, int $target, int $userId): void
+    /** Menyetel stok langsung (tabel mutasi_stok sudah tidak ada). $userId dibiarkan ada demi kompatibilitas pemanggil lama. */
+    protected function setStok(string $tabel, int $id, int $target, int $userId = 0): void
     {
-        $kolom = $tabel === 'bahan_baku' ? 'bahan_baku_id' : 'pigura_standar_id';
-        $sekarang = (int) DB::table($tabel)->where('id', $id)->value('stok');
-
-        if ($target === $sekarang) {
-            return;
-        }
-
-        DB::table('mutasi_stok')->insert([
-            $kolom         => $id,
-            'jenis'        => $target > $sekarang ? 'masuk' : 'keluar',
-            'jumlah'       => abs($target - $sekarang),
-            'sumber'       => 'koreksi',
-            'dicatat_oleh' => $userId,
-        ]);
+        DB::table($tabel)->where('id', $id)->update(['stok' => $target]);
     }
 
     protected function stokSekarang(string $tabel, int $id): int
@@ -80,10 +78,14 @@ trait BuatData
         return (int) DB::table($tabel)->where('id', $id)->value('stok');
     }
 
-    /** Pesanan custom tanpa detail (tidak menyentuh stok). Status 'diterima' dan seterusnya wajib dicatat_oleh. */
-    protected function buatPesanan(int $pelangganId, array $o = []): int
+    /**
+     * Pesanan + satu detail yang membuat total tagihan = $total (total dihitung view dari detail_pesanan, tidak ada kolom total).
+     * $total = null: tanpa detail (tes yang menambah detailnya sendiri).
+     * Jenis 'standar' memakai ukuran 4R, jenis 'custom' memakai panjang/lebar (aturan ck_dp_ukuran dan trigger detail).
+     */
+    protected function buatPesanan(int $pelangganId, array $o = [], ?float $total = 100000): int
     {
-        return DB::table('pesanan')->insertGetId(array_merge([
+        $pesananId = DB::table('pesanan')->insertGetId(array_merge([
             'no_nota'       => 'T-' . strtoupper(uniqid()),
             'pelanggan_id'  => $pelangganId,
             'dicatat_oleh'  => null,
@@ -91,7 +93,46 @@ trait BuatData
             'asal'          => 'toko',
             'status'        => 'menunggu_konfirmasi',
             'tanggal_pesan' => today()->toDateString(),
-            'total_harga'   => 100000,
         ], $o));
+
+        if ($total !== null) {
+            [$modelId] = $this->buatModelDenganWarna();
+            $standar = ($o['jenis'] ?? 'custom') === 'standar';
+
+            DB::table('detail_pesanan')->insert([
+                'pesanan_id'        => $pesananId,
+                'model_id'          => $modelId,
+                'pigura_standar_id' => $standar ? $this->idStandar('4R') : null,
+                'panjang_cm'        => $standar ? null : 20,
+                'lebar_cm'          => $standar ? null : 30,
+                'jumlah'            => 1,
+                'harga_satuan'      => $total,
+            ]);
+        }
+
+        return $pesananId;
+    }
+
+    /** Pembayaran langsung terverifikasi (tunai, aman untuk pesanan toko). Timpa kolom lewat $o. */
+    protected function buatPembayaran(int $pesananId, int $dibuatOleh, float $nominal, array $o = []): int
+    {
+        return DB::table('pembayaran')->insertGetId(array_merge([
+            'pesanan_id'  => $pesananId,
+            'jenis'       => 'dp',
+            'metode'      => 'tunai',
+            'nominal'     => $nominal,
+            'dibuat_oleh' => $dibuatOleh,
+        ], $o));
+    }
+
+    protected function buatAkunPembayaran(string $metode = 'transfer', array $o = []): int
+    {
+        $isi = $metode === 'transfer'
+            ? ['nama_bank' => 'BCA', 'no_rekening' => '1234567890']
+            : ['gambar_qris' => 'qris/contoh.png'];
+
+        return DB::table('akun_pembayaran')->insertGetId(array_merge([
+            'metode' => $metode, 'atas_nama' => 'Pigura Matahari', 'aktif' => 1,
+        ], $isi, $o));
     }
 }
