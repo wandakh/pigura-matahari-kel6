@@ -4,6 +4,9 @@
 
 use App\Http\Controllers\Crm\KatalogController;
 use App\Http\Controllers\Crm\ModelPiguraController;
+use App\Http\Controllers\Crm\PelangganController;
+use App\Http\Controllers\Crm\ProfilController;
+use App\Http\Controllers\Crm\SumberInfoController;
 use App\Http\Controllers\Crm\WarnaPiguraController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +14,12 @@ Route::prefix('crm')->name('crm.')->group(function () {
 
     // Semua role yang sudah login
     Route::get('katalog', [KatalogController::class, 'index'])->name('katalog');
+
+    // Pelanggan: profil sendiri (selalu berdasarkan akun yang login, tidak ada id di URL)
+    Route::middleware('role:pelanggan')->group(function () {
+        Route::get('profil', [ProfilController::class, 'edit'])->name('profil.edit');
+        Route::put('profil', [ProfilController::class, 'update'])->name('profil.update');
+    });
 
     // Pemilik + karyawan
     Route::middleware('role:pemilik,karyawan')->group(function () {
@@ -23,5 +32,12 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::resource('model-pigura.warna', WarnaPiguraController::class)
             ->parameters(['model-pigura' => 'modelPigura', 'warna' => 'warna'])
             ->except(['show', 'create']);
+
+        Route::resource('sumber-info', SumberInfoController::class)
+            ->parameters(['sumber-info' => 'sumberInfo'])
+            ->except(['show', 'create']);
+
+        Route::resource('pelanggan', PelangganController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update']);
     });
 });
