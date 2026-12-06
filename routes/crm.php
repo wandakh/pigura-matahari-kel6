@@ -2,6 +2,7 @@
 
 // Modul Akun & CRM (Wanda).
 
+use App\Http\Controllers\Crm\AkunKaryawanController;
 use App\Http\Controllers\Crm\KatalogController;
 use App\Http\Controllers\Crm\ModelPiguraController;
 use App\Http\Controllers\Crm\PelangganController;
@@ -48,5 +49,13 @@ Route::prefix('crm')->name('crm.')->group(function () {
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('promosi', PromosiController::class)->except(['show', 'destroy']);
         Route::patch('promosi/{promosi}/aktif', [PromosiController::class, 'toggleAktif'])->name('promosi.toggle');
+
+        Route::resource('akun-karyawan', AkunKaryawanController::class)
+            ->parameters(['akun-karyawan' => 'akun'])
+            ->except(['show']);
+        Route::patch('akun-karyawan/{akun}/password', [AkunKaryawanController::class, 'resetPassword'])
+            ->name('akun-karyawan.password');
+        Route::patch('akun-karyawan/{akun}/aktif', [AkunKaryawanController::class, 'toggleAktif'])
+            ->name('akun-karyawan.aktif');
     });
 });

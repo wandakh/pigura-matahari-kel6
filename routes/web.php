@@ -11,7 +11,6 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-// Autentikasi 1 Pintu untuk Pemilik, Karyawan, & Pelanggan
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
