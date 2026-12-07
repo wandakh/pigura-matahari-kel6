@@ -4,6 +4,7 @@
 
 use App\Http\Controllers\Keuangan\JadwalPerawatanController;
 use App\Http\Controllers\Keuangan\PengeluaranController;
+use App\Http\Controllers\Keuangan\PerawatanController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('keuangan')->name('keuangan.')->group(function () {
@@ -17,5 +18,13 @@ Route::prefix('keuangan')->name('keuangan.')->group(function () {
             ->except(['show', 'destroy']);
         Route::patch('jadwal-perawatan/{jadwal}/aktif', [JadwalPerawatanController::class, 'toggleAktif'])
             ->name('jadwal-perawatan.aktif');
+    });
+
+    // Pemilik + karyawan: konfirmasi perawatan
+    Route::middleware('role:pemilik,karyawan')->group(function () {
+        Route::get('perawatan', [PerawatanController::class, 'index'])->name('perawatan.index');
+        Route::get('perawatan/{jadwal}/konfirmasi', [PerawatanController::class, 'create'])->name('perawatan.create');
+        Route::post('perawatan/{jadwal}/konfirmasi', [PerawatanController::class, 'store'])->name('perawatan.store');
+        Route::get('perawatan/{jadwal}/riwayat', [PerawatanController::class, 'riwayat'])->name('perawatan.riwayat');
     });
 });
