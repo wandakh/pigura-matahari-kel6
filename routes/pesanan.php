@@ -6,6 +6,7 @@ use App\Http\Controllers\Pesanan\DataController;
 use App\Http\Controllers\Pesanan\KonfirmasiController;
 use App\Http\Controllers\Pesanan\PesananController;
 use App\Http\Controllers\Pesanan\PesananSayaController;
+use App\Http\Controllers\Pesanan\StatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
@@ -21,6 +22,10 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
         Route::get('antrean/{pesanan}', [KonfirmasiController::class, 'show'])->name('antrean.show');
         Route::post('antrean/{pesanan}/konfirmasi', [KonfirmasiController::class, 'konfirmasi'])->name('antrean.konfirmasi');
         Route::post('antrean/{pesanan}/tolak', [KonfirmasiController::class, 'tolak'])->name('antrean.tolak');
+
+        Route::patch('pesanan/{pesanan}/status', [StatusController::class, 'ubah'])->name('status');
+        Route::patch('pesanan/{pesanan}/serahkan', [StatusController::class, 'serahkan'])->name('serahkan');
+        Route::patch('pesanan/{pesanan}/batalkan', [StatusController::class, 'batalkan'])->name('batalkan');
     });
 
     // Pelanggan saja
