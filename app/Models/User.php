@@ -11,9 +11,6 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
-    // Tabel users hanya memiliki created_at, tanpa updated_at
-    const UPDATED_AT = null;
-
     protected $fillable = [
         'nama',
         'username',
@@ -29,7 +26,9 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'aktif' => 'boolean',
             'created_at' => 'datetime',
+            'updated_at' => 'datetime',
         ];
     }
 

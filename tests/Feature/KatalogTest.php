@@ -30,9 +30,12 @@ class KatalogTest extends TestCase
         ));
     }
 
-    public function test_pelanggan_tidak_boleh_kelola_model(): void
+    public function test_pelanggan_dan_karyawan_tidak_boleh_kelola_model(): void
     {
         $this->actingAs($this->buatUser('pelanggan'))
+            ->get(route('crm.model-pigura.index'))->assertForbidden();
+
+        $this->actingAs($this->buatUser('karyawan'))
             ->get(route('crm.model-pigura.index'))->assertForbidden();
     }
 
@@ -50,14 +53,14 @@ class KatalogTest extends TestCase
 
     public function test_simpan_model_valid_dan_harga_negatif_ditolak(): void
     {
-        $karyawan = $this->buatUser('karyawan');
+        $pemilik = $this->buatUser('pemilik');
         $nama = 'Model Baru ' . uniqid();
 
-        $this->actingAs($karyawan)
+        $this->actingAs($pemilik)
             ->post(route('crm.model-pigura.store'), ['nama' => $nama, 'harga' => -1])
             ->assertSessionHasErrors('harga');
 
-        $this->actingAs($karyawan)
+        $this->actingAs($pemilik)
             ->post(route('crm.model-pigura.store'), ['nama' => $nama, 'harga' => 75000])
             ->assertRedirect(route('crm.model-pigura.index'));
 
@@ -68,7 +71,7 @@ class KatalogTest extends TestCase
     {
         $id = $this->buatModel();
 
-        $this->actingAs($this->buatUser('karyawan'))
+        $this->actingAs($this->buatUser('pemilik'))
             ->patch(route('crm.model-pigura.aktif', $id))->assertRedirect();
 
         $this->assertDatabaseHas('model_pigura', ['id' => $id, 'aktif' => 0]);
@@ -76,30 +79,30 @@ class KatalogTest extends TestCase
 
     public function test_tambah_dan_hapus_warna_yang_belum_dipakai(): void
     {
-        $karyawan = $this->buatUser('karyawan');
+        $pemilik = $this->buatUser('pemilik');
         $modelId = $this->buatModel();
 
-        $this->actingAs($karyawan)
+        $this->actingAs($pemilik)
             ->post(route('crm.model-pigura.warna.store', $modelId), ['nama_warna' => 'Biru'])
             ->assertRedirect();
         $warnaId = DB::table('warna_pigura')->where('model_id', $modelId)->value('id');
         $this->assertNotNull($warnaId);
 
-        $this->actingAs($karyawan)
+        $this->actingAs($pemilik)
             ->delete(route('crm.model-pigura.warna.destroy', [$modelId, $warnaId]))->assertRedirect();
         $this->assertDatabaseMissing('warna_pigura', ['id' => $warnaId]);
     }
 
     public function test_nama_warna_tidak_boleh_kembar_dalam_satu_model(): void
     {
-        $karyawan = $this->buatUser('karyawan');
+        $pemilik = $this->buatUser('pemilik');
         $modelId = $this->buatModel();
         $lain = $this->buatModel();
 
-        $this->actingAs($karyawan)->post(route('crm.model-pigura.warna.store', $modelId), ['nama_warna' => 'Biru'])->assertSessionHasNoErrors();
-        $this->actingAs($karyawan)->post(route('crm.model-pigura.warna.store', $modelId), ['nama_warna' => 'Biru'])->assertSessionHasErrors('nama_warna');
+        $this->actingAs($pemilik)->post(route('crm.model-pigura.warna.store', $modelId), ['nama_warna' => 'Biru'])->assertSessionHasNoErrors();
+        $this->actingAs($pemilik)->post(route('crm.model-pigura.warna.store', $modelId), ['nama_warna' => 'Biru'])->assertSessionHasErrors('nama_warna');
         // model lain boleh punya warna dengan nama yang sama
-        $this->actingAs($karyawan)->post(route('crm.model-pigura.warna.store', $lain), ['nama_warna' => 'Biru'])->assertSessionHasNoErrors();
+        $this->actingAs($pemilik)->post(route('crm.model-pigura.warna.store', $lain), ['nama_warna' => 'Biru'])->assertSessionHasNoErrors();
     }
 
     public function test_warna_milik_model_lain_dijawab_404(): void
@@ -109,7 +112,7 @@ class KatalogTest extends TestCase
         DB::table('warna_pigura')->insert(['model_id' => $modelB, 'nama_warna' => 'Merah']);
         $warnaB = DB::table('warna_pigura')->where('model_id', $modelB)->value('id');
 
-        $this->actingAs($this->buatUser('karyawan'))
+        $this->actingAs($this->buatUser('pemilik'))
             ->get(route('crm.model-pigura.warna.edit', [$modelA, $warnaB]))->assertNotFound();
     }
 }

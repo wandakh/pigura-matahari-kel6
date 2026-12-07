@@ -43,9 +43,9 @@ class BerandaController extends Controller
                 'Penyesuaian stok'     => 'stok.penyesuaian.create',
                 'Stok menipis'         => 'stok.menipis',
                 'Perawatan jatuh tempo' => 'keuangan.perawatan.index',
-                'Katalog model'        => 'crm.model-pigura.index',
+                'Katalog'              => 'crm.katalog',
+                'Promosi aktif'        => 'crm.promosi-aktif',
                 'Pelanggan'            => 'crm.pelanggan.index',
-                'Sumber info'          => 'crm.sumber-info.index',
             ],
             default => [
                 'Pesan sekarang'       => 'pesanan.saya.create',

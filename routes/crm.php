@@ -25,8 +25,14 @@ Route::prefix('crm')->name('crm.')->group(function () {
         Route::put('profil', [ProfilController::class, 'update'])->name('profil.update');
     });
 
-    // Pemilik + karyawan
+    // Pemilik + karyawan (FR19: pengelolaan data pelanggan)
     Route::middleware('role:pemilik,karyawan')->group(function () {
+        Route::resource('pelanggan', PelangganController::class)
+            ->only(['index', 'create', 'store', 'edit', 'update']);
+    });
+
+    // Pemilik saja (Matriks ERD 6.1: model_pigura, warna_pigura, sumber_info, promosi, users)
+    Route::middleware('role:pemilik')->group(function () {
         Route::resource('model-pigura', ModelPiguraController::class)
             ->parameters(['model-pigura' => 'modelPigura'])
             ->except(['show', 'destroy']);
@@ -41,12 +47,6 @@ Route::prefix('crm')->name('crm.')->group(function () {
             ->parameters(['sumber-info' => 'sumberInfo'])
             ->except(['show', 'create']);
 
-        Route::resource('pelanggan', PelangganController::class)
-            ->only(['index', 'create', 'store', 'edit', 'update']);
-    });
-
-    // Pemilik saja
-    Route::middleware('role:pemilik')->group(function () {
         Route::resource('promosi', PromosiController::class)->except(['show', 'destroy']);
         Route::patch('promosi/{promosi}/aktif', [PromosiController::class, 'toggleAktif'])->name('promosi.toggle');
 
