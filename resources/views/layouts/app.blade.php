@@ -379,6 +379,20 @@
                 </div>
             @endif
 
+            @if (session('peringatan'))
+                <div role="status" class="mb-6 bg-slate-ink text-pure-white rounded-[28px] shadow-card px-5 py-3.5 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-2 h-2 rounded-full bg-pure-white shrink-0"></span>
+                        <p class="text-[14px] tracking-body text-pure-white/90">
+                            {{ session('peringatan') }}
+                        </p>
+                    </div>
+                    <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup peringatan" class="text-[12px] tracking-body-sm text-pure-white/65 hover:text-pure-white cursor-pointer shrink-0">
+                        Tutup
+                    </button>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div role="alert" class="mb-6 bg-ink-black text-pure-white rounded-[28px] shadow-card px-5 py-4 flex items-start justify-between gap-4">
                     <div class="space-y-1">
