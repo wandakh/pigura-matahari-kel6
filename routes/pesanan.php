@@ -4,6 +4,8 @@
 
 use App\Http\Controllers\Pesanan\DataController;
 use App\Http\Controllers\Pesanan\KonfirmasiController;
+use App\Http\Controllers\Pesanan\NotaController;
+use App\Http\Controllers\Pesanan\PembayaranController;
 use App\Http\Controllers\Pesanan\PesananController;
 use App\Http\Controllers\Pesanan\PesananSayaController;
 use App\Http\Controllers\Pesanan\StatusController;
@@ -11,8 +13,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
 
-    // Semua role login: data pendukung dropdown
+    // Semua role login: data pendukung dropdown dan nota (akses nota dicek di controller)
     Route::get('data/warna/{model}', [DataController::class, 'warna'])->name('data.warna');
+    Route::get('pesanan/{pesanan}/nota', [NotaController::class, 'show'])->name('nota');
 
     // Pemilik + karyawan
     Route::middleware('role:pemilik,karyawan')->group(function () {
@@ -26,6 +29,9 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
         Route::patch('pesanan/{pesanan}/status', [StatusController::class, 'ubah'])->name('status');
         Route::patch('pesanan/{pesanan}/serahkan', [StatusController::class, 'serahkan'])->name('serahkan');
         Route::patch('pesanan/{pesanan}/batalkan', [StatusController::class, 'batalkan'])->name('batalkan');
+
+        Route::get('pesanan/{pesanan}/pembayaran/buat', [PembayaranController::class, 'create'])->name('pembayaran.create');
+        Route::post('pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
     });
 
     // Pelanggan saja
