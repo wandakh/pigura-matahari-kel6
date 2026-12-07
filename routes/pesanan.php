@@ -3,8 +3,10 @@
 // Modul Pesanan & Pembayaran (Rubail). File ini sudah dimuat di dalam group auth oleh routes/web.php.
 
 use App\Http\Controllers\Pesanan\DataController;
+use App\Http\Controllers\Pesanan\KonfirmasiController;
 use App\Http\Controllers\Pesanan\PesananController;
 use App\Http\Controllers\Pesanan\PesananSayaController;
+use App\Http\Controllers\Pesanan\StatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
@@ -15,6 +17,15 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
     // Pemilik + karyawan
     Route::middleware('role:pemilik,karyawan')->group(function () {
         Route::resource('pesanan', PesananController::class)->only(['index', 'create', 'store', 'show']);
+
+        Route::get('antrean', [KonfirmasiController::class, 'index'])->name('antrean.index');
+        Route::get('antrean/{pesanan}', [KonfirmasiController::class, 'show'])->name('antrean.show');
+        Route::post('antrean/{pesanan}/konfirmasi', [KonfirmasiController::class, 'konfirmasi'])->name('antrean.konfirmasi');
+        Route::post('antrean/{pesanan}/tolak', [KonfirmasiController::class, 'tolak'])->name('antrean.tolak');
+
+        Route::patch('pesanan/{pesanan}/status', [StatusController::class, 'ubah'])->name('status');
+        Route::patch('pesanan/{pesanan}/serahkan', [StatusController::class, 'serahkan'])->name('serahkan');
+        Route::patch('pesanan/{pesanan}/batalkan', [StatusController::class, 'batalkan'])->name('batalkan');
     });
 
     // Pelanggan saja
