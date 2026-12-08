@@ -171,7 +171,8 @@
         <div class="mt-7 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter warna pigura">
             <button type="button"
                     data-warna-filter="semua"
-                    class="warna-pill rounded-full px-4 py-1.5 text-[14px] font-medium tracking-body bg-ink-black text-pure-white shadow-pill inline-flex items-center gap-2 transition cursor-pointer">
+                    aria-pressed="true"
+                    class="warna-pill rounded-full px-4 py-1.5 text-[14px] font-medium tracking-body bg-ink-black text-pure-white shadow-pill inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
                 <span>Semua Model</span>
                 <span class="text-[12px] opacity-75">{{ $jumlahModel }}</span>
             </button>
@@ -180,7 +181,8 @@
                 @php $sw = $swatchWarna($namaWarna); @endphp
                 <button type="button"
                         data-warna-filter="{{ mb_strtolower($namaWarna) }}"
-                        class="warna-pill surface-pill py-1.5 pl-2 pr-4 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center gap-2 transition cursor-pointer">
+                        aria-pressed="false"
+                        class="warna-pill surface-pill py-1.5 pl-2 pr-4 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
                     <span class="w-4 h-4 rounded-full border border-ink-black/15 shrink-0 {{ $sw['hexClass'] }}"></span>
                     <span>{{ $namaWarna }}</span>
                 </button>
@@ -205,12 +207,15 @@
         <div class="flex flex-wrap items-center gap-2.5">
             @if ($models->count() > 1)
                 <label class="sr-only" for="katalog-sort">Urutkan model</label>
-                <select id="katalog-sort"
-                        class="surface-pill px-4 py-2 text-[13px] tracking-body text-ink-black focus:outline-none cursor-pointer">
-                    <option value="nama-asc">Urutkan: Nama A–Z</option>
-                    <option value="harga-asc">Harga Terendah</option>
-                    <option value="harga-desc">Harga Tertinggi</option>
-                </select>
+                <div class="relative">
+                    <select id="katalog-sort"
+                            class="surface-pill appearance-none pl-4 pr-10 py-2 text-[13px] tracking-body text-ink-black focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet cursor-pointer">
+                        <option value="nama-asc">Urutkan: Nama A–Z</option>
+                        <option value="harga-asc">Harga Terendah</option>
+                        <option value="harga-desc">Harga Tertinggi</option>
+                    </select>
+                    <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
             @endif
 
             @if ($peran === 'pemilik' && \Illuminate\Support\Facades\Route::has('crm.model-pigura.create'))
@@ -305,16 +310,21 @@
                             </p>
                         @endif
 
-                        <!-- Color Swatches -->
+                        <!-- Color Swatches (maks. 4 tampil di kartu agar tinggi grid seragam) -->
                         @if ($model->warna->isNotEmpty())
                             <div class="mt-3 flex flex-wrap items-center gap-1.5">
-                                @foreach ($model->warna as $warna)
+                                @foreach ($model->warna->take(4) as $warna)
                                     @php $swItem = $swatchWarna($warna->nama_warna); @endphp
                                     <span class="rounded-full bg-canvas-mist px-2.5 py-1 text-[11px] tracking-body-sm text-slate-ink inline-flex items-center gap-1.5">
                                         <span class="w-2.5 h-2.5 rounded-full border border-ink-black/15 shrink-0 {{ $swItem['hexClass'] }}"></span>
                                         <span>{{ $warna->nama_warna }}</span>
                                     </span>
                                 @endforeach
+                                @if ($model->warna->count() > 4)
+                                    <span class="rounded-full bg-canvas-mist px-2.5 py-1 text-[11px] font-medium tracking-body-sm text-muted-gray">
+                                        +{{ $model->warna->count() - 4 }}
+                                    </span>
+                                @endif
                             </div>
                         @else
                             <p class="mt-3 text-[11px] tracking-body-sm text-muted-gray">Warna standar bengkel</p>
@@ -396,7 +406,7 @@
      aria-modal="true"
      aria-labelledby="modal-model-nama">
     <div data-close-modal class="fixed inset-0 bg-ink-black/35 backdrop-blur-[2px]"></div>
-    <div class="relative z-10 w-full max-w-[680px] surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5 overflow-hidden">
+    <div class="relative z-10 w-full max-w-[680px] max-h-[90vh] overflow-y-auto surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5">
         <button type="button"
                 data-close-modal
                 aria-label="Tutup detail model"
@@ -488,6 +498,7 @@
                 activeWarna = pill.dataset.warnaFilter || 'semua';
                 warnaPills.forEach((p) => {
                     const isActive = p === pill;
+                    p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                     p.classList.toggle('bg-ink-black', isActive);
                     p.classList.toggle('text-pure-white', isActive);
                     p.classList.toggle('font-medium', isActive);
@@ -512,6 +523,7 @@
             activeWarna = 'semua';
             warnaPills.forEach((p, idx) => {
                 const isActive = idx === 0;
+                p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                 p.classList.toggle('bg-ink-black', isActive);
                 p.classList.toggle('text-pure-white', isActive);
                 p.classList.toggle('font-medium', isActive);

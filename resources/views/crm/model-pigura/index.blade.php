@@ -20,20 +20,24 @@
 
     <!-- Filter Status Pills -->
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter status model pigura">
+        <nav class="flex flex-wrap items-center gap-2" aria-label="Filter status model pigura">
+            @php $semuaAktif = $filter === null || ! in_array($filter, ['0', '1'], true); @endphp
             <a href="{{ route('crm.model-pigura.index') }}"
-               class="rounded-full px-4 py-2 text-[14px] tracking-body transition {{ $filter === null || ! in_array($filter, ['0', '1'], true) ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
+               @if($semuaAktif) aria-current="page" @endif
+               class="rounded-full px-4 py-2 text-[14px] tracking-body transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet {{ $semuaAktif ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
                 Semua Model
             </a>
             <a href="{{ route('crm.model-pigura.index', ['aktif' => '1']) }}"
-               class="rounded-full px-4 py-2 text-[14px] tracking-body transition {{ $filter === '1' ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
+               @if($filter === '1') aria-current="page" @endif
+               class="rounded-full px-4 py-2 text-[14px] tracking-body transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet {{ $filter === '1' ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
                 Aktif
             </a>
             <a href="{{ route('crm.model-pigura.index', ['aktif' => '0']) }}"
-               class="rounded-full px-4 py-2 text-[14px] tracking-body transition {{ $filter === '0' ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
+               @if($filter === '0') aria-current="page" @endif
+               class="rounded-full px-4 py-2 text-[14px] tracking-body transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet {{ $filter === '0' ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
                 Nonaktif
             </a>
-        </div>
+        </nav>
 
         <p class="text-[12px] tracking-body-sm text-muted-gray">
             Menampilkan {{ $models->count() }} dari {{ $models->total() }} model
@@ -41,18 +45,36 @@
     </div>
 
     @if ($models->isEmpty())
+        @php
+            [$judulKosong, $deskripsiKosong] = match ($filter) {
+                '0' => [
+                    'Tidak ada model nonaktif',
+                    'Semua model pigura Anda saat ini berstatus aktif dan tampil di katalog pelanggan.',
+                ],
+                '1' => [
+                    'Tidak ada model aktif',
+                    'Aktifkan kembali model dari daftar semua model, atau tambahkan model bingkai baru.',
+                ],
+                default => [
+                    'Belum ada model pigura',
+                    'Tambahkan model bingkai pertama agar tampil di katalog pelanggan.',
+                ],
+            };
+        @endphp
         <x-ui.empty-state
-            title="Belum ada model pigura"
-            description="{{ $filter === '0' ? 'Tidak ada model nonaktif saat ini.' : 'Tambahkan model bingkai pertama agar tampil di katalog pelanggan.' }}">
+            :title="$judulKosong"
+            :description="$deskripsiKosong">
             <x-slot:action>
                 @if (in_array($filter, ['0', '1'], true))
                     <x-ui.button href="{{ route('crm.model-pigura.index') }}" variant="secondary">
-                        Tampilkan Semua
+                        Lihat Semua Model
                     </x-ui.button>
                 @endif
-                <x-ui.button href="{{ route('crm.model-pigura.create') }}" variant="primary">
-                    Tambah Model Pigura
-                </x-ui.button>
+                @if ($filter !== '0')
+                    <x-ui.button href="{{ route('crm.model-pigura.create') }}" variant="primary">
+                        Tambah Model Pigura
+                    </x-ui.button>
+                @endif
             </x-slot:action>
         </x-ui.empty-state>
     @else
@@ -129,7 +151,7 @@
 
             @if ($models->hasPages())
                 <x-slot:footer>
-                    {{ $models->links() }}
+                    {{ $models->links('components.ui.pagination') }}
                 </x-slot:footer>
             @endif
         </x-ui.table>
