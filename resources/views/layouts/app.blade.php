@@ -190,7 +190,7 @@
         <!-- Brand Monogram -->
         <a href="{{ route('beranda') }}"
            title="Pigura Matahari"
-           class="w-12 h-12 rounded-[20px] flex items-center justify-center text-[18px] font-semibold tracking-display text-ink-black hover:bg-canvas-mist transition-colors">
+           class="w-12 h-12 rounded-[20px] flex items-center justify-center text-[18px] font-semibold tracking-display text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors">
             <span>pm</span><span class="text-shop-violet">.</span>
         </a>
 
@@ -200,7 +200,7 @@
                 <a href="{{ route($item['route']) }}"
                    aria-label="{{ $item['label'] }}"
                    @if($item['aktif']) aria-current="page" @endif
-                   class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center transition-colors {{ $item['aktif'] ? 'bg-canvas-mist text-ink-black' : 'text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60' }}">
+                   class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors {{ $item['aktif'] ? 'bg-canvas-mist text-ink-black' : 'text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60' }}">
                     @switch($item['ikon'])
                         @case('home')
                             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></svg>
@@ -240,7 +240,9 @@
             <button type="button"
                     data-menu-open
                     aria-label="Semua menu"
-                    class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60 transition-colors cursor-pointer">
+                    aria-controls="menu-drawer"
+                    aria-expanded="false"
+                    class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors cursor-pointer">
                 <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h10"/></svg>
                 <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-14 whitespace-nowrap rounded-full bg-ink-black text-pure-white text-[12px] tracking-body-sm px-3 py-1.5 shadow-float">
                     Semua Menu
@@ -254,7 +256,9 @@
                 <button type="button"
                         data-profile-toggle
                         aria-label="Akun {{ $pengguna->nama }}"
-                        class="group relative w-8 h-8 rounded-full border border-faint-border bg-canvas-mist text-[11px] font-medium tracking-micro text-ink-black flex items-center justify-center hover:border-ink-black/30 transition-colors cursor-pointer">
+                        aria-controls="profile-popover"
+                        aria-expanded="false"
+                        class="group relative w-8 h-8 rounded-full border border-faint-border bg-canvas-mist text-[11px] font-medium tracking-micro text-ink-black flex items-center justify-center hover:border-ink-black/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors cursor-pointer">
                     {{ $inisial }}
                     <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-12 whitespace-nowrap rounded-full bg-ink-black text-pure-white text-[12px] tracking-body-sm px-3 py-1.5 shadow-float">
                         {{ $pengguna->nama }} · {{ $namaPeran }}
@@ -337,11 +341,17 @@
                         </p>
                         <div class="space-y-1">
                             @foreach ($daftarItem as $tautan)
-                                @php $sedangAktif = request()->routeIs($tautan['route']); @endphp
+                                @php
+                                    $routePola = str_ends_with($tautan['route'], '.index')
+                                        ? str_replace('.index', '.*', $tautan['route'])
+                                        : $tautan['route'];
+                                    $sedangAktif = request()->routeIs($tautan['route'], $routePola);
+                                @endphp
                                 <a href="{{ route($tautan['route']) }}"
+                                   @if($sedangAktif) aria-current="page" @endif
                                    class="flex items-center justify-between rounded-full px-3.5 py-2.5 text-[14px] tracking-body transition-colors {{ $sedangAktif ? 'bg-canvas-mist text-ink-black font-medium' : 'text-slate-ink hover:bg-canvas-mist/70' }}">
                                     <span>{{ $tautan['label'] }}</span>
-                                    <svg class="w-3.5 h-3.5 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                                    <svg class="w-3.5 h-3.5 {{ $sedangAktif ? 'text-ink-black' : 'text-muted-gray' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
                                 </a>
                             @endforeach
                         </div>
@@ -461,6 +471,47 @@
         </footer>
     </div>
 
+    <!-- Reusable DESIGN.md Confirmation Dialog (triggered by form[data-confirm]) -->
+    <div id="confirm-modal"
+         class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="confirm-modal-title"
+         aria-describedby="confirm-modal-message">
+        <div data-confirm-cancel class="fixed inset-0 bg-ink-black/30 backdrop-blur-[2px]"></div>
+        <div class="relative z-10 w-full max-w-[440px] surface-card p-6 sm:p-7 shadow-float">
+            <div class="flex items-start justify-between gap-4">
+                <div class="w-11 h-11 rounded-[16px] bg-canvas-mist flex items-center justify-center text-ink-black shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+                </div>
+                <button type="button"
+                        data-confirm-cancel
+                        aria-label="Tutup dialog konfirmasi"
+                        class="w-8 h-8 rounded-full bg-canvas-mist hover:bg-faint-border flex items-center justify-center text-ink-black transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+
+            <h3 id="confirm-modal-title" class="mt-4 text-[18px] font-semibold tracking-display text-ink-black">
+                Konfirmasi Tindakan
+            </h3>
+            <p id="confirm-modal-message" class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]"></p>
+
+            <div class="mt-6 pt-4 border-t border-faint-border flex items-center justify-end gap-2.5">
+                <button type="button"
+                        data-confirm-cancel
+                        class="surface-pill px-5 py-2.5 text-[14px] font-medium tracking-body text-ink-black hover:bg-canvas-mist transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button"
+                        id="confirm-modal-accept"
+                        class="rounded-full bg-ink-black hover:bg-slate-ink text-pure-white px-5 py-2.5 text-[14px] font-medium tracking-body transition cursor-pointer">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const drawer = document.getElementById('menu-drawer');
@@ -471,6 +522,7 @@
                 if (!drawer) return;
                 drawer.classList.toggle('hidden', !open);
                 document.body.classList.toggle('overflow-hidden', open);
+                openButtons.forEach((btn) => btn.setAttribute('aria-expanded', open ? 'true' : 'false'));
             };
 
             openButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(true)));
@@ -479,21 +531,82 @@
             const profileBtn = document.querySelector('[data-profile-toggle]');
             const profilePopover = document.getElementById('profile-popover');
             if (profileBtn && profilePopover) {
+                const setProfile = (open) => {
+                    profilePopover.classList.toggle('hidden', !open);
+                    profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                };
                 profileBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    profilePopover.classList.toggle('hidden');
+                    setProfile(profilePopover.classList.contains('hidden'));
                 });
                 document.addEventListener('click', (e) => {
                     if (!profilePopover.contains(e.target) && !profileBtn.contains(e.target)) {
-                        profilePopover.classList.add('hidden');
+                        setProfile(false);
                     }
                 });
             }
 
+            // Password visibility toggles for password fields
+            document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const input = document.getElementById(btn.dataset.togglePassword);
+                    if (!input) return;
+                    const showing = input.type === 'text';
+                    input.type = showing ? 'password' : 'text';
+                    btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                    btn.setAttribute('aria-label', showing ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
+                    btn.querySelector('[data-eye-open]')?.classList.toggle('hidden', !showing);
+                    btn.querySelector('[data-eye-closed]')?.classList.toggle('hidden', showing);
+                });
+            });
+
+            // Reusable Confirmation Modal for form[data-confirm]
+            const confirmModal = document.getElementById('confirm-modal');
+            const confirmTitle = document.getElementById('confirm-modal-title');
+            const confirmMessage = document.getElementById('confirm-modal-message');
+            const confirmAccept = document.getElementById('confirm-modal-accept');
+            let pendingForm = null;
+
+            const closeConfirm = () => {
+                confirmModal?.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+                pendingForm = null;
+            };
+
+            document.querySelectorAll('form[data-confirm]').forEach((form) => {
+                form.addEventListener('submit', (e) => {
+                    if (form.dataset.confirmed === 'true' || !confirmModal) return;
+                    e.preventDefault();
+                    pendingForm = form;
+                    if (confirmTitle) confirmTitle.textContent = form.dataset.confirmTitle || 'Konfirmasi Tindakan';
+                    if (confirmMessage) confirmMessage.textContent = form.dataset.confirm || '';
+                    if (confirmAccept) confirmAccept.textContent = form.dataset.confirmLabel || 'Ya, Lanjutkan';
+                    confirmModal.classList.remove('hidden');
+                    document.body.classList.add('overflow-hidden');
+                    confirmAccept?.focus();
+                });
+            });
+
+            confirmAccept?.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const formToSubmit = pendingForm;
+                formToSubmit.dataset.confirmed = 'true';
+                closeConfirm();
+                formToSubmit.requestSubmit ? formToSubmit.requestSubmit() : formToSubmit.submit();
+            });
+
+            document.querySelectorAll('[data-confirm-cancel]').forEach((btn) => {
+                btn.addEventListener('click', closeConfirm);
+            });
+
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     setDrawer(false);
-                    if (profilePopover) profilePopover.classList.add('hidden');
+                    if (profilePopover) {
+                        profilePopover.classList.add('hidden');
+                        profileBtn?.setAttribute('aria-expanded', 'false');
+                    }
+                    closeConfirm();
                 }
             });
         });

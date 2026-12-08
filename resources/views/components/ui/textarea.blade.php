@@ -11,7 +11,9 @@
 @php
     $textareaId = $id ?? str_replace(['[', ']'], ['_', ''], $name);
     $errorKey = trim(str_replace(['[', ']'], ['.', ''], $name), '.');
+    $hasError = $errors->has($errorKey);
     $resolvedValue = old($errorKey, $value);
+    $borderTone = $hasError ? 'border-ink-black ring-1 ring-ink-black/15' : 'border-ink-black/12 focus:border-ink-black';
 @endphp
 
 <div>
@@ -28,13 +30,17 @@
               name="{{ $name }}"
               rows="{{ $rows }}"
               @if ($required) required @endif
-              {{ $attributes->merge(['class' => 'w-full rounded-[20px] bg-pure-white border border-ink-black/12 px-5 py-3.5 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none resize-y transition-colors']) }}>{{ $resolvedValue }}</textarea>
+              @if ($hasError) aria-invalid="true" @endif
+              {{ $attributes->merge(['class' => "w-full rounded-[20px] bg-pure-white border {$borderTone} px-5 py-3.5 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-black/15 resize-y transition-colors"]) }}>{{ $resolvedValue }}</textarea>
 
-    @if ($hint)
+    @if ($hint && ! $hasError)
         <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-muted-gray">{{ $hint }}</p>
     @endif
 
     @error($errorKey)
-        <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
+        <p class="mt-1.5 pl-2 text-[12px] font-medium tracking-body-sm text-ink-black flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-ink-black shrink-0"></span>
+            <span>{{ $message }}</span>
+        </p>
     @enderror
 </div>
