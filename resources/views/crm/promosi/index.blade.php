@@ -117,7 +117,7 @@
 
             @if ($promosi->hasPages())
                 <x-slot:footer>
-                    {{ $promosi->links() }}
+                    {{ $promosi->links('components.ui.pagination') }}
                 </x-slot:footer>
             @endif
         </x-ui.table>
