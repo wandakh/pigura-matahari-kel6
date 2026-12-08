@@ -15,7 +15,10 @@ class User extends Authenticatable
         'nama',
         'username',
         'password',
-        'role', // 'pemilik' | 'karyawan' | 'pelanggan'
+    ];
+
+    protected $attributes = [
+        'aktif' => true,
     ];
 
     protected $hidden = [

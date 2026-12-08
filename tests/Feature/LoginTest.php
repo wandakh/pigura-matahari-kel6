@@ -66,4 +66,43 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_sesi_aktif_dikeluarkan_jika_akun_dinonaktifkan(): void
+    {
+        $user = $this->buatUser('karyawan');
+        DB::table('users')->where('id', $user->id)->update(['aktif' => 0]);
+
+        $this->actingAs($user->fresh())
+            ->get(route('beranda'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_login_dibatasi_rate_limiter_setelah_lima_percobaan(): void
+    {
+        $user = $this->buatUser('karyawan');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['username' => $user->username, 'password' => 'salah'])
+                ->assertSessionHasErrors('username');
+        }
+
+        $this->post('/login', ['username' => $user->username, 'password' => 'salah'])
+            ->assertTooManyRequests();
+    }
+
+    public function test_role_tidak_bisa_diisi_lewat_mass_assignment(): void
+    {
+        $user = new User();
+        $user->fill([
+            'nama' => 'Uji',
+            'username' => 'uji_' . uniqid(),
+            'password' => 'rahasia123',
+            'role' => 'pemilik',
+        ]);
+
+        $this->assertNull($user->role);
+    }
 }
