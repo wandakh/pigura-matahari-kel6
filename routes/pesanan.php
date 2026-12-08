@@ -2,6 +2,7 @@
 
 // Modul Pesanan & Pembayaran (Rubail). File ini sudah dimuat di dalam group auth oleh routes/web.php.
 
+use App\Http\Controllers\Pesanan\AkunPembayaranController;
 use App\Http\Controllers\Pesanan\DataController;
 use App\Http\Controllers\Pesanan\KonfirmasiController;
 use App\Http\Controllers\Pesanan\NotaController;
@@ -50,5 +51,13 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
         Route::patch('{pesanan}/batal', [PesananSayaController::class, 'batal'])->name('batal');
         Route::get('{pesanan}/bayar', [PembayaranSayaController::class, 'create'])->name('bayar.create');
         Route::post('{pesanan}/bayar', [PembayaranSayaController::class, 'store'])->name('bayar.store');
+    });
+
+    // Pemilik saja: rekening & QRIS toko
+    Route::middleware('role:pemilik')->group(function () {
+        Route::resource('akun-pembayaran', AkunPembayaranController::class)
+            ->parameters(['akun-pembayaran' => 'akun'])
+            ->except(['show', 'destroy']);
+        Route::patch('akun-pembayaran/{akun}/aktif', [AkunPembayaranController::class, 'toggleAktif'])->name('akun-pembayaran.aktif');
     });
 });
