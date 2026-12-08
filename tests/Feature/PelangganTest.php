@@ -78,13 +78,19 @@ class PelangganTest extends TestCase
             ->get(route('crm.pelanggan.index'))->assertForbidden();
     }
 
+    public function test_karyawan_tidak_boleh_kelola_sumber_info(): void
+    {
+        $this->actingAs($this->buatUser('karyawan'))
+            ->get(route('crm.sumber-info.index'))->assertForbidden();
+    }
+
     public function test_sumber_info_nama_kembar_ditolak(): void
     {
-        $karyawan = $this->buatUser('karyawan');
+        $pemilik = $this->buatUser('pemilik');
         $nama = 'Sumber ' . uniqid();
 
-        $this->actingAs($karyawan)->post(route('crm.sumber-info.store'), ['nama' => $nama])->assertRedirect();
-        $this->actingAs($karyawan)->post(route('crm.sumber-info.store'), ['nama' => $nama])
+        $this->actingAs($pemilik)->post(route('crm.sumber-info.store'), ['nama' => $nama])->assertRedirect();
+        $this->actingAs($pemilik)->post(route('crm.sumber-info.store'), ['nama' => $nama])
             ->assertSessionHasErrors('nama');
     }
 
@@ -93,7 +99,7 @@ class PelangganTest extends TestCase
         $sumberId = DB::table('sumber_info')->insertGetId(['nama' => 'Dipakai ' . uniqid()]);
         DB::table('pelanggan')->insert(['nama' => 'P', 'jenis' => 'individu', 'sumber_info_id' => $sumberId]);
 
-        $this->actingAs($this->buatUser('karyawan'))
+        $this->actingAs($this->buatUser('pemilik'))
             ->delete(route('crm.sumber-info.destroy', $sumberId))
             ->assertSessionHasErrors('hapus');
 

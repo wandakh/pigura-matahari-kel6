@@ -11,11 +11,20 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('username')) {
+            $this->merge([
+                'username' => trim((string) $this->input('username')),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            'username' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:50'],
+            'password' => ['required', 'string', 'max:255'],
         ];
     }
 }
