@@ -4,7 +4,7 @@
 
 use App\Http\Controllers\Stok\BahanBakuController;
 use App\Http\Controllers\Stok\DistributorController;
-use App\Http\Controllers\Stok\PenerimaanController;
+use App\Http\Controllers\Stok\PenerimaanBarangController;
 use App\Http\Controllers\Stok\PenyesuaianStokController;
 use App\Http\Controllers\Stok\PiguraStandarController;
 use App\Http\Controllers\Stok\PurchaseOrderController;
@@ -25,10 +25,9 @@ Route::prefix('stok')->name('stok.')->group(function () {
 
         Route::resource('distributor', DistributorController::class)->except(['show']);
 
-        Route::get('penerimaan', [PenerimaanController::class, 'index'])->name('penerimaan.index');
-        Route::get('penerimaan/{purchaseOrder}', [PenerimaanController::class, 'show'])->name('penerimaan.show');
-        Route::get('penerimaan/{purchaseOrder}/buat', [PenerimaanController::class, 'create'])->name('penerimaan.create');
-        Route::post('penerimaan/{purchaseOrder}', [PenerimaanController::class, 'store'])->name('penerimaan.store');
+        Route::resource('penerimaan', PenerimaanBarangController::class)
+            ->parameters(['penerimaan' => 'penerimaan'])
+            ->only(['index', 'create', 'store', 'show']);
 
         Route::get('penyesuaian', [PenyesuaianStokController::class, 'create'])->name('penyesuaian.create');
         Route::post('penyesuaian', [PenyesuaianStokController::class, 'store'])->name('penyesuaian.store');
