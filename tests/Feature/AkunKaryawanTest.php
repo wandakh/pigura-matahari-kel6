@@ -12,10 +12,10 @@ class AkunKaryawanTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function buatUser(string $role): User
+    private function buatUser(string $role, ?string $nama = null): User
     {
         return User::unguarded(fn () => User::create([
-            'nama' => ucfirst($role) . ' Tes',
+            'nama' => $nama ?? ucfirst($role) . ' Tes',
             'username' => 'tes_' . $role . '_' . uniqid(),
             'password' => Hash::make('password123'),
             'role' => $role,
@@ -93,6 +93,29 @@ class AkunKaryawanTest extends TestCase
             ->assertSessionHasErrors('hapus');
 
         $this->assertDatabaseHas('users', ['id' => $kary->id]);
+    }
+
+    public function test_pemilik_dapat_membuka_halaman_daftar_tambah_dan_ubah_akun_karyawan(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $kary = $this->buatUser('karyawan', '000 Karyawan Tes ' . uniqid());
+
+        $this->actingAs($pemilik)
+            ->get(route('crm.akun-karyawan.index'))
+            ->assertOk()
+            ->assertSee($kary->nama)
+            ->assertSee('@' . $kary->username);
+
+        $this->actingAs($pemilik)
+            ->get(route('crm.akun-karyawan.create'))
+            ->assertOk()
+            ->assertSee('Simpan Akun Karyawan');
+
+        $this->actingAs($pemilik)
+            ->get(route('crm.akun-karyawan.edit', $kary))
+            ->assertOk()
+            ->assertSee($kary->nama)
+            ->assertSee('Reset Kata Sandi');
     }
 
     public function test_akun_tanpa_riwayat_bisa_dihapus(): void

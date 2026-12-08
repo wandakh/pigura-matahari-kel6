@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pesanan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pesanan\PesananRequest;
+use App\Models\AkunPembayaran;
 use App\Models\ModelPigura;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
@@ -28,12 +29,12 @@ class PesananSayaController extends Controller
         return view('pesanan.saya.index', compact('pesanan'));
     }
 
-    // View: pesanan.saya.create — $models (aktif + warna), $standar
+    // View: pesanan.saya.create — $models (aktif + warna), $standar (tanpa kolom stok — ERD 6.4)
     public function create()
     {
         return view('pesanan.saya.create', [
             'models'  => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
-            'standar' => PiguraStandar::orderBy('id')->get(),
+            'standar' => PiguraStandar::orderBy('id')->get(['id', 'ukuran', 'harga']),
         ]);
     }
 
@@ -52,15 +53,25 @@ class PesananSayaController extends Controller
             ->with('sukses', 'Pesanan diajukan dengan nomor ' . $pesanan->no_nota . '. Menunggu konfirmasi toko.');
     }
 
-    // View: pesanan.saya.show — $pesanan (+ detail, pembayaran milik pesanan ini), $tagihan (v_pesanan_tagihan)
+    // View: pesanan.saya.show — $pesanan (+ detail, pembayaran), $tagihan, $akunPembayaran, $minimalDp
     public function show(Pesanan $pesanan)
     {
         $this->pastikanMilikSaya($pesanan);
-        $pesanan->load(['detail.modelPigura', 'detail.warna', 'detail.piguraStandar', 'pembayaran']);
+        $pesanan->load([
+            'detail.modelPigura',
+            'detail.warna',
+            'detail.piguraStandar',
+            'pembayaran.akunPembayaran',
+            'pembayaran.verifikator',
+        ]);
+
+        $tagihan = $this->layanan->tagihan($pesanan->id);
 
         return view('pesanan.saya.show', [
-            'pesanan' => $pesanan,
-            'tagihan' => $this->layanan->tagihan($pesanan->id),
+            'pesanan'        => $pesanan,
+            'tagihan'        => $tagihan,
+            'akunPembayaran' => AkunPembayaran::where('aktif', true)->orderBy('metode')->orderBy('id')->get(),
+            'minimalDp'      => $this->layanan->minimalDp((float) ($tagihan->total_harga ?? 0)),
         ]);
     }
 

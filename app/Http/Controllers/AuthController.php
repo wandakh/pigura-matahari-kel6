@@ -2,28 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Auth\RegisterPelangganAction;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\Pelanggan;
-use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    // View: auth.login
-    public function showLogin()
+    public function showLogin(): View
     {
         return view('auth.login');
     }
 
-    public function login(LoginRequest $request)
+    public function login(LoginRequest $request): RedirectResponse
     {
-        // Tabel users tidak punya kolom remember_token, jadi tanpa "remember me".
-        // 'aktif' => 1: akun yang dinonaktifkan pemilik (users.aktif = 0) tidak bisa masuk.
-        if (! Auth::attempt($request->only('username', 'password') + ['aktif' => 1])) {
+        // Tabel users tidak memiliki remember_token; filter aktif = 1 menolak akun nonaktif.
+        $credentials = $request->validated() + ['aktif' => 1];
+
+        if (! Auth::attempt($credentials)) {
             return back()
                 ->withErrors(['username' => 'Username atau password salah, atau akun dinonaktifkan.'])
                 ->onlyInput('username');
@@ -34,37 +33,14 @@ class AuthController extends Controller
         return redirect()->intended(route('beranda'));
     }
 
-    // View: auth.register
-    public function showRegister()
+    public function showRegister(): View
     {
         return view('auth.register');
     }
 
-    public function register(RegisterRequest $request)
+    public function register(RegisterRequest $request, RegisterPelangganAction $registerPelanggan): RedirectResponse
     {
-        $data = $request->validated();
-
-        // users + pelanggan harus berhasil bersama-sama, kalau salah satu gagal dua-duanya batal.
-        $user = DB::transaction(function () use ($data) {
-            $user = new User();
-            $user->nama = $data['nama'];
-            $user->username = $data['username'];
-            $user->password = Hash::make($data['password']);
-            $user->role = 'pelanggan';
-            $user->save();
-
-            $pelanggan = new Pelanggan();
-            $pelanggan->forceFill([
-                'user_id'        => $user->id,
-                'sumber_info_id' => null, // dilengkapi karyawan nanti (FR19)
-                'nama'           => $data['nama'],
-                'jenis'          => 'individu',
-                'no_hp'          => $data['no_hp'] ?? null,
-                'alamat'         => $data['alamat'] ?? null,
-            ])->save();
-
-            return $user;
-        });
+        $user = $registerPelanggan->handle($request->validated());
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -72,7 +48,7 @@ class AuthController extends Controller
         return redirect()->route('beranda')->with('sukses', 'Akun berhasil dibuat.');
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
         $request->session()->invalidate();
