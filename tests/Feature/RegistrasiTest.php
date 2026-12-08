@@ -53,4 +53,15 @@ class RegistrasiTest extends TestCase
         $this->post(route('register.store'), $this->payload(['password_confirmation' => 'beda']))
             ->assertSessionHasErrors('password');
     }
+
+    public function test_registrasi_menolak_eskalasi_role_dan_menjaga_akun_aktif(): void
+    {
+        $data = $this->payload(['role' => 'pemilik']);
+
+        $this->post(route('register.store'), $data)->assertRedirect(route('beranda'));
+
+        $user = User::where('username', $data['username'])->firstOrFail();
+        $this->assertSame('pelanggan', $user->role);
+        $this->assertTrue($user->aktif);
+    }
 }

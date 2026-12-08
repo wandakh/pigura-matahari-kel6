@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pesanan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pesanan\PesananRequest;
+use App\Models\AkunPembayaran;
 use App\Models\ModelPigura;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
@@ -86,15 +87,27 @@ class PesananController extends Controller
         return $respons;
     }
 
-    // View: pesanan.pesanan.show — $pesanan (+ detail, pembayaran, pelanggan, pencatat), $tagihan (v_pesanan_tagihan), $transisi
+    // View: pesanan.pesanan.show — $pesanan (+ detail, pembayaran, pelanggan, pencatat), $tagihan, $transisi, $akunPembayaran, $minimalDp
     public function show(Pesanan $pesanan)
     {
-        $pesanan->load(['pelanggan', 'pencatat', 'detail.modelPigura', 'detail.warna', 'detail.piguraStandar', 'pembayaran']);
+        $pesanan->load([
+            'pelanggan',
+            'pencatat',
+            'detail.modelPigura',
+            'detail.warna',
+            'detail.piguraStandar',
+            'pembayaran.akunPembayaran',
+            'pembayaran.verifikator',
+        ]);
+
+        $tagihan = $this->layanan->tagihan($pesanan->id);
 
         return view('pesanan.pesanan.show', [
-            'pesanan'  => $pesanan,
-            'tagihan'  => $this->layanan->tagihan($pesanan->id),
-            'transisi' => $this->layanan->transisiTersedia($pesanan),
+            'pesanan'        => $pesanan,
+            'tagihan'        => $tagihan,
+            'transisi'       => $this->layanan->transisiTersedia($pesanan),
+            'akunPembayaran' => AkunPembayaran::where('aktif', true)->orderBy('metode')->orderBy('id')->get(),
+            'minimalDp'      => $this->layanan->minimalDp((float) ($tagihan->total_harga ?? 0)),
         ]);
     }
 }

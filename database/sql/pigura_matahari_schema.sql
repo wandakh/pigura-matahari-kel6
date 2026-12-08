@@ -393,7 +393,7 @@ CREATE VIEW v_stok_menipis AS
 SELECT 'bahan_baku' AS jenis, id, nama AS barang, stok, batas_minimum
 FROM bahan_baku WHERE stok <= batas_minimum
 UNION ALL
-SELECT 'pigura_standar', id, CAST(ukuran AS CHAR), stok, batas_minimum
+SELECT 'pigura_standar', id, CAST(ukuran AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci, stok, batas_minimum
 FROM pigura_standar WHERE stok <= batas_minimum;
 
 -- Pengingat perawatan mesin yang sudah jatuh tempo
@@ -404,7 +404,7 @@ FROM jadwal_perawatan WHERE aktif = 1 AND tanggal_berikutnya <= CURDATE();
 -- Riwayat harga beli (dipakai Pemilik sebelum membuat PO)
 CREATE VIEW v_riwayat_harga_beli AS
 SELECT po.tanggal, dist.nama AS distributor,
-       COALESCE(b.nama, CAST(ps.ukuran AS CHAR)) AS barang,
+       COALESCE(b.nama, CAST(ps.ukuran AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci) AS barang,
        d.jumlah, d.harga_kesepakatan
 FROM detail_po d
 JOIN purchase_order po ON po.id = d.po_id

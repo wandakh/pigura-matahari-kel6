@@ -74,6 +74,5 @@ class PembayaranController extends Controller
     {
         if (! in_array($pesanan->status, PesananService::STATUS_BISA_BAYAR, true)) {
             throw ValidationException::withMessages(['pembayaran' => 'Pesanan berstatus ' . $pesanan->status . ' belum/tidak bisa menerima pembayaran.']);
-        }
-    }
+        }   }
 }

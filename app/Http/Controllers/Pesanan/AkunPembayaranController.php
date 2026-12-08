@@ -4,20 +4,20 @@ namespace App\Http\Controllers\Pesanan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pesanan\AkunPembayaranRequest;
-use Illuminate\Support\Facades\DB;
+use App\Models\AkunPembayaran;
+use App\Support\PesanDb;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\ValidationException;
 
-// Rekening bank dan gambar QRIS toko yang ditampilkan ke pelanggan saat membayar (pemilik saja).
-// Tidak ada hapus: akun yang pernah dipakai pembayaran cukup dinonaktifkan.
+// Master rekening bank dan gambar QRIS statis toko (khusus pemilik — ERD Matriks 6.1).
 class AkunPembayaranController extends Controller
 {
-    // View: pesanan.akun-pembayaran.index — $daftar (semua akun)
+    // View: pesanan.akun-pembayaran.index — $daftar (koleksi semua akun pembayaran)
     public function index()
     {
-        return view('pesanan.akun-pembayaran.index', [
-            'daftar' => DB::table('akun_pembayaran')->orderByDesc('aktif')->orderBy('metode')->orderBy('id')->get(),
-        ]);
+        $daftar = AkunPembayaran::orderByDesc('aktif')->orderBy('metode')->orderBy('id')->get();
+
+        return view('pesanan.akun-pembayaran.index', compact('daftar'));
     }
 
     // View: pesanan.akun-pembayaran.create
@@ -28,67 +28,83 @@ class AkunPembayaranController extends Controller
 
     public function store(AkunPembayaranRequest $request)
     {
-        $data = $request->validated();
+        $data = $this->siapkanData($request);
+        $data['aktif'] = true;
 
-        DB::table('akun_pembayaran')->insert([
-            'metode'      => $data['metode'],
-            'atas_nama'   => $data['atas_nama'],
-            'nama_bank'   => $data['metode'] === 'transfer' ? $data['nama_bank'] : null,
-            'no_rekening' => $data['metode'] === 'transfer' ? $data['no_rekening'] : null,
-            'gambar_qris' => $request->hasFile('gambar_qris') ? $request->file('gambar_qris')->store('qris', 'public') : null,
-            'aktif'       => 1,
-        ]);
+        try {
+            $akun = new AkunPembayaran();
+            $akun->forceFill($data)->save();
+        } catch (QueryException $e) {
+            if (! empty($data['gambar_qris'])) {
+                Storage::disk('public')->delete($data['gambar_qris']);
+            }
+            return back()->withInput()->withErrors(['akun' => PesanDb::ramah($e)]);
+        }
 
         return redirect()->route('pesanan.akun-pembayaran.index')->with('sukses', 'Akun pembayaran ditambahkan.');
     }
 
-    // View: pesanan.akun-pembayaran.edit — $akun
-    public function edit(int $akun)
+    // View: pesanan.akun-pembayaran.edit — $akunPembayaran
+    public function edit(AkunPembayaran $akunPembayaran)
     {
-        return view('pesanan.akun-pembayaran.edit', ['akun' => $this->cari($akun)]);
+        return view('pesanan.akun-pembayaran.edit', compact('akunPembayaran'));
     }
 
-    public function update(AkunPembayaranRequest $request, int $akun)
+    public function update(AkunPembayaranRequest $request, AkunPembayaran $akunPembayaran)
     {
-        $lama = $this->cari($akun);
-        $data = $request->validated();
-        $gambar = $lama->gambar_qris;
+        $gambarLama = $akunPembayaran->gambar_qris;
+        $data = $this->siapkanData($request, $akunPembayaran);
 
-        if ($request->hasFile('gambar_qris')) {
-            if ($gambar) {
-                Storage::disk('public')->delete($gambar);
+        try {
+            $akunPembayaran->forceFill($data)->save();
+        } catch (QueryException $e) {
+            if (! empty($data['gambar_qris']) && $data['gambar_qris'] !== $gambarLama) {
+                Storage::disk('public')->delete($data['gambar_qris']);
             }
-            $gambar = $request->file('gambar_qris')->store('qris', 'public');
+            return back()->withInput()->withErrors(['akun' => PesanDb::ramah($e)]);
         }
 
-        if ($data['metode'] === 'qris' && ! $gambar) {
-            throw ValidationException::withMessages(['gambar_qris' => 'Akun QRIS wajib punya gambar QRIS.']);
+        if ($gambarLama && $gambarLama !== $akunPembayaran->gambar_qris) {
+            Storage::disk('public')->delete($gambarLama);
         }
-
-        DB::table('akun_pembayaran')->where('id', $lama->id)->update([
-            'metode'      => $data['metode'],
-            'atas_nama'   => $data['atas_nama'],
-            'nama_bank'   => $data['metode'] === 'transfer' ? $data['nama_bank'] : null,
-            'no_rekening' => $data['metode'] === 'transfer' ? $data['no_rekening'] : null,
-            'gambar_qris' => $gambar,
-        ]);
 
         return redirect()->route('pesanan.akun-pembayaran.index')->with('sukses', 'Akun pembayaran diperbarui.');
     }
 
-    public function toggleAktif(int $akun)
+    public function toggleAktif(AkunPembayaran $akunPembayaran)
     {
-        $baris = $this->cari($akun);
-        DB::table('akun_pembayaran')->where('id', $baris->id)->update(['aktif' => $baris->aktif ? 0 : 1]);
+        $akunPembayaran->aktif = ! $akunPembayaran->aktif;
+        $akunPembayaran->save();
 
-        return back()->with('sukses', $baris->aktif ? 'Akun dinonaktifkan.' : 'Akun diaktifkan.');
+        return back()->with('sukses', $akunPembayaran->aktif ? 'Akun pembayaran diaktifkan.' : 'Akun pembayaran dinonaktifkan.');
     }
 
-    private function cari(int $id): object
+    /** Menjaga kolom konsisten dengan CHECK ck_akun_isi (transfer: bank+rekening; qris: gambar_qris). */
+    private function siapkanData(AkunPembayaranRequest $request, ?AkunPembayaran $lama = null): array
     {
-        $baris = DB::table('akun_pembayaran')->where('id', $id)->first();
-        abort_unless($baris, 404);
+        $v = $request->validated();
 
-        return $baris;
+        if ($v['metode'] === 'transfer') {
+            return [
+                'metode'      => 'transfer',
+                'atas_nama'   => $v['atas_nama'],
+                'nama_bank'   => $v['nama_bank'],
+                'no_rekening' => $v['no_rekening'],
+                'gambar_qris' => null,
+            ];
+        }
+
+        $pathQris = $lama?->gambar_qris;
+        if ($request->hasFile('gambar_qris')) {
+            $pathQris = $request->file('gambar_qris')->store('qris', 'public');
+        }
+
+        return [
+            'metode'      => 'qris',
+            'atas_nama'   => $v['atas_nama'],
+            'nama_bank'   => null,
+            'no_rekening' => null,
+            'gambar_qris' => $pathQris,
+        ];
     }
 }
