@@ -15,20 +15,29 @@
         </x-slot:actions>
     </x-ui.page-header>
 
-    <!-- Pencarian Nama / No. HP -->
-    <x-ui.card class="mb-6" padding="sm">
-        <form method="GET" action="{{ route('crm.pelanggan.index') }}" class="flex flex-col sm:flex-row gap-3">
-            <div class="flex-1">
-                <x-ui.input name="q" :value="$q" placeholder="Cari nama pelanggan atau nomor HP..." />
-            </div>
-            <div class="flex items-center gap-2">
-                <x-ui.button type="submit" variant="dark">Cari</x-ui.button>
-                @if ($q !== '')
-                    <x-ui.button href="{{ route('crm.pelanggan.index') }}" variant="secondary">Reset</x-ui.button>
-                @endif
-            </div>
-        </form>
-    </x-ui.card>
+    <!-- Signature 9999px Search Bar (DESIGN.md) -->
+    <form method="GET" action="{{ route('crm.pelanggan.index') }}" role="search" aria-label="Cari data pelanggan" class="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex-1 max-w-[560px] rounded-full bg-pure-white border border-ink-black/10 p-1 pl-5 flex items-center gap-2 shadow-pill focus-within:border-ink-black/30 transition-colors">
+            <label for="q" class="sr-only">Cari nama pelanggan atau nomor HP</label>
+            <input id="q"
+                   name="q"
+                   type="search"
+                   value="{{ $q }}"
+                   placeholder="Cari nama pelanggan atau nomor HP..."
+                   class="w-full bg-transparent text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:outline-none py-2">
+            <button type="submit"
+                    aria-label="Cari pelanggan"
+                    class="w-11 h-11 rounded-full bg-ink-black hover:bg-slate-ink text-pure-white flex items-center justify-center shrink-0 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </button>
+        </div>
+
+        @if ($q !== '')
+            <x-ui.button href="{{ route('crm.pelanggan.index') }}" variant="secondary" size="sm">
+                Reset Pencarian
+            </x-ui.button>
+        @endif
+    </form>
 
     @if ($pelanggan->isEmpty())
         @php
@@ -105,7 +114,7 @@
 
             @if ($pelanggan->hasPages())
                 <x-slot:footer>
-                    {{ $pelanggan->links() }}
+                    {{ $pelanggan->links('components.ui.pagination') }}
                 </x-slot:footer>
             @endif
         </x-ui.table>
