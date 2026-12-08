@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BuatData;
+use Tests\TestCase;
+
+class DashboardTest extends TestCase
+{
+    use DatabaseTransactions, BuatData;
+
+    public function test_hanya_pemilik(): void
+    {
+        $this->actingAs($this->buatUser('karyawan'))->get(route('keuangan.dashboard'))->assertForbidden();
+        $this->actingAs($this->buatUser('pemilik'))->get(route('keuangan.dashboard'))->assertOk();
+    }
+
+    public function test_omzet_hanya_menghitung_pembayaran_terverifikasi_dalam_rentang(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $karyawan = $this->buatUser('karyawan');
+        $pesanan = $this->buatPesanan($this->buatPelanggan(), ['status' => 'diterima', 'dicatat_oleh' => $karyawan->id], 900000);
+
+        $bayar = fn (int $hariLalu, int $nominal, array $o = []) => $this->buatPembayaran($pesanan, $karyawan->id, $nominal, $o + [
+            'tanggal' => now()->subDays($hariLalu)->setTime(10, 0),
+        ]);
+
+        $sebelum7 = (float) DB::table('v_pemasukan_harian')->where('tanggal', '>=', today()->subDays(6)->toDateString())->sum('pemasukan');
+        $sebelum30 = (float) DB::table('v_pemasukan_harian')->where('tanggal', '>=', today()->subDays(29)->toDateString())->sum('pemasukan');
+
+        $bayar(0, 100000);   // hari ini
+        $bayar(3, 200000);   // 3 hari lalu
+        $bayar(20, 400000);  // di luar 7 hari, di dalam 30 hari
+        // menunggu verifikasi: belum boleh dihitung sebagai omzet
+        $akun = $this->buatAkunPembayaran();
+        $bayar(1, 50000, ['metode' => 'transfer', 'akun_pembayaran_id' => $akun, 'status' => 'menunggu_verifikasi', 'dibuat_oleh' => $pemilik->id]);
+
+        $res = $this->actingAs($pemilik)->get(route('keuangan.dashboard'))->assertOk();
+
+        $this->assertSame($sebelum7 + 300000.0, $res->viewData('totalOmzet7'));
+        $this->assertSame($sebelum30 + 700000.0, $res->viewData('totalOmzet30'));
+    }
+
+    public function test_sisa_tagihan_hanya_pesanan_berjalan_yang_belum_lunas(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $karyawan = $this->buatUser('karyawan');
+        $pelanggan = $this->buatPelanggan();
+        $diterima = ['dicatat_oleh' => $karyawan->id, 'status' => 'diterima'];
+
+        $belumLunas = $this->buatPesanan($pelanggan, $diterima, 100000);
+        $lunas = $this->buatPesanan($pelanggan, $diterima, 50000);
+        $this->buatPembayaran($lunas, $karyawan->id, 50000, ['jenis' => 'pelunasan']);
+        $batal = $this->buatPesanan($pelanggan, ['status' => 'dibatalkan'], 70000);
+        $menunggu = $this->buatPesanan($pelanggan, ['status' => 'menunggu_konfirmasi'], 80000);
+
+        $res = $this->actingAs($pemilik)->get(route('keuangan.dashboard'))->assertOk();
+        $ids = $res->viewData('sisaTagihanList')->pluck('pesanan_id');
+
+        $this->assertTrue($ids->contains($belumLunas));
+        $this->assertFalse($ids->contains($lunas));
+        $this->assertFalse($ids->contains($batal));
+        $this->assertFalse($ids->contains($menunggu));
+    }
+
+    public function test_stok_menipis_perawatan_dan_pengeluaran_bulan_ini(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $bahan = DB::table('bahan_baku')->insertGetId(['nama' => 'Tipis ' . uniqid(), 'satuan' => 'boks', 'stok' => 0, 'batas_minimum' => 5]);
+        $jadwal = DB::table('jadwal_perawatan')->insertGetId([
+            'tugas' => 'Jatuh tempo ' . substr(uniqid(), -8), 'interval_hari' => 7, 'tanggal_berikutnya' => today()->subDay()->toDateString(), 'aktif' => 1,
+        ]);
+
+        $sebelum = (float) DB::table('pengeluaran')->whereYear('tanggal', today()->year)->whereMonth('tanggal', today()->month)->sum('nominal');
+        DB::table('pengeluaran')->insert([
+            'dicatat_oleh' => $pemilik->id, 'kategori' => 'operasional', 'tanggal' => today()->toDateString(), 'nominal' => 250000,
+        ]);
+
+        $res = $this->actingAs($pemilik)->get(route('keuangan.dashboard'))->assertOk();
+
+        $this->assertTrue($res->viewData('stokMenipis')->where('jenis', 'bahan_baku')->pluck('id')->contains($bahan));
+        $this->assertTrue($res->viewData('perawatanJatuhTempo')->pluck('id')->contains($jadwal));
+        $this->assertSame($sebelum + 250000.0, $res->viewData('pengeluaranBulanIni'));
+    }
+}
