@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class LaporanController extends Controller
 {
     // View: keuangan.laporan — variabel (kontrak untuk tahap view):
-    //   $dari, $sampai ('YYYY-MM-DD'), $per ('hari' | 'bulan')
+    //   $dari, $sampai ('YYYY-MM-DD'), $per ('hari' | 'minggu' | 'bulan')
     //   $totalOmzet, $totalPengeluaran, $selisih      angka
     //   $perKategori                                  kategori => total pengeluaran
     //   $pemasukanPerMetode                           metode => total pemasukan (tunai/transfer/qris)
@@ -21,7 +21,7 @@ class LaporanController extends Controller
         $data = $request->validate([
             'dari'   => ['nullable', 'date'],
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
-            'per'    => ['nullable', 'in:hari,bulan'],
+            'per'    => ['nullable', 'in:hari,minggu,bulan'],
         ]);
 
         $dari = $data['dari'] ?? now()->startOfMonth()->toDateString();
@@ -33,7 +33,11 @@ class LaporanController extends Controller
         $totalOmzet = (float) (clone $harian)->sum('pemasukan');
         $totalPengeluaran = (float) (clone $harian)->sum('pengeluaran');
 
-        $format = $per === 'bulan' ? '%Y-%m' : '%Y-%m-%d';
+        $format = match ($per) {
+            'bulan'  => '%Y-%m',
+            'minggu' => '%x-W%v',
+            default  => '%Y-%m-%d',
+        };
         $rekap = (clone $harian)
             ->selectRaw("DATE_FORMAT(tanggal, '$format') as periode, SUM(pemasukan) as omzet, SUM(pengeluaran) as pengeluaran")
             ->groupBy('periode')->orderBy('periode')->get()

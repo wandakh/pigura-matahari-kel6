@@ -84,4 +84,58 @@ class DashboardTest extends TestCase
         $this->assertTrue($res->viewData('perawatanJatuhTempo')->pluck('id')->contains($jadwal));
         $this->assertSame($sebelum + 250000.0, $res->viewData('pengeluaranBulanIni'));
     }
+
+    public function test_ringkasan_metode_hari_ini_top_pelanggan_dan_antrean(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $karyawan = $this->buatUser('karyawan');
+        $pelangganLoyal = $this->buatPelanggan(null, 'Pelanggan Loyal');
+
+        $sebelumHarian = (float) (DB::table('v_laporan_harian')->where('tanggal', today()->toDateString())->value('pemasukan') ?? 0);
+        $sebelumTunai = (float) (DB::table('v_pemasukan_harian')->where('tanggal', today()->toDateString())->where('metode', 'tunai')->value('pemasukan') ?? 0);
+        $sebelumAntreanKonfirmasi = DB::table('pesanan')->where('status', 'menunggu_konfirmasi')->count();
+        $sebelumAntreanVerifikasi = DB::table('pembayaran')->where('status', 'menunggu_verifikasi')->count();
+        $sebelumAntreanDikerjakan = DB::table('pesanan')->whereIn('status', ['diterima', 'dikerjakan'])->count();
+        $maxPesanan = (int) (DB::table('pesanan')->where('status', '<>', 'dibatalkan')
+            ->selectRaw('COUNT(*) as jumlah')->groupBy('pelanggan_id')->orderByDesc('jumlah')->value('jumlah') ?? 0);
+
+        $jumlahPesananLoyal = $maxPesanan + 1;
+        $pesananPertama = null;
+        for ($i = 0; $i < $jumlahPesananLoyal; $i++) {
+            $id = $this->buatPesanan($pelangganLoyal, ['status' => 'diterima', 'dicatat_oleh' => $karyawan->id], 150000);
+            $pesananPertama ??= $id;
+        }
+
+        $this->buatPembayaran($pesananPertama, $karyawan->id, 150000, [
+            'jenis'   => 'pelunasan',
+            'metode'  => 'tunai',
+            'status'  => 'terverifikasi',
+            'tanggal' => now(),
+        ]);
+
+        // Tambah data antrean
+        $this->buatPesanan($pelangganLoyal, ['status' => 'menunggu_konfirmasi'], 50000);
+        $akun = $this->buatAkunPembayaran();
+        $this->buatPembayaran($pesananPertama, $pemilik->id, 25000, [
+            'metode'             => 'transfer',
+            'akun_pembayaran_id' => $akun,
+            'status'             => 'menunggu_verifikasi',
+            'tanggal'            => now(),
+        ]);
+
+        $res = $this->actingAs($pemilik)->get(route('keuangan.dashboard'))->assertOk();
+
+        $ringkasan = $res->viewData('ringkasan');
+        $this->assertSame($sebelumHarian + 150000.0, $ringkasan['harian']['pemasukan']);
+        $this->assertGreaterThanOrEqual(150000.0, $ringkasan['mingguan']['pemasukan']);
+        $this->assertGreaterThanOrEqual(150000.0, $ringkasan['bulanan']['pemasukan']);
+
+        $this->assertSame($sebelumTunai + 150000.0, $res->viewData('metodeHariIni')['tunai']);
+        $this->assertTrue($res->viewData('topPelanggan')->contains('id', $pelangganLoyal));
+
+        $antrean = $res->viewData('antrean');
+        $this->assertSame($sebelumAntreanKonfirmasi + 1, $antrean['menunggu_konfirmasi']);
+        $this->assertSame($sebelumAntreanVerifikasi + 1, $antrean['menunggu_verifikasi']);
+        $this->assertSame($sebelumAntreanDikerjakan + $jumlahPesananLoyal, $antrean['sedang_dikerjakan']);
+    }
 }
