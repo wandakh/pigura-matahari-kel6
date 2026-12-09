@@ -73,7 +73,9 @@
 
                                     <form method="POST"
                                           action="{{ route('crm.sumber-info.destroy', $item) }}"
-                                          onsubmit="return confirm('Hapus sumber info {{ $item->nama }}? Sumber yang sudah dipakai pelanggan tidak dapat dihapus.')"
+                                          data-confirm-title="Hapus Sumber Info?"
+                                          data-confirm="Hapus saluran {{ $item->nama }}? Sumber informasi yang sudah dipakai pada data pelanggan tidak dapat dihapus."
+                                          data-confirm-label="Hapus Saluran"
                                           class="inline">
                                         @csrf
                                         @method('DELETE')

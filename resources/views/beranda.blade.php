@@ -110,16 +110,18 @@
 
     <!-- Category Quick-Filter Pills -->
     @if ($kategoriTersedia->count() > 1)
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5" role="tablist" aria-label="Filter kategori menu">
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label="Filter kategori menu">
             <button type="button"
                     data-cat-filter="semua"
-                    class="cat-pill rounded-full px-4 py-2 text-[14px] font-medium tracking-body bg-ink-black text-pure-white shadow-pill transition cursor-pointer">
+                    aria-pressed="true"
+                    class="cat-pill rounded-full px-4 py-2 text-[14px] font-medium tracking-body bg-ink-black text-pure-white shadow-pill transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
                 Semua ({{ $daftarMenu->count() }})
             </button>
             @foreach ($kategoriTersedia as $kat)
                 <button type="button"
                         data-cat-filter="{{ $kat }}"
-                        class="cat-pill surface-pill px-4 py-2 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist transition cursor-pointer">
+                        aria-pressed="false"
+                        class="cat-pill surface-pill px-4 py-2 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
                     {{ $kat }}
                 </button>
             @endforeach
@@ -186,7 +188,7 @@
                     </div>
 
                     <div class="px-4 pt-4 pb-4 flex-1 flex flex-col">
-                        <h3 class="text-[16px] font-medium tracking-body-lg text-ink-black group-hover:text-shop-violet transition-colors">
+                        <h3 class="text-[16px] font-semibold tracking-body-lg text-ink-black">
                             {{ $item['label'] }}
                         </h3>
                         <p class="mt-1.5 text-[14px] tracking-body text-muted-gray leading-[1.45]">
@@ -323,6 +325,7 @@
                 activeCat = pill.dataset.catFilter || 'semua';
                 catPills.forEach((p) => {
                     const isActive = p === pill;
+                    p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                     p.classList.toggle('bg-ink-black', isActive);
                     p.classList.toggle('text-pure-white', isActive);
                     p.classList.toggle('font-medium', isActive);
@@ -349,6 +352,7 @@
             activeCat = 'semua';
             catPills.forEach((p, idx) => {
                 const isActive = idx === 0;
+                p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
                 p.classList.toggle('bg-ink-black', isActive);
                 p.classList.toggle('text-pure-white', isActive);
                 p.classList.toggle('font-medium', isActive);

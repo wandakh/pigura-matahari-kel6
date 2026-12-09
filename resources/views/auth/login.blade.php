@@ -119,9 +119,11 @@
                                        class="w-full rounded-full bg-pure-white border border-ink-black/12 pl-5 pr-14 py-3.5 text-[16px] tracking-body-lg text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
                                 <button type="button"
                                         data-toggle-password="password"
-                                        aria-label="Tampilkan atau sembunyikan kata sandi"
-                                        class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
-                                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></svg>
+                                        aria-label="Tampilkan kata sandi"
+                                        aria-pressed="false"
+                                        class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-shop-violet transition-colors cursor-pointer">
+                                    <svg data-eye-open class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></svg>
+                                    <svg data-eye-closed class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.58 10.58A2.75 2.75 0 0 0 13.42 13.42"/><path d="M9.88 5.09A9.77 9.77 0 0 1 12 4.88c6 0 9.5 7.12 9.5 7.12a16.4 16.4 0 0 1-3.16 4.19"/><path d="M6.61 6.61A16.5 16.5 0 0 0 2.5 12s3.5 7.12 9.5 7.12a9.6 9.6 0 0 0 4.39-1.03"/></svg>
                                 </button>
                             </div>
                         </div>
@@ -158,7 +160,12 @@
             btn.addEventListener('click', () => {
                 const input = document.getElementById(btn.dataset.togglePassword);
                 if (!input) return;
-                input.type = input.type === 'password' ? 'text' : 'password';
+                const showing = input.type === 'text';
+                input.type = showing ? 'password' : 'text';
+                btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                btn.setAttribute('aria-label', showing ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
+                btn.querySelector('[data-eye-open]')?.classList.toggle('hidden', !showing);
+                btn.querySelector('[data-eye-closed]')?.classList.toggle('hidden', showing);
             });
         });
     </script>

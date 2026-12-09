@@ -50,129 +50,63 @@
                 @csrf
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="nama" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                            Nama Lengkap
-                        </label>
-                        <input id="nama"
-                               name="nama"
-                               type="text"
-                               maxlength="100"
-                               value="{{ old('nama') }}"
-                               autocomplete="name"
-                               required
-                               autofocus
-                               placeholder="Contoh: Budi Santoso"
-                               class="w-full rounded-full bg-pure-white border border-ink-black/12 px-5 py-3 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
-                        @error('nama')
-                            <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <x-ui.input
+                        name="nama"
+                        label="Nama Lengkap"
+                        required
+                        maxlength="100"
+                        autofocus
+                        autocomplete="name"
+                        placeholder="Contoh: Budi Santoso" />
 
-                    <div>
-                        <label for="username" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                            Username
-                        </label>
-                        <input id="username"
-                               name="username"
-                               type="text"
-                               maxlength="50"
-                               value="{{ old('username') }}"
-                               autocomplete="username"
-                               required
-                               placeholder="Contoh: budi_santoso"
-                               class="w-full rounded-full bg-pure-white border border-ink-black/12 px-5 py-3 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
-                        @error('username')
-                            <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    <x-ui.input
+                        name="username"
+                        label="Username"
+                        required
+                        maxlength="50"
+                        autocomplete="username"
+                        placeholder="Contoh: budi_santoso" />
                 </div>
 
-                <div>
-                    <label for="no_hp" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                        Nomor HP / WhatsApp <span class="text-muted-gray font-normal">(opsional)</span>
-                    </label>
-                    <input id="no_hp"
-                           name="no_hp"
-                           type="tel"
-                           maxlength="20"
-                           value="{{ old('no_hp') }}"
-                           autocomplete="tel"
-                           placeholder="Contoh: 081234567890"
-                           class="w-full rounded-full bg-pure-white border border-ink-black/12 px-5 py-3 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
-                    @error('no_hp')
-                        <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
-                    @enderror
-                </div>
+                <x-ui.input
+                    name="no_hp"
+                    label="Nomor HP / WhatsApp"
+                    type="tel"
+                    maxlength="20"
+                    autocomplete="tel"
+                    placeholder="Contoh: 081234567890" />
 
-                <div>
-                    <label for="alamat" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                        Alamat <span class="text-muted-gray font-normal">(opsional)</span>
-                    </label>
-                    <textarea id="alamat"
-                              name="alamat"
-                              rows="3"
-                              placeholder="Alamat rumah atau lokasi pengantaran di sekitar Purwokerto"
-                              class="w-full rounded-[20px] bg-pure-white border border-ink-black/12 px-5 py-3.5 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors resize-none">{{ old('alamat') }}</textarea>
-                    @error('alamat')
-                        <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
-                    @enderror
-                </div>
+                <x-ui.textarea
+                    name="alamat"
+                    label="Alamat"
+                    rows="3"
+                    placeholder="Alamat rumah atau lokasi pengantaran di sekitar Purwokerto" />
 
-                <div class="pt-2 border-t border-faint-border grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="password" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                            Kata Sandi
-                        </label>
-                        <div class="relative">
-                            <input id="password"
-                                   name="password"
-                                   type="password"
-                                   minlength="8"
-                                   autocomplete="new-password"
-                                   required
-                                   placeholder="Minimal 8 karakter"
-                                   class="w-full rounded-full bg-pure-white border border-ink-black/12 pl-5 pr-12 py-3 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
-                            <button type="button"
-                                    data-toggle-password="password"
-                                    aria-label="Tampilkan atau sembunyikan kata sandi"
-                                    class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></svg>
-                            </button>
-                        </div>
-                        @error('password')
-                            <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-slate-ink">{{ $message }}</p>
-                        @enderror
-                    </div>
+                <div class="pt-4 border-t border-faint-border grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-ui.input
+                        name="password"
+                        label="Kata Sandi"
+                        type="password"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Minimal 8 karakter" />
 
-                    <div>
-                        <label for="password_confirmation" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                            Ulangi Kata Sandi
-                        </label>
-                        <div class="relative">
-                            <input id="password_confirmation"
-                                   name="password_confirmation"
-                                   type="password"
-                                   minlength="8"
-                                   autocomplete="new-password"
-                                   required
-                                   placeholder="Ketik ulang kata sandi"
-                                   class="w-full rounded-full bg-pure-white border border-ink-black/12 pl-5 pr-12 py-3 text-[15px] tracking-body text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
-                            <button type="button"
-                                    data-toggle-password="password_confirmation"
-                                    aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi"
-                                    class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></svg>
-                            </button>
-                        </div>
-                    </div>
+                    <x-ui.input
+                        name="password_confirmation"
+                        label="Ulangi Kata Sandi"
+                        type="password"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="Ketik ulang kata sandi" />
                 </div>
 
                 <div class="pt-3">
-                    <button type="submit" class="w-full btn-violet py-3.5 px-6 text-[16px] font-medium tracking-body-lg inline-flex items-center justify-center gap-2 transition cursor-pointer">
+                    <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
                         <span>Buat Akun Pelanggan</span>
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-                    </button>
+                    </x-ui.button>
                 </div>
             </form>
 
@@ -196,7 +130,12 @@
             btn.addEventListener('click', () => {
                 const input = document.getElementById(btn.dataset.togglePassword);
                 if (!input) return;
-                input.type = input.type === 'password' ? 'text' : 'password';
+                const showing = input.type === 'text';
+                input.type = showing ? 'password' : 'text';
+                btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+                btn.setAttribute('aria-label', showing ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
+                btn.querySelector('[data-eye-open]')?.classList.toggle('hidden', !showing);
+                btn.querySelector('[data-eye-closed]')?.classList.toggle('hidden', showing);
             });
         });
     </script>

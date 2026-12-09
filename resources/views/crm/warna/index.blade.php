@@ -98,7 +98,9 @@
                                     </x-ui.button>
                                     <form method="POST"
                                           action="{{ route('crm.model-pigura.warna.destroy', [$modelPigura, $item]) }}"
-                                          onsubmit="return confirm('Hapus warna {{ $item->nama_warna }}? Warna yang sudah pernah dipesan tidak dapat dihapus.')"
+                                          data-confirm-title="Hapus Varian Warna?"
+                                          data-confirm="Hapus warna {{ $item->nama_warna }} dari model {{ $modelPigura->nama }}? Warna yang sudah pernah dipesan tidak dapat dihapus."
+                                          data-confirm-label="Hapus Warna"
                                           class="inline">
                                         @csrf
                                         @method('DELETE')

@@ -2,7 +2,9 @@
 
 // Modul Keuangan & Dashboard (Rafael). File ini sudah dimuat di dalam group auth oleh routes/web.php.
 
+use App\Http\Controllers\Keuangan\DashboardController;
 use App\Http\Controllers\Keuangan\JadwalPerawatanController;
+use App\Http\Controllers\Keuangan\LaporanController;
 use App\Http\Controllers\Keuangan\PengeluaranController;
 use App\Http\Controllers\Keuangan\PerawatanController;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +13,9 @@ Route::prefix('keuangan')->name('keuangan.')->group(function () {
 
     // Pemilik saja
     Route::middleware('role:pemilik')->group(function () {
+        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan');
+
         Route::resource('pengeluaran', PengeluaranController::class)->except(['show']);
 
         Route::resource('jadwal-perawatan', JadwalPerawatanController::class)
