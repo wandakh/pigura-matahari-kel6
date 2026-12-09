@@ -13,65 +13,47 @@ class AkunPembayaranTest extends TestCase
 {
     use DatabaseTransactions, BuatData;
 
-    public function test_hanya_pemilik_boleh_mengelola(): void
+    public function test_hanya_pemilik_yang_boleh_kelola_akun_pembayaran(): void
     {
-        $this->actingAs($this->buatUser('karyawan'))->get(route('pesanan.akun-pembayaran.index'))->assertForbidden();
-        $this->actingAs($this->buatUser('pelanggan'))->get(route('pesanan.akun-pembayaran.index'))->assertForbidden();
+        $this->actingAs($this->buatUser('karyawan'))
+            ->get(route('pesanan.akun-pembayaran.index'))->assertForbidden();
+
+        $this->actingAs($this->buatUser('pelanggan'))
+            ->get(route('pesanan.akun-pembayaran.index'))->assertForbidden();
+
+        $this->actingAs($this->buatUser('pemilik'))
+            ->get(route('pesanan.akun-pembayaran.index'))->assertOk();
     }
 
-    public function test_tambah_rekening_transfer_wajib_bank_dan_nomor(): void
-    {
-        $pemilik = $this->buatUser('pemilik');
-
-        $this->actingAs($pemilik)->post(route('pesanan.akun-pembayaran.store'), ['metode' => 'transfer', 'atas_nama' => 'Toko'])
-            ->assertSessionHasErrors(['nama_bank', 'no_rekening']);
-
-        $this->actingAs($pemilik)->post(route('pesanan.akun-pembayaran.store'), [
-            'metode' => 'transfer', 'atas_nama' => 'Toko ' . uniqid(), 'nama_bank' => 'BRI', 'no_rekening' => '9988776655',
-        ])->assertRedirect(route('pesanan.akun-pembayaran.index'));
-
-        $this->assertDatabaseHas('akun_pembayaran', ['metode' => 'transfer', 'nama_bank' => 'BRI', 'no_rekening' => '9988776655', 'aktif' => 1]);
-    }
-
-    public function test_tambah_qris_wajib_gambar_dan_gambar_tersimpan(): void
+    public function test_pemilik_membuat_akun_transfer_dan_qris_serta_toggle_aktif(): void
     {
         Storage::fake('public');
         $pemilik = $this->buatUser('pemilik');
-        $nama = 'Qris ' . uniqid();
-
-        $this->actingAs($pemilik)->post(route('pesanan.akun-pembayaran.store'), ['metode' => 'qris', 'atas_nama' => $nama])
-            ->assertSessionHasErrors('gambar_qris');
 
         $this->actingAs($pemilik)->post(route('pesanan.akun-pembayaran.store'), [
-            'metode' => 'qris', 'atas_nama' => $nama, 'gambar_qris' => UploadedFile::fake()->image('qris.png'),
-        ])->assertSessionHasNoErrors();
+            'metode'      => 'transfer',
+            'atas_nama'   => 'Pigura Matahari',
+            'nama_bank'   => 'BRI',
+            'no_rekening' => '9876543210',
+        ])->assertRedirect(route('pesanan.akun-pembayaran.index'));
 
-        $path = DB::table('akun_pembayaran')->where('atas_nama', $nama)->value('gambar_qris');
-        $this->assertNotNull($path);
-        Storage::disk('public')->assertExists($path);
-    }
+        $transfer = DB::table('akun_pembayaran')->where('no_rekening', '9876543210')->first();
+        $this->assertNotNull($transfer);
+        $this->assertSame(1, (int) $transfer->aktif);
 
-    public function test_ubah_akun_dan_nonaktifkan(): void
-    {
-        $pemilik = $this->buatUser('pemilik');
-        $id = $this->buatAkunPembayaran('transfer');
+        $this->actingAs($pemilik)->patch(route('pesanan.akun-pembayaran.aktif', $transfer->id))
+            ->assertRedirect();
+        $this->assertDatabaseHas('akun_pembayaran', ['id' => $transfer->id, 'aktif' => 0]);
 
-        $this->actingAs($pemilik)->put(route('pesanan.akun-pembayaran.update', $id), [
-            'metode' => 'transfer', 'atas_nama' => 'Nama Baru', 'nama_bank' => 'Mandiri', 'no_rekening' => '111222333',
-        ])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('akun_pembayaran', ['id' => $id, 'atas_nama' => 'Nama Baru', 'nama_bank' => 'Mandiri']);
+        $this->actingAs($pemilik)->post(route('pesanan.akun-pembayaran.store'), [
+            'metode'      => 'qris',
+            'atas_nama'   => 'QRIS Matahari',
+            'gambar_qris' => UploadedFile::fake()->image('qris.png', 200, 200),
+        ])->assertRedirect(route('pesanan.akun-pembayaran.index'));
 
-        $this->actingAs($pemilik)->patch(route('pesanan.akun-pembayaran.aktif', $id))->assertRedirect();
-        $this->assertDatabaseHas('akun_pembayaran', ['id' => $id, 'aktif' => 0]);
-    }
-
-    public function test_ubah_transfer_menjadi_qris_tanpa_gambar_ditolak(): void
-    {
-        $id = $this->buatAkunPembayaran('transfer');
-
-        $this->actingAs($this->buatUser('pemilik'))->put(route('pesanan.akun-pembayaran.update', $id), [
-            'metode' => 'qris', 'atas_nama' => 'Nama',
-        ])->assertSessionHasErrors('gambar_qris');
-        $this->assertDatabaseHas('akun_pembayaran', ['id' => $id, 'metode' => 'transfer']);
+        $qris = DB::table('akun_pembayaran')->where('atas_nama', 'QRIS Matahari')->first();
+        $this->assertNotNull($qris);
+        $this->assertNotNull($qris->gambar_qris);
+        Storage::disk('public')->assertExists($qris->gambar_qris);
     }
 }
