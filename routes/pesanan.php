@@ -5,9 +5,11 @@
 use App\Http\Controllers\Pesanan\AkunPembayaranController;
 use App\Http\Controllers\Pesanan\DataController;
 use App\Http\Controllers\Pesanan\KonfirmasiController;
+use App\Http\Controllers\Pesanan\PembayaranController;
 use App\Http\Controllers\Pesanan\PesananController;
 use App\Http\Controllers\Pesanan\PesananSayaController;
 use App\Http\Controllers\Pesanan\StatusController;
+use App\Http\Controllers\Pesanan\VerifikasiPembayaranController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
@@ -24,26 +26,33 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
             ->name('akun-pembayaran.aktif');
     });
 
-    // Pemilik + karyawan
+    // Pemilik + karyawan: pesanan toko, antrean konfirmasi, status, pencatatan & verifikasi pembayaran
     Route::middleware('role:pemilik,karyawan')->group(function () {
         Route::resource('pesanan', PesananController::class)->only(['index', 'create', 'store', 'show']);
+        Route::post('pesanan/{pesanan}/pembayaran', [PembayaranController::class, 'storeToko'])->name('pembayaran.store');
 
         Route::get('antrean', [KonfirmasiController::class, 'index'])->name('antrean.index');
         Route::get('antrean/{pesanan}', [KonfirmasiController::class, 'show'])->name('antrean.show');
         Route::post('antrean/{pesanan}/konfirmasi', [KonfirmasiController::class, 'konfirmasi'])->name('antrean.konfirmasi');
         Route::post('antrean/{pesanan}/tolak', [KonfirmasiController::class, 'tolak'])->name('antrean.tolak');
 
+        Route::get('verifikasi', [VerifikasiPembayaranController::class, 'index'])->name('verifikasi.index');
+        Route::get('verifikasi/{pembayaran}', [VerifikasiPembayaranController::class, 'show'])->name('verifikasi.show');
+        Route::patch('verifikasi/{pembayaran}/terima', [VerifikasiPembayaranController::class, 'terima'])->name('verifikasi.terima');
+        Route::patch('verifikasi/{pembayaran}/tolak', [VerifikasiPembayaranController::class, 'tolak'])->name('verifikasi.tolak');
+
         Route::patch('pesanan/{pesanan}/status', [StatusController::class, 'ubah'])->name('status');
         Route::patch('pesanan/{pesanan}/serahkan', [StatusController::class, 'serahkan'])->name('serahkan');
         Route::patch('pesanan/{pesanan}/batalkan', [StatusController::class, 'batalkan'])->name('batalkan');
     });
 
-    // Pelanggan saja
+    // Pelanggan saja: pesanan daring & unggah bukti pembayaran sendiri
     Route::middleware('role:pelanggan')->prefix('saya')->name('saya.')->group(function () {
         Route::get('/', [PesananSayaController::class, 'index'])->name('index');
         Route::get('buat', [PesananSayaController::class, 'create'])->name('create');
         Route::post('/', [PesananSayaController::class, 'store'])->name('store');
         Route::get('{pesanan}', [PesananSayaController::class, 'show'])->name('show');
+        Route::post('{pesanan}/pembayaran', [PembayaranController::class, 'storeDaring'])->name('pembayaran.store');
         Route::patch('{pesanan}/batal', [PesananSayaController::class, 'batal'])->name('batal');
     });
 });
