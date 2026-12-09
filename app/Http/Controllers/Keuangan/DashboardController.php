@@ -19,9 +19,16 @@ class DashboardController extends Controller
     //   $perawatanJatuhTempo              koleksi dari v_pengingat_perawatan (id, tugas, tanggal_berikutnya)
     //   $pengeluaranBulanIni              angka
     //   $pengeluaranPerKategori           koleksi kategori => total (bulan berjalan)
+    //   $ringkasan                        array harian, mingguan (7 hari), bulanan (pemasukan, pengeluaran, selisih)
+    //   $metodeHariIni                    array tunai/transfer/qris untuk pemasukan terverifikasi hari ini
+    //   $topPelanggan                     5 pelanggan dengan pesanan terbanyak (tidak termasuk dibatalkan)
+    //   $antrean                          array menunggu_konfirmasi, menunggu_verifikasi, sedang_dikerjakan
     public function index()
     {
         $hariIni = today();
+        $tanggalHariIni = $hariIni->toDateString();
+        $awalMinggu = $hariIni->copy()->subDays(6)->toDateString();
+        $bulanIni = $hariIni->format('Y-m');
 
         $omzetSejak = fn (int $hari) => DB::table('v_pemasukan_harian')
             ->where('tanggal', '>=', $hariIni->copy()->subDays($hari - 1)->toDateString())
@@ -39,6 +46,60 @@ class DashboardController extends Controller
         $pengeluaranBulan = DB::table('pengeluaran')
             ->whereYear('tanggal', $hariIni->year)->whereMonth('tanggal', $hariIni->month);
 
+        $harian = DB::table('v_laporan_harian')->where('tanggal', $tanggalHariIni)->first();
+        $mingguan = DB::table('v_laporan_harian')
+            ->whereBetween('tanggal', [$awalMinggu, $tanggalHariIni])
+            ->selectRaw('COALESCE(SUM(pemasukan), 0) AS pemasukan, COALESCE(SUM(pengeluaran), 0) AS pengeluaran, COALESCE(SUM(selisih), 0) AS selisih')
+            ->first();
+        $bulanan = DB::table('v_laporan_bulanan')->where('bulan', $bulanIni)->first();
+
+        $ringkasan = [
+            'harian' => [
+                'pemasukan'   => (float) ($harian->pemasukan ?? 0),
+                'pengeluaran' => (float) ($harian->pengeluaran ?? 0),
+                'selisih'     => (float) ($harian->selisih ?? 0),
+            ],
+            'mingguan' => [
+                'pemasukan'   => (float) ($mingguan->pemasukan ?? 0),
+                'pengeluaran' => (float) ($mingguan->pengeluaran ?? 0),
+                'selisih'     => (float) ($mingguan->selisih ?? 0),
+                'rentang'     => $awalMinggu . ' s/d ' . $tanggalHariIni,
+            ],
+            'bulanan' => [
+                'pemasukan'   => (float) ($bulanan->pemasukan ?? 0),
+                'pengeluaran' => (float) ($bulanan->pengeluaran ?? 0),
+                'selisih'     => (float) ($bulanan->selisih ?? 0),
+                'bulan'       => $bulanIni,
+            ],
+        ];
+
+        $metodeMap = DB::table('v_pemasukan_harian')
+            ->where('tanggal', $tanggalHariIni)
+            ->pluck('pemasukan', 'metode');
+
+        $metodeHariIni = [
+            'tunai'    => (float) ($metodeMap['tunai'] ?? 0),
+            'transfer' => (float) ($metodeMap['transfer'] ?? 0),
+            'qris'     => (float) ($metodeMap['qris'] ?? 0),
+        ];
+
+        $topPelanggan = DB::table('pesanan AS p')
+            ->join('pelanggan AS pl', 'pl.id', '=', 'p.pelanggan_id')
+            ->leftJoin('v_pesanan_tagihan AS t', 't.pesanan_id', '=', 'p.id')
+            ->where('p.status', '<>', 'dibatalkan')
+            ->groupBy('pl.id', 'pl.nama', 'pl.jenis', 'pl.no_hp')
+            ->selectRaw('pl.id, pl.nama, pl.jenis, pl.no_hp, COUNT(p.id) AS total_pesanan, COALESCE(SUM(t.total_dibayar), 0) AS total_belanja')
+            ->orderByDesc('total_pesanan')
+            ->orderByDesc('total_belanja')
+            ->limit(5)
+            ->get();
+
+        $antrean = [
+            'menunggu_konfirmasi' => DB::table('pesanan')->where('status', 'menunggu_konfirmasi')->count(),
+            'menunggu_verifikasi' => DB::table('pembayaran')->where('status', 'menunggu_verifikasi')->count(),
+            'sedang_dikerjakan'   => DB::table('pesanan')->whereIn('status', ['diterima', 'dikerjakan'])->count(),
+        ];
+
         return view('keuangan.dashboard', [
             'omzet7'                 => $omzet7,
             'omzet30'                => $omzet30,
@@ -54,6 +115,10 @@ class DashboardController extends Controller
             'pengeluaranBulanIni'    => (float) (clone $pengeluaranBulan)->sum('nominal'),
             'pengeluaranPerKategori' => (clone $pengeluaranBulan)->selectRaw('kategori, SUM(nominal) as total')
                 ->groupBy('kategori')->pluck('total', 'kategori'),
+            'ringkasan'              => $ringkasan,
+            'metodeHariIni'          => $metodeHariIni,
+            'topPelanggan'           => $topPelanggan,
+            'antrean'                => $antrean,
         ]);
     }
 }
