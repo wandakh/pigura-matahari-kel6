@@ -49,7 +49,6 @@ class PesananController extends Controller
     }
 
     // View: pesanan.pesanan.create — $pelanggan, $models (aktif + warna), $standar
-    // Warna per model juga tersedia lewat route pesanan.data.warna (JSON) untuk dropdown berantai.
     public function create()
     {
         return view('pesanan.pesanan.create', [
@@ -60,7 +59,6 @@ class PesananController extends Controller
     }
 
     // Pesanan toko: disimpan lalu langsung diterima oleh karyawan yang login (prosedur sp_terima_pesanan).
-    // Hasilnya 'diterima', atau 'menunggu_bahan' bila stok pigura standar kurang.
     public function store(PesananRequest $request)
     {
         try {
@@ -72,7 +70,6 @@ class PesananController extends Controller
         try {
             $status = $this->layanan->terima($pesanan->id, auth()->id());
         } catch (QueryException $e) {
-            // pesanan sudah tersimpan (menunggu_konfirmasi); bisa diterima ulang dari antrean
             return redirect()->route('pesanan.pesanan.show', $pesanan)
                 ->withErrors(['pesanan' => PesanDb::ramah($e) . ' Pesanan sudah tersimpan, silakan konfirmasi lewat antrean.']);
         }
@@ -87,7 +84,7 @@ class PesananController extends Controller
         return $respons;
     }
 
-    // View: pesanan.pesanan.show — $pesanan (+ detail, pembayaran, pelanggan, pencatat), $tagihan, $transisi, $akunPembayaran, $minimalDp
+    // View: pesanan.pesanan.show — $pesanan, $tagihan, $transisi, $akunPembayaran, $minimalDp
     public function show(Pesanan $pesanan)
     {
         $pesanan->load([

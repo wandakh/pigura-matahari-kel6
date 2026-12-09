@@ -53,7 +53,7 @@ class PesananSayaController extends Controller
             ->with('sukses', 'Pesanan diajukan dengan nomor ' . $pesanan->no_nota . '. Menunggu konfirmasi toko.');
     }
 
-    // View: pesanan.saya.show — $pesanan (+ detail, pembayaran), $tagihan, $akunPembayaran, $minimalDp
+    // View: pesanan.saya.show — $pesanan, $tagihan, $akunPembayaran, $minimalDp
     public function show(Pesanan $pesanan)
     {
         $this->pastikanMilikSaya($pesanan);
@@ -75,7 +75,6 @@ class PesananSayaController extends Controller
         ]);
     }
 
-    // Pelanggan hanya bisa membatalkan sebelum dikonfirmasi (belum ada stok yang terpotong, jadi cukup ubah status).
     public function batal(Pesanan $pesanan)
     {
         $this->pastikanMilikSaya($pesanan);
@@ -94,7 +93,6 @@ class PesananSayaController extends Controller
         return Pelanggan::where('user_id', auth()->id())->firstOrFail();
     }
 
-    // Pesanan orang lain dijawab 404 supaya keberadaannya tidak bocor.
     private function pastikanMilikSaya(Pesanan $pesanan): void
     {
         abort_unless((int) $pesanan->pelanggan_id === (int) $this->pelangganSaya()->id, 404);
