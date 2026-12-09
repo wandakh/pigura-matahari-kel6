@@ -8,7 +8,7 @@ use App\Http\Controllers\Stok\PenerimaanBarangController;
 use App\Http\Controllers\Stok\PenyesuaianStokController;
 use App\Http\Controllers\Stok\PiguraStandarController;
 use App\Http\Controllers\Stok\PurchaseOrderController;
-use App\Http\Controllers\Stok\StokMenipisController;
+use App\Http\Controllers\Stok\StokLaporanController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('stok')->name('stok.')->group(function () {
@@ -31,10 +31,11 @@ Route::prefix('stok')->name('stok.')->group(function () {
 
         Route::get('penyesuaian', [PenyesuaianStokController::class, 'create'])->name('penyesuaian.create');
         Route::post('penyesuaian', [PenyesuaianStokController::class, 'store'])->name('penyesuaian.store');
-        Route::get('menipis', [StokMenipisController::class, 'index'])->name('menipis');
+
+        Route::get('menipis', [StokLaporanController::class, 'menipis'])->name('menipis');
     });
 
-    // Pemilik saja: purchase order
+    // Pemilik saja: purchase order & riwayat harga beli
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('purchase-order', PurchaseOrderController::class)
             ->parameters(['purchase-order' => 'purchaseOrder'])
@@ -42,5 +43,7 @@ Route::prefix('stok')->name('stok.')->group(function () {
         Route::patch('purchase-order/{purchaseOrder}/kirim', [PurchaseOrderController::class, 'kirim'])->name('purchase-order.kirim');
         Route::patch('purchase-order/{purchaseOrder}/balasan', [PurchaseOrderController::class, 'balasan'])->name('purchase-order.balasan');
         Route::patch('purchase-order/{purchaseOrder}/dikirim', [PurchaseOrderController::class, 'dikirim'])->name('purchase-order.dikirim');
+
+        Route::get('riwayat-harga', [StokLaporanController::class, 'riwayatHarga'])->name('riwayat-harga');
     });
 });
