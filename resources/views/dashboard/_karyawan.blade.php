@@ -72,7 +72,7 @@
 </section>
 
 <!-- Grid Kerja Utama: Pesanan & Verifikasi (Kiri 7) + Stok Menipis & Perawatan (Kanan 5) -->
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     <!-- Kolom Kiri: Pesanan Masuk & Verifikasi Pembayaran -->
     <div class="lg:col-span-7 space-y-6">
         <!-- 1. Pesanan Masuk / Antrean Konfirmasi -->
@@ -248,18 +248,3 @@
         </x-ui.card>
     </div>
 </div>
-
-<!-- Pintasan Operasional Ringkas (Menu Kecil di Bawah) -->
-<section class="surface-card px-6 py-5" aria-label="Pintasan menu karyawan">
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <p class="text-[13px] font-medium text-muted-gray shrink-0">Menu Lainnya</p>
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('pesanan.pesanan.index') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Daftar Pesanan</a>
-            <a href="{{ route('stok.pigura-standar.index') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Stok Pigura</a>
-            <a href="{{ route('stok.bahan-baku.index') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Bahan Baku</a>
-            <a href="{{ route('stok.penerimaan.index') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Penerimaan Barang</a>
-            <a href="{{ route('crm.pelanggan.index') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Pelanggan</a>
-            <a href="{{ route('crm.katalog') }}" class="surface-pill px-4 py-1.5 text-[13px] text-ink-black hover:bg-canvas-mist transition">Katalog</a>
-        </div>
-    </div>
-</section>
