@@ -98,6 +98,14 @@
 
 <!-- Hero Discovery Constellation Band (DESIGN.md Signature) -->
 <section class="pt-2 pb-12 md:pt-4 md:pb-16">
+    <div class="mb-5">
+        <a href="{{ route('beranda') }}"
+           class="inline-flex items-center gap-1.5 surface-pill px-4 py-1.5 text-[13px] tracking-body text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors">
+            <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Kembali ke Beranda</span>
+        </a>
+    </div>
+
     @if ($sorotanHero->isNotEmpty())
         <!-- Floating Product Constellation Row (Desktop) -->
         <div class="hidden lg:grid grid-cols-4 gap-4 max-w-[920px] mx-auto mb-10 items-end">

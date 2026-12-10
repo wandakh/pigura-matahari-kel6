@@ -275,7 +275,8 @@ class PembayaranTest extends TestCase
         $this->actingAs($karyawan)
             ->get(route('pesanan.pesanan.show', $pesanan))
             ->assertOk()
-            ->assertSee('step="1"', false);
+            ->assertSee('name="nominal" value="21250"', false)
+            ->assertSee('Terkunci otomatis');
 
         // 25% dari 85.000 = 21.250 (bukan kelipatan 100)
         $this->actingAs($karyawan)->post(route('pesanan.pembayaran.store', $pesanan), [

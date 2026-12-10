@@ -23,7 +23,7 @@
         :back-url="route('keuangan.pengeluaran.index')"
         back-label="Kembali ke Pengeluaran" />
 
-    <x-ui.card class="max-w-[720px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('keuangan.pengeluaran.update', $pengeluaran) }}" class="space-y-5">
             @csrf
             @method('PUT')

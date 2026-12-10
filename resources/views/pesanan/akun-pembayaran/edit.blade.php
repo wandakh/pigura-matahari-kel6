@@ -10,7 +10,7 @@
         :back-url="route('pesanan.akun-pembayaran.index')"
         back-label="Kembali ke Akun Pembayaran" />
 
-    <x-ui.card class="max-w-[640px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('pesanan.akun-pembayaran.update', $akunPembayaran) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf
             @method('PUT')

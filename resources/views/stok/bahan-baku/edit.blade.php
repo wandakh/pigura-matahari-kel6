@@ -10,7 +10,7 @@
         :back-url="route('stok.bahan-baku.index')"
         back-label="Kembali ke Bahan Baku" />
 
-    <x-ui.card class="max-w-[600px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('stok.bahan-baku.update', $bahanBaku) }}" class="space-y-5">
             @csrf
             @method('PUT')

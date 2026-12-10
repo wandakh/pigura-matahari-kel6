@@ -10,7 +10,7 @@
         :back-url="route('crm.model-pigura.warna.index', $modelPigura)"
         back-label="Kembali ke Daftar Warna" />
 
-    <x-ui.card class="max-w-[560px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('crm.model-pigura.warna.update', [$modelPigura, $warna]) }}" class="space-y-6">
             @csrf
             @method('PUT')

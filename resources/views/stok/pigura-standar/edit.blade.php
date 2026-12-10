@@ -10,7 +10,7 @@
         :back-url="route('stok.pigura-standar.index')"
         back-label="Kembali ke Pigura Standar" />
 
-    <x-ui.card class="max-w-[580px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('stok.pigura-standar.update', $piguraStandar) }}" class="space-y-5">
             @csrf
             @method('PUT')

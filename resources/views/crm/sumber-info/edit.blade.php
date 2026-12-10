@@ -10,7 +10,7 @@
         :back-url="route('crm.sumber-info.index')"
         back-label="Kembali ke Sumber Info" />
 
-    <x-ui.card class="max-w-[560px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('crm.sumber-info.update', $sumberInfo) }}" class="space-y-6">
             @csrf
             @method('PUT')

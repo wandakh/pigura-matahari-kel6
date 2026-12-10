@@ -381,7 +381,7 @@
     <div class="md:pl-16 min-h-screen flex flex-col">
         <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-10 md:pb-24">
             @if (session('sukses') || session('success'))
-                <div role="status" class="mb-6 surface-card px-5 py-3.5 flex items-center justify-between gap-4">
+                <div role="status" data-auto-dismiss="4500" class="mb-6 surface-card px-5 py-3.5 flex items-center justify-between gap-4 transition-all duration-300">
                     <div class="flex items-center gap-3 min-w-0">
                         <span class="w-2 h-2 rounded-full bg-shop-violet shrink-0"></span>
                         <p class="text-[14px] tracking-body text-ink-black">
@@ -395,7 +395,7 @@
             @endif
 
             @if (session('peringatan'))
-                <div role="status" class="mb-6 bg-slate-ink text-pure-white rounded-[28px] shadow-card px-5 py-3.5 flex items-center justify-between gap-4">
+                <div role="status" data-auto-dismiss="5500" class="mb-6 bg-slate-ink text-pure-white rounded-[28px] shadow-card px-5 py-3.5 flex items-center justify-between gap-4 transition-all duration-300">
                     <div class="flex items-center gap-3 min-w-0">
                         <span class="w-2 h-2 rounded-full bg-pure-white shrink-0"></span>
                         <p class="text-[14px] tracking-body text-pure-white/90">
@@ -602,6 +602,26 @@
 
             document.querySelectorAll('[data-confirm-cancel]').forEach((btn) => {
                 btn.addEventListener('click', closeConfirm);
+            });
+
+            // Auto-dismiss flash notifications (pause on hover)
+            document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
+                const delay = Number(el.dataset.autoDismiss || 4500);
+                let timer = null;
+
+                const dismiss = () => {
+                    el.classList.add('opacity-0', '-translate-y-1', 'pointer-events-none');
+                    setTimeout(() => el.remove(), 300);
+                };
+
+                const start = () => {
+                    clearTimeout(timer);
+                    timer = setTimeout(dismiss, delay);
+                };
+
+                el.addEventListener('mouseenter', () => clearTimeout(timer));
+                el.addEventListener('mouseleave', start);
+                start();
             });
 
             document.addEventListener('keydown', (e) => {

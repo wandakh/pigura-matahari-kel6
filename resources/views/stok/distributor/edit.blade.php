@@ -10,7 +10,7 @@
         :back-url="route('stok.distributor.index')"
         back-label="Kembali ke Distributor" />
 
-    <x-ui.card class="max-w-[600px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('stok.distributor.update', $distributor) }}" class="space-y-5">
             @csrf
             @method('PUT')

@@ -16,7 +16,7 @@
         :back-url="route('keuangan.jadwal-perawatan.index')"
         back-label="Kembali ke Jadwal Perawatan" />
 
-    <x-ui.card class="max-w-[720px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('keuangan.jadwal-perawatan.update', $jadwal) }}" class="space-y-5">
             @csrf
             @method('PUT')

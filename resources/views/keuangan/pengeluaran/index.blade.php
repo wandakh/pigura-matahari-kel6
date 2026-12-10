@@ -101,7 +101,9 @@
                             </x-ui.button>
                             <form method="POST"
                                   action="{{ route('keuangan.pengeluaran.destroy', $item) }}"
-                                  onsubmit="return confirm('Hapus catatan pengeluaran sebesar {{ $rp((float) $item->nominal) }}?')"
+                                  data-confirm-title="Hapus Pengeluaran?"
+                                  data-confirm="Hapus catatan pengeluaran sebesar {{ $rp((float) $item->nominal) }}?"
+                                  data-confirm-label="Hapus Pengeluaran"
                                   class="inline">
                                 @csrf
                                 @method('DELETE')

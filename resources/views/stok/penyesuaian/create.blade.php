@@ -11,9 +11,11 @@
     <x-ui.page-header
         eyebrow="Stok & Pengadaan · Koreksi Opname"
         title="penyesuaian stok"
-        subtitle="Tambah, kurangi, atau set ulang jumlah stok fisik bahan baku maupun pigura standar (misal saat stok opname atau koreksi penerimaan)." />
+        subtitle="Tambah, kurangi, atau set ulang jumlah stok fisik bahan baku maupun pigura standar (misal saat stok opname atau koreksi penerimaan)."
+        :back-url="route('stok.pigura-standar.index')"
+        back-label="Kembali ke Stok Pigura" />
 
-    <x-ui.card class="max-w-[640px]" padding="lg">
+    <x-ui.card padding="lg">
         <form id="form-penyesuaian"
               method="POST"
               action="{{ route('stok.penyesuaian.store') }}"
@@ -35,7 +37,7 @@
                 </x-ui.select>
             </div>
 
-            <x-ui.select name="item_id" label="Pilih Barang" required></x-ui.select>
+            <x-ui.select name="item_id" label="Pilih Barang" data-old="{{ old('item_id') }}" required></x-ui.select>
 
             <x-ui.input name="jumlah" label="Jumlah" type="number" min="0" :value="1" required hint="Stok akhir tidak boleh kurang dari 0." />
 
@@ -58,13 +60,16 @@
 
         const sync = () => {
             const list = (jenisEl?.value || 'bahan_baku') === 'pigura_standar' ? standar : bahan;
+            const prev = itemEl.dataset.old || itemEl.value;
             itemEl.innerHTML = '';
             list.forEach((it) => {
                 const opt = document.createElement('option');
                 opt.value = it.id;
                 opt.textContent = it.label;
+                if (String(it.id) === String(prev)) opt.selected = true;
                 itemEl.appendChild(opt);
             });
+            itemEl.dataset.old = '';
         };
 
         jenisEl?.addEventListener('change', sync);

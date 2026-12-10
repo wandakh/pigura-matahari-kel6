@@ -10,7 +10,7 @@
         :back-url="route('crm.promosi.index')"
         back-label="Kembali ke Kelola Promosi" />
 
-    <x-ui.card class="max-w-[720px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('crm.promosi.update', $promosi) }}" class="space-y-6">
             @csrf
             @method('PUT')

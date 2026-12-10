@@ -48,7 +48,7 @@
             @endforeach
 
             @if ($daftar->hasPages())
-                <x-slot:footer>{{ $daftar->links() }}</x-slot:footer>
+                <x-slot:footer>{{ $daftar->links('components.ui.pagination') }}</x-slot:footer>
             @endif
         </x-ui.table>
     @endif

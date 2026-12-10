@@ -16,7 +16,7 @@
             description="Penerimaan hanya dapat dicatat untuk Purchase Order berstatus Dikonfirmasi atau Dikirim." />
     @else
         <!-- Pilih PO -->
-        <x-ui.card class="mb-6 max-w-[820px]" padding="md">
+        <x-ui.card class="mb-6" padding="md">
             <form method="GET" action="{{ route('stok.penerimaan.create') }}" class="flex flex-col sm:flex-row sm:items-end gap-3">
                 <div class="flex-1">
                     <x-ui.select name="po_id" label="Pilih Purchase Order">
@@ -32,7 +32,7 @@
         </x-ui.card>
 
         @if ($poTerpilih)
-            <x-ui.card class="max-w-[820px]" padding="lg">
+            <x-ui.card padding="lg">
                 <x-slot:header>
                     <h2 class="text-[18px] font-semibold tracking-display text-ink-black">
                         Item PO {{ $poTerpilih->no_po }}
