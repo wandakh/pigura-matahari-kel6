@@ -11,6 +11,11 @@
     $resolvedBackUrl = $backUrl
         ?? (! $hideBack && \Illuminate\Support\Facades\Route::has('beranda') ? route('beranda') : null);
     $resolvedBackLabel = $backUrl ? $backLabel : 'Kembali ke Beranda';
+
+    $judulBersih = rtrim((string) $title, '.');
+    $judulTampil = $judulBersih === mb_strtolower($judulBersih)
+        ? \Illuminate\Support\Str::title($judulBersih)
+        : $judulBersih;
 @endphp
 
 <section {{ $attributes->merge(['class' => 'pt-2 pb-8 md:pt-4 md:pb-10']) }}>
@@ -27,18 +32,17 @@
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div class="min-w-0">
             @if ($eyebrow)
-                <span class="inline-flex items-center gap-2 surface-pill px-4 py-1.5 text-[12px] tracking-body-sm text-muted-gray">
-                    <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                    <span>{{ $eyebrow }}</span>
-                </span>
+                <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
+                    {{ $eyebrow }}
+                </p>
             @endif
 
-            <h1 class="{{ $eyebrow ? 'mt-4' : '' }} text-[32px] sm:text-[40px] font-medium tracking-[-0.05em] leading-[1.08] text-ink-black">
-                {{ rtrim($title, '.') }}<span class="text-shop-violet">.</span>
+            <h1 class="{{ $eyebrow ? 'mt-2' : '' }} text-[30px] sm:text-[38px] font-semibold tracking-display leading-[1.1] text-ink-black">
+                {{ $judulTampil }}<span class="text-shop-violet">.</span>
             </h1>
 
             @if ($subtitle)
-                <p class="mt-3 text-[16px] tracking-body-lg text-muted-gray max-w-[580px] leading-[1.45]">
+                <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-muted-gray max-w-[640px] leading-[1.45]">
                     {{ $subtitle }}
                 </p>
             @endif

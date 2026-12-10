@@ -26,12 +26,11 @@
 
         <section class="surface-card p-7 sm:p-10">
             <div>
-                <span class="inline-flex items-center gap-2 rounded-full bg-canvas-mist px-3.5 py-1 text-[12px] tracking-body-sm text-muted-gray">
-                    <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                    <span>Pendaftaran Akun Pelanggan</span>
-                </span>
-                <h1 class="mt-4 text-[24px] font-medium tracking-display text-ink-black leading-[1.15]">
-                    Lengkapi data diri Anda
+                <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
+                    Pendaftaran Akun Pelanggan
+                </p>
+                <h1 class="mt-2 text-[24px] font-semibold tracking-display text-ink-black leading-[1.15]">
+                    Lengkapi Data Diri Anda
                 </h1>
             </div>
 

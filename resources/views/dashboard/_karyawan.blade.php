@@ -11,19 +11,16 @@
 <section class="pt-2 pb-8 md:pt-4 md:pb-10">
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
         <div class="min-w-0">
-            <span class="inline-flex items-center gap-2 surface-pill px-4 py-1.5 text-[12px] tracking-body-sm text-muted-gray">
-                <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                <span>Halo, {{ $user->nama }}</span>
-                <span class="text-cool-stone">&middot;</span>
-                <span class="text-ink-black font-medium">Karyawan Operasional</span>
-            </span>
+            <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
+                Dashboard Karyawan
+            </p>
 
-            <h1 class="mt-4 text-[32px] sm:text-[40px] font-medium tracking-display leading-[1.08] text-ink-black">
-                meja kerja harian<span class="text-shop-violet">.</span>
+            <h1 class="mt-2 text-[30px] sm:text-[38px] font-semibold tracking-display leading-[1.1] text-ink-black">
+                Meja Kerja Harian<span class="text-shop-violet">.</span>
             </h1>
 
-            <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-muted-gray max-w-[600px] leading-[1.45]">
-                Prioritas kerja hari ini — konfirmasi pesanan masuk, verifikasi bukti bayar, pantau stok menipis, dan perawatan mesin.
+            <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-muted-gray max-w-[620px] leading-[1.45]">
+                Halo {{ $user->nama }} — fokus prioritas hari ini: konfirmasi pesanan masuk, verifikasi bukti bayar, pantau stok menipis, dan perawatan mesin.
             </p>
         </div>
 
