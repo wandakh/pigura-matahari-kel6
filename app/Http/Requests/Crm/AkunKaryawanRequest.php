@@ -20,7 +20,7 @@ class AkunKaryawanRequest extends FormRequest
             'nama'     => ['required', 'string', 'max:100'],
             'username' => ['required', 'alpha_dash', 'max:50', Rule::unique('users', 'username')->ignore($akun?->id)],
             // password hanya diisi saat tambah; saat ubah ada jalur reset sendiri
-            'password' => $akun ? ['prohibited'] : ['required', 'string', 'min:8', 'confirmed'],
+            'password' => $akun ? ['prohibited'] : ['required', 'string', 'min:8', 'max:255', 'confirmed'],
         ];
     }
 }
