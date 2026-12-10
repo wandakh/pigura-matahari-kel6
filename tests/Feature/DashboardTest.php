@@ -50,11 +50,17 @@ class DashboardTest extends TestCase
         $pelanggan = $this->buatPelanggan();
         $diterima = ['dicatat_oleh' => $karyawan->id, 'status' => 'diterima'];
 
-        $belumLunas = $this->buatPesanan($pelanggan, $diterima, 100000);
-        $lunas = $this->buatPesanan($pelanggan, $diterima, 50000);
-        $this->buatPembayaran($lunas, $karyawan->id, 50000, ['jenis' => 'pelunasan']);
-        $batal = $this->buatPesanan($pelanggan, ['status' => 'dibatalkan'], 70000);
-        $menunggu = $this->buatPesanan($pelanggan, ['status' => 'menunggu_konfirmasi'], 80000);
+        $terbesar = (float) (DB::table('v_pesanan_tagihan')
+            ->where('sisa_tagihan', '>', 0)
+            ->whereNotIn('status', ['dibatalkan', 'menunggu_konfirmasi'])
+            ->max('sisa_tagihan') ?? 0);
+        $nominalTerbesar = max(100000.0, $terbesar + 100000.0);
+
+        $belumLunas = $this->buatPesanan($pelanggan, $diterima, $nominalTerbesar);
+        $lunas = $this->buatPesanan($pelanggan, $diterima, $nominalTerbesar);
+        $this->buatPembayaran($lunas, $karyawan->id, $nominalTerbesar, ['jenis' => 'pelunasan']);
+        $batal = $this->buatPesanan($pelanggan, ['status' => 'dibatalkan'], $nominalTerbesar);
+        $menunggu = $this->buatPesanan($pelanggan, ['status' => 'menunggu_konfirmasi'], $nominalTerbesar);
 
         $res = $this->actingAs($pemilik)->get(route('keuangan.dashboard'))->assertOk();
         $ids = $res->viewData('sisaTagihanList')->pluck('pesanan_id');
