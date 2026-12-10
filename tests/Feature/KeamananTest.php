@@ -37,6 +37,12 @@ class KeamananTest extends TestCase
         $this->assertStringContainsString("object-src 'none'", $csp);
         $this->assertStringContainsString("base-uri 'self'", $csp);
         $this->assertStringContainsString("form-action 'self'", $csp);
+
+        // Respons 404 juga wajib membawa security headers (middleware global).
+        $this->get('/halaman-tidak-ada-' . uniqid())
+            ->assertNotFound()
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY');
     }
 
     public function test_halaman_terautentikasi_mengirim_header_no_store(): void
