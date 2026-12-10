@@ -135,37 +135,11 @@
         </x-ui.card>
     </div>
 
-    {{-- Tren Omzet 7 Hari + Metode Pembayaran + Pengeluaran per Kategori --}}
+    {{-- Grafik Omzet Interaktif (7 & 30 Hari) + Metode Pembayaran + Pengeluaran per Kategori --}}
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-        <x-ui.card class="lg:col-span-5" padding="md">
-            <x-slot:header>
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Omzet 7 Hari Terakhir</h2>
-                    <span class="text-[13px] font-medium text-shop-violet">{{ $rp($totalOmzet7) }}</span>
-                </div>
-            </x-slot:header>
+        <x-ui.omzet-chart class="lg:col-span-6" :omzet7="$omzet7" :omzet30="$omzet30" id="keuangan-omzet-chart" />
 
-            @if ($omzet7->isEmpty())
-                <p class="text-[14px] text-muted-gray py-6 text-center">Belum ada pemasukan terverifikasi dalam 7 hari terakhir.</p>
-            @else
-                <div class="space-y-3">
-                    @foreach ($omzet7 as $baris)
-                        @php $persen = min(100, max(4, round(((float) $baris->omzet / $maxOmzet7) * 100))); @endphp
-                        <div>
-                            <div class="flex items-center justify-between text-[13px] mb-1">
-                                <span class="text-slate-ink">{{ \Illuminate\Support\Carbon::parse($baris->tanggal)->locale('id')->translatedFormat('d M Y') }}</span>
-                                <span class="font-medium text-ink-black">{{ $rp((float) $baris->omzet) }}</span>
-                            </div>
-                            <div class="h-2 rounded-full bg-canvas-mist overflow-hidden">
-                                <div class="h-full rounded-full bg-shop-violet" style="width: {{ $persen }}%"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-        </x-ui.card>
-
-        <x-ui.card class="lg:col-span-4" padding="md">
+        <x-ui.card class="lg:col-span-3" padding="md">
             <x-slot:header>
                 <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Pemasukan per Metode</h2>
                 <p class="mt-1 text-[13px] text-muted-gray">Rekonsiliasi 30 hari terakhir &amp; hari ini.</p>

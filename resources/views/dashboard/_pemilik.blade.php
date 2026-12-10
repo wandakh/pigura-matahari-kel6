@@ -1,13 +1,13 @@
 @php
     $rp = fn (float|int $n): string => 'Rp ' . number_format((float) $n, 0, ',', '.');
     $omzet7 = $dashboard['omzet7'];
+    $omzet30 = $dashboard['omzet30'];
     $totalOmzet7 = $dashboard['totalOmzet7'];
     $totalOmzet30 = $dashboard['totalOmzet30'];
     $pemasukanPerMetode30 = $dashboard['pemasukanPerMetode30'];
     $metodeHariIni = $dashboard['metodeHariIni'];
     $ringkasan = $dashboard['ringkasan'];
     $peringatan = $dashboard['peringatan'];
-    $maxOmzet7 = max(1, (float) ($omzet7->max('omzet') ?? 0));
     $labelMetode = ['tunai' => 'Tunai', 'transfer' => 'Transfer Bank', 'qris' => 'QRIS'];
 @endphp
 
@@ -120,38 +120,9 @@
     </x-ui.card>
 </section>
 
-<!-- Baris Analitik: Tren Omzet 7 Hari + Metode Pembayaran 30 Hari -->
+<!-- Baris Analitik: Grafik Omzet Interaktif (7 & 30 Hari) + Metode Pembayaran -->
 <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-7">
-    <x-ui.card class="lg:col-span-7" padding="md">
-        <x-slot:header>
-            <div class="flex items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Tren Omzet 7 Hari Terakhir</h2>
-                    <p class="mt-0.5 text-[12px] text-muted-gray">Akumulasi pembayaran terverifikasi per tanggal.</p>
-                </div>
-                <span class="text-[15px] font-semibold text-shop-violet tabular-nums">{{ $rp($totalOmzet7) }}</span>
-            </div>
-        </x-slot:header>
-
-        @if ($omzet7->isEmpty())
-            <p class="text-[14px] text-muted-gray py-6 text-center">Belum ada pemasukan terverifikasi dalam 7 hari terakhir.</p>
-        @else
-            <div class="space-y-3.5">
-                @foreach ($omzet7 as $baris)
-                    @php $persen = min(100, max(5, round(((float) $baris->omzet / $maxOmzet7) * 100))); @endphp
-                    <div>
-                        <div class="flex items-center justify-between text-[13px] mb-1.5">
-                            <span class="text-slate-ink">{{ \Illuminate\Support\Carbon::parse($baris->tanggal)->locale('id')->translatedFormat('d M Y') }}</span>
-                            <span class="font-medium text-ink-black tabular-nums">{{ $rp((float) $baris->omzet) }}</span>
-                        </div>
-                        <div class="h-2 rounded-full bg-canvas-mist overflow-hidden">
-                            <div class="h-full rounded-full bg-shop-violet" style="width: {{ $persen }}%"></div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-    </x-ui.card>
+    <x-ui.omzet-chart class="lg:col-span-7" :omzet7="$omzet7" :omzet30="$omzet30" id="beranda-omzet-chart" />
 
     <x-ui.card class="lg:col-span-5" padding="md">
         <x-slot:header>
