@@ -65,7 +65,7 @@
 
     <a href="{{ route('pesanan.pesanan.index') }}" class="block transition-transform duration-150 hover:-translate-y-0.5">
         <x-ui.stat-card
-            label="Produksi &amp; Penyerahan"
+            label="Produksi & Penyerahan"
             :value="$dashboard['countDikerjakan'] . ' dikerjakan'"
             :meta="$dashboard['countSiapDiserahkan'] . ' siap diserahkan · ' . $perawatanJatuhTempo->count() . ' perawatan'" />
     </a>
@@ -97,6 +97,12 @@
             @else
                 <div class="space-y-3">
                     @foreach ($antreanKonfirmasi as $item)
+                        @php
+                            $stokKurangItem = $item->jenis === 'standar' && $item->detail
+                                ->filter(fn ($d) => $d->piguraStandar !== null)
+                                ->groupBy('pigura_standar_id')
+                                ->contains(fn ($grp) => $grp->sum('jumlah') > $grp->first()->piguraStandar->stok);
+                        @endphp
                         <div class="rounded-[20px] bg-surface-alt border border-faint-border px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -104,15 +110,24 @@
                                     <x-ui.badge :variant="$item->status === 'menunggu_konfirmasi' ? 'warning' : 'outline'">
                                         {{ $item->status === 'menunggu_konfirmasi' ? 'Baru Masuk' : 'Menunggu Bahan' }}
                                     </x-ui.badge>
+                                    @if ($stokKurangItem)
+                                        <x-ui.badge variant="warning">Stok Kurang</x-ui.badge>
+                                    @endif
                                 </div>
                                 <p class="mt-1 text-[13px] text-slate-ink truncate">
                                     {{ $item->pelanggan?->nama ?? '-' }}
                                     <span class="text-muted-gray">&middot; {{ ucfirst($item->jenis) }} &middot; {{ \Illuminate\Support\Carbon::parse($item->tanggal_pesan)->locale('id')->translatedFormat('d M Y') }}</span>
                                 </p>
                             </div>
-                            <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm" class="shrink-0">
-                                Konfirmasi
-                            </x-ui.button>
+                            @if ($stokKurangItem)
+                                <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="secondary" size="sm" class="shrink-0">
+                                    Periksa
+                                </x-ui.button>
+                            @else
+                                <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm" class="shrink-0">
+                                    Konfirmasi
+                                </x-ui.button>
+                            @endif
                         </div>
                     @endforeach
                 </div>

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Crm;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\ModelPiguraRequest;
 use App\Models\ModelPigura;
+use App\Support\PesanDb;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -56,15 +58,29 @@ class ModelPiguraController extends Controller
     public function update(ModelPiguraRequest $request, ModelPigura $modelPigura)
     {
         $data = $request->validated();
+        $fotoLama = $modelPigura->foto;
+        $fotoBaru = null;
 
         if ($request->hasFile('foto')) {
-            if ($modelPigura->foto) {
-                Storage::disk('public')->delete($modelPigura->foto);
-            }
-            $data['foto'] = $request->file('foto')->store('model-pigura', 'public');
+            $fotoBaru = $request->file('foto')->store('model-pigura', 'public');
+            $data['foto'] = $fotoBaru;
+        } else {
+            unset($data['foto']);
         }
 
-        $modelPigura->forceFill($data)->save();
+        try {
+            $modelPigura->forceFill($data)->save();
+        } catch (QueryException $e) {
+            if ($fotoBaru !== null) {
+                Storage::disk('public')->delete($fotoBaru);
+            }
+
+            return back()->withInput()->withErrors(['model' => PesanDb::ramah($e)]);
+        }
+
+        if ($fotoBaru !== null && $fotoLama) {
+            Storage::disk('public')->delete($fotoLama);
+        }
 
         return redirect()->route('crm.model-pigura.index')->with('sukses', 'Model pigura diperbarui.');
     }

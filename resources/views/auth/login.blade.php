@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk — Pigura Matahari</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-pm.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600&display=swap" rel="stylesheet">
@@ -19,13 +20,18 @@
 
             <!-- Left Editorial Gallery Card (Surface Level 3 Dark Card, Desktop) -->
             <section class="hidden lg:flex lg:col-span-6 bg-ink-black text-pure-white rounded-[28px] shadow-card p-10 flex-col justify-between">
-                <div>
-                    <p class="text-[24px] font-medium tracking-display text-pure-white">
-                        pigura matahari<span class="text-shop-violet">.</span>
-                    </p>
-                    <p class="mt-2 text-[13px] tracking-body text-pure-white/55">
-                        Bengkel &amp; Galeri Bingkai Purwokerto
-                    </p>
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('images/logo-pm.png') }}"
+                         alt="Logo Pigura Matahari"
+                         class="w-11 h-11 rounded-[13px] object-cover shrink-0 ring-1 ring-pure-white/15">
+                    <div>
+                        <p class="text-[22px] font-medium tracking-display text-pure-white leading-tight">
+                            pigura matahari<span class="text-shop-violet">.</span>
+                        </p>
+                        <p class="mt-0.5 text-[13px] tracking-body text-pure-white/60">
+                            Bengkel &amp; Galeri Bingkai Purwokerto
+                        </p>
+                    </div>
                 </div>
 
                 <!-- Minimalist Architectural Frame Showcase -->
@@ -59,9 +65,14 @@
             <!-- Right Login Surface Card (28px white card, dual-layer soft shadow, no border) -->
             <section class="lg:col-span-6 flex flex-col justify-center">
                 <div class="lg:hidden text-center mb-8">
-                    <p class="text-[32px] font-medium tracking-display text-ink-black">
-                        pigura matahari<span class="text-shop-violet">.</span>
-                    </p>
+                    <div class="inline-flex items-center gap-3">
+                        <img src="{{ asset('images/logo-pm.png') }}"
+                             alt="Logo Pigura Matahari"
+                             class="w-10 h-10 rounded-[12px] object-cover shrink-0 shadow-[0_2px_8px_rgba(11,34,75,0.2)]">
+                        <p class="text-[28px] font-medium tracking-display text-ink-black">
+                            pigura matahari<span class="text-shop-violet">.</span>
+                        </p>
+                    </div>
                     <p class="mt-2 text-[14px] tracking-body text-muted-gray">
                         Bengkel &amp; Galeri Bingkai Purwokerto
                     </p>

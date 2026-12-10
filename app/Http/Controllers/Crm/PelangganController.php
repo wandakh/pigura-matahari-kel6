@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\PelangganRequest;
 use App\Models\Pelanggan;
 use App\Models\SumberInfo;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PelangganController extends Controller
 {
@@ -53,7 +55,16 @@ class PelangganController extends Controller
    
     public function update(PelangganRequest $request, Pelanggan $pelanggan)
     {
-        $pelanggan->forceFill($request->validated())->save();
+        $data = $request->validated();
+
+        // Sinkronkan users.nama bila pelanggan memiliki akun daring agar tampilan akun tetap konsisten.
+        DB::transaction(function () use ($pelanggan, $data): void {
+            $pelanggan->forceFill($data)->save();
+
+            if ($pelanggan->user_id !== null) {
+                User::where('id', $pelanggan->user_id)->update(['nama' => $data['nama']]);
+            }
+        });
 
         return redirect()->route('crm.pelanggan.index')->with('sukses', 'Data pelanggan diperbarui.');
     }

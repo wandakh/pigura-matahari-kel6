@@ -119,4 +119,23 @@ class StatusPesananTest extends TestCase
         $this->assertDatabaseHas('pesanan', ['id' => $id, 'status' => 'dibatalkan']);
         $this->assertSame(10, $this->stokSekarang('pigura_standar', $standar)); // dikembalikan prosedur
     }
+
+    public function test_daftar_pesanan_menyediakan_ubah_status_langsung_dan_kembali_ke_daftar(): void
+    {
+        [$karyawan, $id] = $this->pesananStatus('diterima', ['jenis' => 'standar']);
+        $noNota = DB::table('pesanan')->where('id', $id)->value('no_nota');
+
+        $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.index'))
+            ->assertOk()
+            ->assertSee('aria-label="Ubah status ' . $noNota . '"', false);
+
+        $this->actingAs($karyawan)
+            ->from(route('pesanan.pesanan.index'))
+            ->patch(route('pesanan.status', $id), ['status' => 'dikerjakan', 'kembali' => '1'])
+            ->assertRedirect(route('pesanan.pesanan.index'))
+            ->assertSessionHas('sukses');
+
+        $this->assertDatabaseHas('pesanan', ['id' => $id, 'status' => 'dikerjakan']);
+    }
 }

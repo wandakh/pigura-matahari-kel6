@@ -11,7 +11,11 @@ class Promosi extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'dibuat_oleh', 'judul', 'isi', 'mulai', 'selesai', 'aktif'
+        'judul', 'isi', 'mulai', 'selesai',
+    ];
+
+    protected $casts = [
+        'aktif' => 'boolean',
     ];
 
     // --- Relasi (tools/add_relations.php) ---

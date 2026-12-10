@@ -65,4 +65,24 @@ class PromosiTest extends TestCase
         $this->assertFalse($ids->contains($kedaluwarsa));
         $this->assertFalse($ids->contains($nonaktif));
     }
+
+    public function test_promosi_boleh_mengisi_tanggal_selesai_tanpa_tanggal_mulai(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $judul = 'Promo Tanpa Mulai ' . uniqid();
+
+        $this->actingAs($pemilik)
+            ->post(route('crm.promosi.store'), [
+                'judul'   => $judul,
+                'mulai'   => null,
+                'selesai' => today()->addDays(7)->toDateString(),
+            ])
+            ->assertRedirect(route('crm.promosi.index'));
+
+        $this->assertDatabaseHas('promosi', [
+            'judul'   => $judul,
+            'mulai'   => null,
+            'selesai' => today()->addDays(7)->toDateString(),
+        ]);
+    }
 }

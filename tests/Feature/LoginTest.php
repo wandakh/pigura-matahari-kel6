@@ -105,4 +105,13 @@ class LoginTest extends TestCase
 
         $this->assertNull($user->role);
     }
+
+    public function test_database_seeder_berjalan_aman_tanpa_mass_assignment_role(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $this->assertDatabaseHas('users', ['username' => 'pemilik', 'role' => 'pemilik', 'aktif' => 1]);
+        $this->assertDatabaseHas('users', ['username' => 'karyawan1', 'role' => 'karyawan', 'aktif' => 1]);
+        $this->assertDatabaseHas('users', ['username' => 'pelanggan1', 'role' => 'pelanggan', 'aktif' => 1]);
+    }
 }

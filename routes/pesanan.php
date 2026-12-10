@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('pesanan')->name('pesanan.')->group(function () {
 
-    // Semua role login: data pendukung dropdown
+    // Semua role login: data pendukung dropdown & bukti pembayaran (otorisasi dicek di controller)
     Route::get('data/warna/{model}', [DataController::class, 'warna'])->name('data.warna');
+    Route::get('pembayaran/{pembayaran}/bukti', [PembayaranController::class, 'bukti'])->name('pembayaran.bukti');
 
     // Pemilik saja: master rekening bank & QRIS statis (Matriks ERD 6.1)
     Route::middleware('role:pemilik')->group(function () {
@@ -52,7 +53,9 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
         Route::get('buat', [PesananSayaController::class, 'create'])->name('create');
         Route::post('/', [PesananSayaController::class, 'store'])->name('store');
         Route::get('{pesanan}', [PesananSayaController::class, 'show'])->name('show');
-        Route::post('{pesanan}/pembayaran', [PembayaranController::class, 'storeDaring'])->name('pembayaran.store');
+        Route::post('{pesanan}/pembayaran', [PembayaranController::class, 'storeDaring'])
+            ->middleware('throttle:sensitive-action')
+            ->name('pembayaran.store');
         Route::patch('{pesanan}/diterima', [PesananSayaController::class, 'konfirmasiDiterima'])->name('diterima');
         Route::patch('{pesanan}/batal', [PesananSayaController::class, 'batal'])->name('batal');
     });

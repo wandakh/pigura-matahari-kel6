@@ -108,4 +108,13 @@ class LaporanTest extends TestCase
         $this->assertSame(today()->toDateString(), $res->viewData('sampai'));
         $this->assertSame('hari', $res->viewData('per'));
     }
+
+    public function test_filter_sampai_saja_tanpa_dari_tetap_valid(): void
+    {
+        $res = $this->actingAs($this->buatUser('pemilik'))
+            ->get(route('keuangan.laporan', ['sampai' => '2020-03-31']))
+            ->assertOk();
+
+        $this->assertSame('2020-03-31', $res->viewData('sampai'));
+    }
 }

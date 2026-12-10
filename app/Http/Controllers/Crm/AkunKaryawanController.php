@@ -7,7 +7,10 @@ use App\Http\Requests\Crm\AkunKaryawanRequest;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AkunKaryawanController extends Controller
 {
@@ -62,21 +65,40 @@ class AkunKaryawanController extends Controller
     public function resetPassword(Request $request, User $akun)
     {
         $this->pastikanKaryawan($akun);
-        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
+        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'max:255', 'confirmed']]);
 
         $akun->password = Hash::make($data['password']);
         $akun->save();
+
+        $this->cabutSesiPengguna($akun->id);
+
+        Log::warning('Password akun karyawan direset oleh pemilik.', [
+            'actor_id' => auth()->id(),
+            'target_user_id' => $akun->id,
+            'ip' => $request->ip(),
+        ]);
 
         return back()->with('sukses', 'Password karyawan direset.');
     }
 
     // users sekarang punya kolom aktif: akun yang pernah dipakai transaksi cukup dinonaktifkan (tidak bisa login).
-    public function toggleAktif(User $akun)
+    public function toggleAktif(Request $request, User $akun)
     {
         $this->pastikanKaryawan($akun);
 
         $akun->aktif = ! $akun->aktif;
         $akun->save();
+
+        if (! $akun->aktif) {
+            $this->cabutSesiPengguna($akun->id);
+        }
+
+        Log::warning('Status aktif akun karyawan diubah.', [
+            'actor_id' => auth()->id(),
+            'target_user_id' => $akun->id,
+            'aktif' => $akun->aktif,
+            'ip' => $request->ip(),
+        ]);
 
         return back()->with('sukses', $akun->aktif ? 'Akun diaktifkan.' : 'Akun dinonaktifkan.');
     }
@@ -93,6 +115,18 @@ class AkunKaryawanController extends Controller
         }
 
         return redirect()->route('crm.akun-karyawan.index')->with('sukses', 'Akun karyawan dihapus.');
+    }
+
+    private function cabutSesiPengguna(int $userId): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        $table = (string) config('session.table', 'sessions');
+        if (Schema::hasTable($table)) {
+            DB::table($table)->where('user_id', $userId)->delete();
+        }
     }
 
     // Halaman ini khusus karyawan; akun pemilik/pelanggan tidak boleh disentuh lewat sini.

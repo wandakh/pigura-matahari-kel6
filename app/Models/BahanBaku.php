@@ -11,7 +11,7 @@ class BahanBaku extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'nama', 'satuan', 'stok', 'batas_minimum'
+        'nama', 'satuan', 'batas_minimum',
     ];
 
   

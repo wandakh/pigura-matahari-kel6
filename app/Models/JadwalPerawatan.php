@@ -11,7 +11,11 @@ class JadwalPerawatan extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'tugas', 'interval_hari', 'tanggal_berikutnya', 'aktif'
+        'tugas', 'interval_hari', 'tanggal_berikutnya',
+    ];
+
+    protected $casts = [
+        'aktif' => 'boolean',
     ];
 
    

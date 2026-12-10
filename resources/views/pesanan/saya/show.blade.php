@@ -144,7 +144,7 @@
                                 </div>
 
                                 @if ($b->bukti_path)
-                                    <a href="{{ asset('storage/' . $b->bukti_path) }}" target="_blank" rel="noopener"
+                                    <a href="{{ route('pesanan.pembayaran.bukti', $b) }}" target="_blank" rel="noopener noreferrer"
                                        class="surface-pill px-3.5 py-1.5 text-[12px] font-medium text-ink-black hover:bg-pure-white transition shrink-0 text-center">
                                         Lihat Bukti
                                     </a>
@@ -442,28 +442,70 @@
             });
         });
 
+        const isSafeAssetUrl = (url) => typeof url === 'string' && /^(https?:\/\/|\/)/i.test(url);
+
         const renderInfoAkun = () => {
             const akun = semuaAkun.find((a) => Number(a.id) === Number(akunEl?.value));
             if (!akun || !infoBox) return;
 
+            infoBox.textContent = '';
+
             if (akun.metode === 'qris') {
-                infoBox.innerHTML = `
-                    <p class="text-[12px] font-medium tracking-body-sm text-ink-black">Scan QRIS Statis — ${akun.atas_nama}</p>
-                    ${akun.gambar_qris ? `<div class="max-w-[220px] mx-auto rounded-[16px] bg-pure-white p-2 shadow-pill"><img src="${akun.gambar_qris}" alt="QRIS ${akun.atas_nama}" class="w-full h-auto rounded-[12px]"></div>` : ''}
-                    <p class="text-[12px] text-muted-gray">Masukkan nominal transaksi secara manual di aplikasi e-wallet / m-banking Anda, lalu simpan bukti struknya.</p>
-                    ${akun.gambar_qris ? `<a href="${akun.gambar_qris}" download class="inline-flex surface-pill px-4 py-1.5 text-[12px] font-medium text-ink-black hover:bg-pure-white">Unduh Gambar QRIS</a>` : ''}
-                `;
+                const heading = document.createElement('p');
+                heading.className = 'text-[12px] font-medium tracking-body-sm text-ink-black';
+                heading.textContent = `Scan QRIS Statis — ${akun.atas_nama || ''}`;
+                infoBox.appendChild(heading);
+
+                if (isSafeAssetUrl(akun.gambar_qris)) {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'max-w-[220px] mx-auto rounded-[16px] bg-pure-white p-2 shadow-pill';
+                    const img = document.createElement('img');
+                    img.src = akun.gambar_qris;
+                    img.alt = `QRIS ${akun.atas_nama || ''}`;
+                    img.className = 'w-full h-auto rounded-[12px]';
+                    wrap.appendChild(img);
+                    infoBox.appendChild(wrap);
+                }
+
+                const note = document.createElement('p');
+                note.className = 'text-[12px] text-muted-gray';
+                note.textContent = 'Masukkan nominal transaksi secara manual di aplikasi e-wallet / m-banking Anda, lalu simpan bukti struknya.';
+                infoBox.appendChild(note);
+
+                if (isSafeAssetUrl(akun.gambar_qris)) {
+                    const link = document.createElement('a');
+                    link.href = akun.gambar_qris;
+                    link.setAttribute('download', '');
+                    link.className = 'inline-flex surface-pill px-4 py-1.5 text-[12px] font-medium text-ink-black hover:bg-pure-white';
+                    link.textContent = 'Unduh Gambar QRIS';
+                    infoBox.appendChild(link);
+                }
             } else {
-                infoBox.innerHTML = `
-                    <p class="text-[12px] tracking-body-sm text-muted-gray">Transfer Bank Tujuan</p>
-                    <p class="text-[18px] font-medium tracking-display text-ink-black">${akun.nama_bank} &middot; ${akun.no_rekening}</p>
-                    <p class="text-[13px] text-slate-ink">a.n. ${akun.atas_nama}</p>
-                    <button type="button" id="btn-salin-rek" class="inline-flex surface-pill px-4 py-1.5 text-[12px] font-medium text-ink-black hover:bg-pure-white cursor-pointer">Salin Nomor Rekening</button>
-                `;
-                document.getElementById('btn-salin-rek')?.addEventListener('click', (e) => {
+                const label = document.createElement('p');
+                label.className = 'text-[12px] tracking-body-sm text-muted-gray';
+                label.textContent = 'Transfer Bank Tujuan';
+                infoBox.appendChild(label);
+
+                const rek = document.createElement('p');
+                rek.className = 'text-[18px] font-medium tracking-display text-ink-black';
+                rek.textContent = `${akun.nama_bank || ''} · ${akun.no_rekening || ''}`;
+                infoBox.appendChild(rek);
+
+                const pemilik = document.createElement('p');
+                pemilik.className = 'text-[13px] text-slate-ink';
+                pemilik.textContent = `a.n. ${akun.atas_nama || ''}`;
+                infoBox.appendChild(pemilik);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'btn-salin-rek';
+                btn.className = 'inline-flex surface-pill px-4 py-1.5 text-[12px] font-medium text-ink-black hover:bg-pure-white cursor-pointer';
+                btn.textContent = 'Salin Nomor Rekening';
+                btn.addEventListener('click', (e) => {
                     navigator.clipboard?.writeText(akun.no_rekening || '');
                     e.currentTarget.textContent = 'Nomor Rekening Disalin';
                 });
+                infoBox.appendChild(btn);
             }
         };
 

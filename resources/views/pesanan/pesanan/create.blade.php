@@ -41,23 +41,70 @@
                 </x-slot:header>
 
                 <div class="space-y-5">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <x-ui.select name="pelanggan_id" label="Pelanggan" required>
-                            <option value="">-- Pilih Pelanggan --</option>
-                            @foreach ($pelanggan as $p)
-                                <option value="{{ $p->id }}" @selected((string) old('pelanggan_id') === (string) $p->id)>
-                                    {{ $p->nama }}{{ $p->no_hp ? ' (' . $p->no_hp . ')' : '' }}
-                                </option>
-                            @endforeach
-                        </x-ui.select>
+                    @php
+                        $modeAwal = old('mode_pelanggan', $pelanggan->isEmpty() ? 'baru' : 'lama');
+                    @endphp
+                    <input type="hidden" id="mode_pelanggan" name="mode_pelanggan" value="{{ $modeAwal }}">
 
+                    <!-- Pilih Walk-in Tersimpan atau Tambah Pelanggan Walk-in Baru -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-[13px] font-medium tracking-body text-ink-black pl-2">Pelanggan Walk-in</span>
+                            <div class="inline-flex items-center gap-1 rounded-full bg-canvas-mist p-1 border border-faint-border" role="group" aria-label="Mode input pelanggan walk-in">
+                                <button type="button"
+                                        data-mode-pelanggan="lama"
+                                        aria-pressed="{{ $modeAwal === 'lama' ? 'true' : 'false' }}"
+                                        class="rounded-full px-3.5 py-1 text-[12px] font-medium transition cursor-pointer {{ $modeAwal === 'lama' ? 'bg-ink-black text-pure-white' : 'text-slate-ink hover:text-ink-black' }}">
+                                    Pilih Tersimpan
+                                </button>
+                                <button type="button"
+                                        data-mode-pelanggan="baru"
+                                        aria-pressed="{{ $modeAwal === 'baru' ? 'true' : 'false' }}"
+                                        class="rounded-full px-3.5 py-1 text-[12px] font-medium transition cursor-pointer {{ $modeAwal === 'baru' ? 'bg-ink-black text-pure-white' : 'text-slate-ink hover:text-ink-black' }}">
+                                    + Pelanggan Baru
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="wrap-pelanggan-lama" class="{{ $modeAwal === 'baru' ? 'hidden' : '' }}">
+                            <x-ui.select name="pelanggan_id" label="" :required="$modeAwal !== 'baru'" hint="Hanya menampilkan pelanggan walk-in (non-daring). Klik '+ Pelanggan Baru' untuk menambah pembeli baru.">
+                                <option value="">-- Pilih Pelanggan Walk-in --</option>
+                                @foreach ($pelanggan as $p)
+                                    <option value="{{ $p->id }}" @selected((string) old('pelanggan_id') === (string) $p->id)>
+                                        {{ $p->nama }}{{ $p->no_hp ? ' (' . $p->no_hp . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            </x-ui.select>
+                        </div>
+
+                        <div id="wrap-pelanggan-baru" class="{{ $modeAwal === 'baru' ? '' : 'hidden' }} rounded-[20px] bg-canvas-mist p-4 space-y-3.5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <x-ui.input
+                                    name="pelanggan_baru_nama"
+                                    label="Nama Pelanggan Walk-in"
+                                    maxlength="100"
+                                    :required="$modeAwal === 'baru'"
+                                    placeholder="Contoh: Pak Hendra" />
+                                <x-ui.input
+                                    name="pelanggan_baru_no_hp"
+                                    label="No. HP / WhatsApp"
+                                    maxlength="20"
+                                    placeholder="Contoh: 081234567890" />
+                            </div>
+                            <x-ui.select name="pelanggan_baru_jenis" label="Jenis Pelanggan">
+                                <option value="individu" @selected(old('pelanggan_baru_jenis', 'individu') === 'individu')>Individu</option>
+                                <option value="institusi" @selected(old('pelanggan_baru_jenis') === 'institusi')>Institusi</option>
+                                <option value="reseller" @selected(old('pelanggan_baru_jenis') === 'reseller')>Reseller</option>
+                            </x-ui.select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <x-ui.select name="jenis" label="Jenis Pesanan" required>
                             <option value="standar" @selected(old('jenis', 'standar') === 'standar')>Bingkai Standar (4R – 12R)</option>
                             <option value="custom" @selected(old('jenis') === 'custom')>Bingkai Ukuran Custom (cm)</option>
                         </x-ui.select>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <x-ui.input name="target_selesai" label="Target Selesai" type="date" min="{{ today()->toDateString() }}" />
                         <x-ui.input name="kontak_dihubungi" label="Kontak Dihubungi" maxlength="20" placeholder="0812..." />
                     </div>
@@ -194,9 +241,6 @@
             row.dataset.itemRow = idx;
             row.className = 'rounded-[20px] bg-canvas-mist p-5 space-y-4';
 
-            const modelOpts = models.map((m) => `<option value="${m.id}">${m.nama} (${fmtRp(m.harga)})</option>`).join('');
-            const standarOpts = standar.map((s) => `<option value="${s.id}">${s.ukuran} — ${Number(s.harga) > 0 ? '+ ' + fmtRp(s.harga) : 'Tanpa biaya tambahan'} (Stok: ${s.stok})</option>`).join('');
-
             row.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[13px] font-medium text-ink-black">Item #${idx + 1}</p>
@@ -205,7 +249,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Model Pigura</label>
-                        <select name="items[${idx}][model_id]" data-field="model_id" required class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">${modelOpts}</select>
+                        <select name="items[${idx}][model_id]" data-field="model_id" required class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black"></select>
                     </div>
                     <div>
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Warna</label>
@@ -215,7 +259,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div data-wrap="standar" class="sm:col-span-2">
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Ukuran Standar</label>
-                        <select name="items[${idx}][pigura_standar_id]" data-field="pigura_standar_id" class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">${standarOpts}</select>
+                        <select name="items[${idx}][pigura_standar_id]" data-field="pigura_standar_id" class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black"></select>
                     </div>
                     <div data-wrap="custom" class="hidden sm:col-span-2 grid grid-cols-2 gap-3">
                         <div>
@@ -235,8 +279,23 @@
                 <p data-item-ringkasan class="pt-2 border-t border-faint-border/70 text-[12px] text-muted-gray tabular-nums"></p>
             `;
 
-            container.appendChild(row);
             const ms = row.querySelector('[data-field="model_id"]');
+            models.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = `${m.nama} (${fmtRp(m.harga)})`;
+                ms?.appendChild(opt);
+            });
+
+            const ss = row.querySelector('[data-field="pigura_standar_id"]');
+            standar.forEach((s) => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.ukuran} — ${Number(s.harga) > 0 ? '+ ' + fmtRp(s.harga) : 'Tanpa biaya tambahan'} (Stok: ${s.stok})`;
+                ss?.appendChild(opt);
+            });
+
+            container.appendChild(row);
             isiWarna(row, ms?.value);
             ms?.addEventListener('change', () => { isiWarna(row, ms.value); hitungTotal(); });
             row.querySelector('[data-field="pigura_standar_id"]')?.addEventListener('change', hitungTotal);
@@ -248,6 +307,41 @@
             });
             syncJenisFields();
         };
+
+        const modeInput = document.getElementById('mode_pelanggan');
+        const wrapLama = document.getElementById('wrap-pelanggan-lama');
+        const wrapBaru = document.getElementById('wrap-pelanggan-baru');
+        const selectPelanggan = document.getElementById('pelanggan_id');
+        const inputNamaBaru = document.getElementById('pelanggan_baru_nama');
+        const modeBtns = Array.from(document.querySelectorAll('[data-mode-pelanggan]'));
+
+        const setModePelanggan = (mode) => {
+            const isBaru = mode === 'baru';
+            if (modeInput) modeInput.value = isBaru ? 'baru' : 'lama';
+            wrapLama?.classList.toggle('hidden', isBaru);
+            wrapBaru?.classList.toggle('hidden', !isBaru);
+            if (selectPelanggan) {
+                selectPelanggan.required = !isBaru;
+                selectPelanggan.disabled = isBaru;
+            }
+            if (inputNamaBaru) {
+                inputNamaBaru.required = isBaru;
+                inputNamaBaru.disabled = !isBaru;
+            }
+            modeBtns.forEach((b) => {
+                const active = b.dataset.modePelanggan === (isBaru ? 'baru' : 'lama');
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                b.classList.toggle('bg-ink-black', active);
+                b.classList.toggle('text-pure-white', active);
+                b.classList.toggle('text-slate-ink', !active);
+                b.classList.toggle('hover:text-ink-black', !active);
+            });
+        };
+
+        modeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => setModePelanggan(btn.dataset.modePelanggan || 'lama'));
+        });
+        setModePelanggan(modeInput?.value || 'lama');
 
         jenisSelect?.addEventListener('change', syncJenisFields);
         btnTambah?.addEventListener('click', tambahBaris);

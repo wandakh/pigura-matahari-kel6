@@ -24,14 +24,15 @@ class RegisterPelangganAction
             $user->aktif = true;
             $user->save();
 
-            Pelanggan::create([
-                'user_id' => $user->id,
+            $pelanggan = new Pelanggan([
                 'sumber_info_id' => null,
                 'nama' => $data['nama'],
                 'jenis' => 'individu',
                 'no_hp' => $data['no_hp'] ?? null,
                 'alamat' => $data['alamat'] ?? null,
             ]);
+            $pelanggan->user_id = $user->id;
+            $pelanggan->save();
 
             return $user;
         });

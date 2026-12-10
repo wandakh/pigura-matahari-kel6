@@ -22,11 +22,11 @@ class PurchaseOrderRequest extends FormRequest
             'distributor_id' => ['required', 'integer', 'exists:distributor,id'],
             'tanggal'        => ['required', 'date'],
 
-            'items'                     => ['required', 'array', 'min:1'],
+            'items'                     => ['required', 'array', 'min:1', 'max:100'],
             'items.*.bahan_baku_id'     => ['nullable', 'integer', 'exists:bahan_baku,id'],
             'items.*.pigura_standar_id' => ['nullable', 'integer', 'exists:pigura_standar,id'],
-            'items.*.jumlah'            => ['required', 'integer', 'min:1'],
-            'items.*.harga_kesepakatan' => ['nullable', 'numeric', 'min:0'],
+            'items.*.jumlah'            => ['required', 'integer', 'min:1', 'max:1000000'],
+            'items.*.harga_kesepakatan' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
         ];
     }
 

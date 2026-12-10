@@ -17,14 +17,23 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        RateLimiter::for('login', function (Request $request): Limit {
+        RateLimiter::for('login', function (Request $request): array {
             $key = Str::lower((string) $request->input('username')) . '|' . $request->ip();
 
-            return Limit::perMinute(5)->by($key);
+            return [
+                Limit::perMinute(5)->by($key),
+                Limit::perMinute(20)->by((string) $request->ip()),
+            ];
         });
 
         RateLimiter::for('register', function (Request $request): Limit {
-            return Limit::perMinute(10)->by($request->ip());
+            return Limit::perMinute(10)->by((string) $request->ip());
+        });
+
+        RateLimiter::for('sensitive-action', function (Request $request): Limit {
+            $key = $request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip();
+
+            return Limit::perMinute(10)->by($key);
         });
     }
 }

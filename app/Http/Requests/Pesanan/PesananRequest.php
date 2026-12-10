@@ -22,22 +22,30 @@ class PesananRequest extends FormRequest
     public function rules(): array
     {
         $jenis = $this->input('jenis');
+        $staf = $this->staf();
+        $modeBaru = $staf && $this->input('mode_pelanggan') === 'baru';
 
         return [
-            'jenis'            => ['required', 'in:standar,custom'],
-            'pelanggan_id'     => $this->staf() ? ['required', 'integer', 'exists:pelanggan,id'] : ['prohibited'],
-            'target_selesai'   => ['nullable', 'date', 'after_or_equal:today'],
-            'catatan_khusus'   => ['nullable', 'string'],
-            'kontak_dihubungi' => ['nullable', 'string', 'max:20'],
+            'jenis'                => ['required', 'in:standar,custom'],
+            'mode_pelanggan'       => $staf ? ['nullable', 'in:lama,baru'] : ['prohibited'],
+            'pelanggan_id'         => $staf
+                ? ($modeBaru ? ['nullable'] : ['required', 'integer', 'exists:pelanggan,id'])
+                : ['prohibited'],
+            'pelanggan_baru_nama'  => $modeBaru ? ['required', 'string', 'max:100'] : ['nullable'],
+            'pelanggan_baru_no_hp' => $modeBaru ? ['nullable', 'string', 'max:20'] : ['nullable'],
+            'pelanggan_baru_jenis' => $modeBaru ? ['nullable', 'in:individu,institusi,reseller'] : ['nullable'],
+            'target_selesai'       => ['nullable', 'date', 'after_or_equal:today'],
+            'catatan_khusus'       => ['nullable', 'string', 'max:2000'],
+            'kontak_dihubungi'     => ['nullable', 'string', 'max:20'],
 
-            'items'                     => ['required', 'array', 'min:1'],
+            'items'                     => ['required', 'array', 'min:1', 'max:100'],
             'items.*.model_id'          => ['required', 'integer', Rule::exists('model_pigura', 'id')->where('aktif', true)],
             'items.*.warna_id'          => ['required', 'integer'],
-            'items.*.jumlah'            => ['required', 'integer', 'min:1'],
+            'items.*.jumlah'            => ['required', 'integer', 'min:1', 'max:100000'],
             'items.*.jenis_bingkai'     => ['nullable', 'string', 'max:50'],
             'items.*.pigura_standar_id' => $jenis === 'standar' ? ['required', 'integer', 'exists:pigura_standar,id'] : ['nullable'],
-            'items.*.panjang_cm'        => $jenis === 'custom' ? ['required', 'numeric', 'gt:0'] : ['nullable'],
-            'items.*.lebar_cm'          => $jenis === 'custom' ? ['required', 'numeric', 'gt:0'] : ['nullable'],
+            'items.*.panjang_cm'        => $jenis === 'custom' ? ['required', 'numeric', 'gt:0', 'max:10000'] : ['nullable'],
+            'items.*.lebar_cm'          => $jenis === 'custom' ? ['required', 'numeric', 'gt:0', 'max:10000'] : ['nullable'],
         ];
     }
 

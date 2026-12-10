@@ -13,12 +13,12 @@
     @if ($stokKurang->isNotEmpty())
         <x-ui.card variant="dark" padding="md" class="mb-6">
             <p class="text-[14px] font-medium text-pure-white">Peringatan Stok Pigura Standar Kurang</p>
-            <p class="mt-1 text-[13px] text-pure-white/70">
-                Jika dikonfirmasi sekarang, prosedur database akan menandai pesanan menjadi <strong>menunggu bahan</strong> tanpa memotong stok.
+            <p class="mt-1 text-[13px] text-pure-white/75">
+                Pesanan ini belum dapat dikonfirmasi karena stok pigura standar tidak mencukupi. Anda dapat menolak/membatalkan pesanan atau menambah stok terlebih dahulu.
             </p>
             <div class="mt-3 flex flex-wrap gap-2">
                 @foreach ($stokKurang as $k)
-                    <span class="rounded-full bg-pure-white/12 px-3.5 py-1 text-[12px] text-pure-white">
+                    <span class="rounded-full bg-pure-white/15 px-3.5 py-1 text-[12px] text-pure-white tabular-nums">
                         Ukuran {{ $k['ukuran'] }}: butuh {{ $k['butuh'] }}, stok {{ $k['stok'] }}
                     </span>
                 @endforeach
@@ -69,25 +69,65 @@
         </div>
 
         <aside class="lg:col-span-5 space-y-5">
-            <x-ui.card padding="lg">
-                <x-slot:header>
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Terima Pesanan</h2>
-                    <p class="mt-1 text-[13px] text-muted-gray">
-                        Memanggil prosedur <code>sp_terima_pesanan</code> untuk cek dan potong stok pigura standar otomatis.
-                    </p>
-                </x-slot:header>
+            @if ($stokKurang->isEmpty())
+                <x-ui.card padding="lg">
+                    <x-slot:header>
+                        <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Terima Pesanan</h2>
+                        <p class="mt-1 text-[13px] text-muted-gray">
+                            Konfirmasi pesanan agar stok pigura standar terpotong otomatis dan pelanggan dapat melanjutkan pembayaran.
+                        </p>
+                    </x-slot:header>
 
-                <form method="POST" action="{{ route('pesanan.antrean.konfirmasi', $pesanan) }}" class="space-y-4">
-                    @csrf
-                    <x-ui.input name="target_selesai" label="Target Selesai" type="date" :value="$pesanan->target_selesai" min="{{ today()->toDateString() }}" />
-                    <x-ui.input name="kontak_dihubungi" label="Kontak Dihubungi" :value="$pesanan->kontak_dihubungi" maxlength="20" />
-                    <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
-                        Konfirmasi &amp; Terima Pesanan
-                    </x-ui.button>
-                </form>
-            </x-ui.card>
+                    <form method="POST" action="{{ route('pesanan.antrean.konfirmasi', $pesanan) }}" class="space-y-4">
+                        @csrf
+                        <x-ui.input name="target_selesai" label="Target Selesai" type="date" :value="$pesanan->target_selesai" min="{{ today()->toDateString() }}" />
+                        <x-ui.input name="kontak_dihubungi" label="Kontak Dihubungi" :value="$pesanan->kontak_dihubungi" maxlength="20" />
+                        <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
+                            Konfirmasi &amp; Terima Pesanan
+                        </x-ui.button>
+                    </form>
+                </x-ui.card>
+            @else
+                <x-ui.card padding="lg">
+                    <x-slot:header>
+                        <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Konfirmasi Tidak Tersedia</h2>
+                        <p class="mt-1 text-[13px] text-muted-gray">
+                            Tombol konfirmasi dinonaktifkan sementara karena stok/bahan belum mencukupi untuk memenuhi jumlah pesanan ini.
+                        </p>
+                    </x-slot:header>
 
-            @if ($pesanan->status === 'menunggu_konfirmasi')
+                    <div class="space-y-2.5">
+                        @if ($pesanan->status === 'menunggu_konfirmasi')
+                            <form method="POST"
+                                  action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
+                                  data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
+                                  data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan karena stok/bahan tidak mencukupi."
+                                  data-confirm-label="Tolak Pengajuan">
+                                @csrf
+                                <x-ui.button type="submit" variant="danger" class="w-full">Tolak Pengajuan</x-ui.button>
+                            </form>
+                        @elseif (in_array($pesanan->status, \App\Services\PesananService::STATUS_BISA_DIBATALKAN, true))
+                            <form method="POST"
+                                  action="{{ route('pesanan.batalkan', $pesanan) }}"
+                                  data-confirm-title="Batalkan Pesanan {{ $pesanan->no_nota }}?"
+                                  data-confirm="Pesanan ini akan dibatalkan karena stok/bahan belum mencukupi."
+                                  data-confirm-label="Batalkan Pesanan">
+                                @csrf
+                                @method('PATCH')
+                                <x-ui.button type="submit" variant="danger" class="w-full">Tolak / Batalkan Pesanan</x-ui.button>
+                            </form>
+                        @endif
+
+                        @if (\Illuminate\Support\Facades\Route::has('stok.pigura-standar.index'))
+                            <x-ui.button href="{{ route('stok.pigura-standar.index') }}" variant="secondary" size="sm" class="w-full">
+                                Cek Stok Pigura Standar
+                            </x-ui.button>
+                        @endif
+                    </div>
+                </x-ui.card>
+            @endif
+
+            @if ($stokKurang->isEmpty() && $pesanan->status === 'menunggu_konfirmasi')
                 <x-ui.card padding="md">
                     <p class="text-[14px] font-medium text-ink-black">Tolak Pengajuan</p>
                     <p class="mt-1 text-[12px] text-muted-gray">Gunakan hanya bila pengajuan tidak dapat diproses (stok belum terpotong).</p>

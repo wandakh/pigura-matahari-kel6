@@ -4,23 +4,25 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    /* Colors — Balanced Hybrid: Shop (DESIGN.md) × Stripe (getdesign.md) */
-    --color-canvas-mist: #f6f9fc;
+    /* Colors — Pigura Matahari Brand Theme (Logo Deep Navy + Sun Gold, Shop × Stripe Hybrid) */
+    --color-canvas-mist: #f6f8fb;
     --color-surface-alt: #fafbfd;
     --color-pure-white: #ffffff;
-    --color-ink-black: #0a2540;
-    --color-faint-border: #e7ecf1;
-    --color-muted-gray: #64748b;
-    --color-cool-stone: #cbd5e1;
-    --color-warm-fog: #94a3b8;
-    --color-shop-violet: #5433eb;
-    --color-violet-wash: #c0b5f3;
-    --color-slate-ink: #2c3e55;
-    --color-ash-veil: #526277;
+    --color-ink-black: #0b224b;
+    --color-faint-border: #e5eaf1;
+    --color-muted-gray: #5f6f86;
+    --color-cool-stone: #c7d2e0;
+    --color-warm-fog: #8e9eb5;
+    --color-shop-violet: #b88212;
+    --color-violet-wash: #efd89a;
+    --color-slate-ink: #1e3a63;
+    --color-ash-veil: #4b5d78;
+    --color-brand-gold: #c89116;
+    --color-brand-gold-bright: #d9a42a;
 
-    /* Restrained Stripe Semantic Signals (status dots & subtle badges only) */
+    /* Restrained Semantic Signals (status dots & subtle badges only) */
     --color-signal-success: #09825d;
-    --color-signal-warning: #bb5504;
+    --color-signal-warning: #c2610c;
     --color-signal-danger: #cd3d64;
 
     /* Typography — GT Standard / Inter substitute (no heavy 700+ weights) */
@@ -31,11 +33,11 @@
     --radius-inner: 20px;
     --radius-pill: 9999px;
 
-    /* Shadows — Dual-layer Stripe ambient navy elevation */
-    --shadow-pill: 0px 2px 6px 0px rgba(10, 37, 64, 0.05);
-    --shadow-card: 0px 6px 16px -4px rgba(10, 37, 64, 0.08), 0px 2px 6px -2px rgba(10, 37, 64, 0.04);
-    --shadow-float: 0px 13px 27px -5px rgba(10, 37, 64, 0.14), 0px 8px 16px -8px rgba(10, 37, 64, 0.08);
-    --shadow-violet: 0px 6px 20px -2px rgba(84, 51, 235, 0.32);
+    /* Shadows — Dual-layer ambient logo-navy elevation */
+    --shadow-pill: 0px 2px 6px 0px rgba(11, 34, 75, 0.05);
+    --shadow-card: 0px 6px 16px -4px rgba(11, 34, 75, 0.08), 0px 2px 6px -2px rgba(11, 34, 75, 0.04);
+    --shadow-float: 0px 13px 27px -5px rgba(11, 34, 75, 0.14), 0px 8px 16px -8px rgba(11, 34, 75, 0.08);
+    --shadow-violet: 0px 6px 18px -3px rgba(11, 34, 75, 0.28);
 }
 
 @layer base {
@@ -93,15 +95,34 @@
     box-shadow: var(--shadow-pill);
 }
 
+/* Primary Brand Button — Opsi 1: Logo Deep Navy on light surfaces, Sun Gold inside dark navy cards */
 .btn-violet {
-    background-color: var(--color-shop-violet);
+    background-color: var(--color-ink-black);
     color: var(--color-pure-white);
     border-radius: 9999px;
     box-shadow: var(--shadow-violet);
 }
 
 .btn-violet:hover {
-    filter: brightness(1.06);
+    background-color: #15356b;
+}
+
+.bg-ink-black .btn-violet {
+    background-color: var(--color-brand-gold-bright);
+    color: var(--color-ink-black);
+    box-shadow: 0px 6px 18px -3px rgba(217, 164, 42, 0.35);
+}
+
+.bg-ink-black .btn-violet:hover {
+    background-color: #e4b13c;
+}
+
+.bg-ink-black .text-shop-violet {
+    color: var(--color-brand-gold-bright);
+}
+
+.bg-ink-black .bg-shop-violet {
+    background-color: var(--color-brand-gold-bright);
 }
 
 /* Hide horizontal scrollbar on filter pill rails while keeping touch scroll */

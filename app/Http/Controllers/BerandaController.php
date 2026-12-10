@@ -174,7 +174,7 @@ class BerandaController extends Controller
     /** Data operasional Karyawan: pesanan masuk, verifikasi pembayaran, stok menipis, dan perawatan jatuh tempo. */
     private function dataKaryawan(): array
     {
-        $antreanKonfirmasi = Pesanan::with('pelanggan')
+        $antreanKonfirmasi = Pesanan::with(['pelanggan', 'detail.piguraStandar'])
             ->where(function ($q) {
                 $q->where('status', 'menunggu_konfirmasi')
                     ->orWhere(fn ($sub) => $sub->where('status', 'menunggu_bahan')->where('jenis', 'standar'));

@@ -22,7 +22,9 @@ Route::prefix('crm')->name('crm.')->group(function () {
     // Pelanggan: profil sendiri (selalu berdasarkan akun yang login, tidak ada id di URL)
     Route::middleware('role:pelanggan')->group(function () {
         Route::get('profil', [ProfilController::class, 'edit'])->name('profil.edit');
-        Route::put('profil', [ProfilController::class, 'update'])->name('profil.update');
+        Route::put('profil', [ProfilController::class, 'update'])
+            ->middleware('throttle:sensitive-action')
+            ->name('profil.update');
     });
 
     // Pemilik + karyawan (FR19: pengelolaan data pelanggan)

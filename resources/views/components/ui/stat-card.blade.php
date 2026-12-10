@@ -9,13 +9,13 @@
 @php
     $isDark = $variant === 'dark';
     $surface = $isDark
-        ? 'bg-ink-black text-pure-white rounded-[28px] shadow-card p-6'
-        : 'surface-card p-6';
+        ? 'bg-ink-black text-pure-white rounded-[24px] shadow-card p-5'
+        : 'surface-card rounded-[24px] p-5';
 @endphp
 
 <div {{ $attributes->merge(['class' => $surface]) }}>
     <div class="flex items-center justify-between gap-2">
-        <p class="text-[12px] tracking-body-sm {{ $isDark ? 'text-pure-white/60' : 'text-muted-gray' }}">
+        <p class="text-[12px] font-medium tracking-body-sm {{ $isDark ? 'text-pure-white/70' : 'text-muted-gray' }}">
             {{ $label }}
         </p>
         @if ($highlight)
@@ -23,12 +23,12 @@
         @endif
     </div>
 
-    <p class="mt-3 text-[26px] sm:text-[30px] font-medium tracking-display leading-[1.1] tabular-nums {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
+    <p class="mt-2.5 text-[20px] sm:text-[22px] font-semibold tracking-body-lg leading-[1.2] tabular-nums {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
         {{ $value }}
     </p>
 
     @if ($meta)
-        <p class="mt-2 text-[12px] tracking-body-sm {{ $isDark ? 'text-pure-white/55' : 'text-muted-gray' }}">
+        <p class="mt-1.5 text-[12px] tracking-body-sm leading-[1.4] {{ $isDark ? 'text-pure-white/60' : 'text-muted-gray' }}">
             {{ $meta }}
         </p>
     @endif

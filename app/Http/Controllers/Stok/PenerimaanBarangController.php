@@ -48,9 +48,9 @@ class PenerimaanBarangController extends Controller
         $data = $request->validate([
             'po_id'                   => ['required', 'integer', 'exists:purchase_order,id'],
             'tanggal_terima'          => ['required', 'date'],
-            'items'                   => ['required', 'array', 'min:1'],
+            'items'                   => ['required', 'array', 'min:1', 'max:100'],
             'items.*.detail_po_id'    => ['required', 'integer', 'exists:detail_po,id'],
-            'items.*.jumlah_diterima' => ['required', 'integer', 'min:0'],
+            'items.*.jumlah_diterima' => ['required', 'integer', 'min:0', 'max:1000000'],
         ]);
 
         $po = PurchaseOrder::with('detail')->findOrFail($data['po_id']);
@@ -59,6 +59,8 @@ class PenerimaanBarangController extends Controller
                 'po_id' => 'Hanya PO berstatus dikonfirmasi atau dikirim yang bisa dicatat penerimaannya.',
             ]);
         }
+
+        $detailPoValid = $po->detail->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         // Ambil item yang benar-benar diterima (> 0)
         $barisTerima = collect($data['items'])
@@ -69,6 +71,14 @@ class PenerimaanBarangController extends Controller
             throw ValidationException::withMessages([
                 'items' => 'Minimal satu item harus memiliki jumlah diterima lebih dari 0.',
             ]);
+        }
+
+        foreach ($barisTerima as $it) {
+            if (! in_array((int) $it['detail_po_id'], $detailPoValid, true)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Item yang diterima bukan bagian dari PO penerimaan ini.',
+                ]);
+            }
         }
 
         try {

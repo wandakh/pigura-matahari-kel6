@@ -82,9 +82,17 @@ class KonfirmasiTest extends TestCase
         $this->setStok('pigura_standar', $standar, 1);
         $pesananId = $this->ajuanStandar($standar, 3);
 
-        $res = $this->actingAs($karyawan)->get(route('pesanan.antrean.show', $pesananId))->assertOk();
+        $res = $this->actingAs($karyawan)->get(route('pesanan.antrean.show', $pesananId))
+            ->assertOk()
+            ->assertDontSee('Konfirmasi &amp; Terima Pesanan', false)
+            ->assertSee('Tolak Pengajuan');
 
         $this->assertCount(1, $res->viewData('stokKurang'));
+
+        $this->actingAs($karyawan)->get(route('pesanan.pesanan.show', $pesananId))
+            ->assertOk()
+            ->assertDontSee('Konfirmasi &amp; Terima Pesanan', false)
+            ->assertSee('Tolak Pengajuan');
     }
 
     public function test_tolak_pengajuan_hanya_saat_menunggu_konfirmasi(): void

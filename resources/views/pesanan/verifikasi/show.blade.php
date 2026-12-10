@@ -23,7 +23,7 @@
             <div class="px-2 pb-3 flex items-center justify-between gap-2">
                 <p class="text-[13px] font-medium text-ink-black">Bukti Transfer / QRIS</p>
                 @if ($pembayaran->bukti_path)
-                    <a href="{{ asset('storage/' . $pembayaran->bukti_path) }}" target="_blank" rel="noopener"
+                    <a href="{{ route('pesanan.pembayaran.bukti', $pembayaran) }}" target="_blank" rel="noopener noreferrer"
                        class="text-[12px] text-shop-violet hover:underline">
                         Buka ukuran penuh
                     </a>
@@ -31,7 +31,7 @@
             </div>
             <div class="rounded-[20px] bg-canvas-mist overflow-hidden min-h-[320px] flex items-center justify-center">
                 @if ($pembayaran->bukti_path)
-                    <img src="{{ asset('storage/' . $pembayaran->bukti_path) }}"
+                    <img src="{{ route('pesanan.pembayaran.bukti', $pembayaran) }}"
                          alt="Bukti pembayaran {{ $pembayaran->pesanan?->no_nota }}"
                          class="w-full h-auto max-h-[540px] object-contain">
                 @else

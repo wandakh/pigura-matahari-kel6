@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Pelanggan — Pigura Matahari</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-pm.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600&display=swap" rel="stylesheet">
@@ -16,8 +17,11 @@
 
     <main class="flex-1 w-full max-w-[600px] mx-auto px-4 sm:px-6 py-10 md:py-14">
         <div class="text-center mb-8">
-            <a href="{{ route('login') }}" class="inline-block text-[32px] sm:text-[38px] font-medium tracking-display text-ink-black">
-                pigura matahari<span class="text-shop-violet">.</span>
+            <a href="{{ route('login') }}" class="inline-flex items-center gap-3 text-[28px] sm:text-[34px] font-medium tracking-display text-ink-black">
+                <img src="{{ asset('images/logo-pm.png') }}"
+                     alt="Logo Pigura Matahari"
+                     class="w-10 h-10 rounded-[12px] object-cover shrink-0 shadow-[0_2px_8px_rgba(11,34,75,0.2)]">
+                <span>pigura matahari<span class="text-shop-violet">.</span></span>
             </a>
             <p class="mt-2 text-[15px] tracking-body-lg text-muted-gray">
                 Buat akun pelanggan untuk menjelajahi katalog dan mengajukan pesanan bingkai secara daring.

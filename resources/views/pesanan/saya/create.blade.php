@@ -216,9 +216,6 @@
             row.dataset.itemRow = idx;
             row.className = 'rounded-[20px] bg-canvas-mist p-5 space-y-4';
 
-            const modelOpts = models.map((m) => `<option value="${m.id}">${m.nama} (${fmtRp(m.harga)})</option>`).join('');
-            const standarOpts = standar.map((s) => `<option value="${s.id}">${s.ukuran} — ${Number(s.harga) > 0 ? '+ ' + fmtRp(s.harga) : 'Tanpa biaya tambahan'}</option>`).join('');
-
             row.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
                     <p class="text-[13px] font-medium tracking-body text-ink-black">Item #${idx + 1}</p>
@@ -227,9 +224,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="block text-[12px] font-medium tracking-body-sm text-ink-black mb-1.5 pl-2">Model Pigura</label>
-                        <select name="items[${idx}][model_id]" data-field="model_id" required class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] tracking-body text-ink-black focus:border-ink-black focus:outline-none">
-                            ${modelOpts}
-                        </select>
+                        <select name="items[${idx}][model_id]" data-field="model_id" required class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] tracking-body text-ink-black focus:border-ink-black focus:outline-none"></select>
                     </div>
                     <div>
                         <label class="block text-[12px] font-medium tracking-body-sm text-ink-black mb-1.5 pl-2">Warna</label>
@@ -239,9 +234,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div data-wrap="standar" class="sm:col-span-2">
                         <label class="block text-[12px] font-medium tracking-body-sm text-ink-black mb-1.5 pl-2">Ukuran Standar</label>
-                        <select name="items[${idx}][pigura_standar_id]" data-field="pigura_standar_id" class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] tracking-body text-ink-black focus:border-ink-black focus:outline-none">
-                            ${standarOpts}
-                        </select>
+                        <select name="items[${idx}][pigura_standar_id]" data-field="pigura_standar_id" class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] tracking-body text-ink-black focus:border-ink-black focus:outline-none"></select>
                     </div>
                     <div data-wrap="custom" class="hidden sm:col-span-2 grid grid-cols-2 gap-3">
                         <div>
@@ -261,9 +254,23 @@
                 <p data-item-ringkasan class="pt-2 border-t border-faint-border/70 text-[12px] tracking-body-sm text-muted-gray tabular-nums"></p>
             `;
 
-            container.appendChild(row);
-
             const modelSelect = row.querySelector('[data-field="model_id"]');
+            models.forEach((m) => {
+                const opt = document.createElement('option');
+                opt.value = m.id;
+                opt.textContent = `${m.nama} (${fmtRp(m.harga)})`;
+                modelSelect?.appendChild(opt);
+            });
+
+            const standarSelect = row.querySelector('[data-field="pigura_standar_id"]');
+            standar.forEach((s) => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.ukuran} — ${Number(s.harga) > 0 ? '+ ' + fmtRp(s.harga) : 'Tanpa biaya tambahan'}`;
+                standarSelect?.appendChild(opt);
+            });
+
+            container.appendChild(row);
             isiWarna(row, modelSelect?.value);
 
             modelSelect?.addEventListener('change', () => {

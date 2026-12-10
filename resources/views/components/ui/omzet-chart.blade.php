@@ -138,12 +138,12 @@
 
             svg.innerHTML = '';
 
-            // Defs: subtle Stripe violet gradient fill
+            // Defs: warm Pigura Matahari gold gradient fill
             const gradId = root.id + '-grad-' + rangeKey;
             const defs = elSvg('defs');
             const grad = elSvg('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
-            grad.appendChild(elSvg('stop', { offset: '0%', 'stop-color': '#5433eb', 'stop-opacity': '0.18' }));
-            grad.appendChild(elSvg('stop', { offset: '100%', 'stop-color': '#5433eb', 'stop-opacity': '0.0' }));
+            grad.appendChild(elSvg('stop', { offset: '0%', 'stop-color': '#d49b24', 'stop-opacity': '0.24' }));
+            grad.appendChild(elSvg('stop', { offset: '100%', 'stop-color': '#d49b24', 'stop-opacity': '0.0' }));
             defs.appendChild(grad);
             svg.appendChild(defs);
 
@@ -182,7 +182,7 @@
 
             svg.appendChild(elSvg('path', { d: areaD, fill: `url(#${gradId})` }));
             svg.appendChild(elSvg('path', {
-                d: lineD, fill: 'none', stroke: '#5433eb',
+                d: lineD, fill: 'none', stroke: '#c58b16',
                 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
             }));
 
@@ -205,7 +205,7 @@
                 coords.forEach((c) => {
                     svg.appendChild(elSvg('circle', {
                         cx: c.x, cy: c.y, r: 3.5,
-                        fill: '#ffffff', stroke: '#5433eb', 'stroke-width': 2,
+                        fill: '#ffffff', stroke: '#c58b16', 'stroke-width': 2,
                     }));
                 });
             }
@@ -213,12 +213,12 @@
             // Crosshair + Active Point (hover)
             const crosshair = elSvg('line', {
                 x1: 0, y1: padT, x2: 0, y2: padT + plotH,
-                stroke: '#cbd5e1', 'stroke-width': 1.2, 'stroke-dasharray': '3 3',
+                stroke: '#c7d2e0', 'stroke-width': 1.2, 'stroke-dasharray': '3 3',
                 visibility: 'hidden',
             });
             const activeDot = elSvg('circle', {
                 cx: 0, cy: 0, r: 5.5,
-                fill: '#5433eb', stroke: '#ffffff', 'stroke-width': 2.5,
+                fill: '#c58b16', stroke: '#ffffff', 'stroke-width': 2.5,
                 visibility: 'hidden',
             });
             svg.appendChild(crosshair);

@@ -1,101 +1,251 @@
-<div align="center">
-  <img src="../public/images/logo-pm.png" alt="Logo Pigura Matahari" width="96" />
 
-  <h1>Pigura Matahari Purwokerto</h1>
-  <p>Sistem informasi operasional toko pigura — pesanan toko & daring, verifikasi pembayaran, stok bahan baku, pengadaan (PO), hingga laporan keuangan.</p>
+# Sistem Informasi Operasional Pigura Matahari
 
-  <p>
-    <img src="https://img.shields.io/badge/PHP-8.3%2B-0B224B?style=flat-square&logo=php&logoColor=white" alt="PHP 8.3+" />
-    <img src="https://img.shields.io/badge/Laravel-13-0B224B?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13" />
-    <img src="https://img.shields.io/badge/Tailwind_CSS-4-0B224B?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" />
-    <img src="https://img.shields.io/badge/MySQL-8%2B_%2F_MariaDB-C89116?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8+" />
-    <img src="https://img.shields.io/badge/Tests-154_Feature_Tests-C89116?style=flat-square&logo=phpunit&logoColor=white" alt="154 Feature Tests" />
-  </p>
-</div>
+Aplikasi web berbasis Laravel untuk mengelola operasional harian **Pigura Matahari Purwokerto** (Proyek Kelompok 6). Aplikasi ini menyatukan pencatatan pesanan toko maupun daring, verifikasi pembayaran, pengelolaan stok pigura standar dan bahan baku, pengadaan ke distributor (*Purchase Order*), hingga laporan keuangan serta pengingat perawatan mesin dalam satu sistem berbasis peran (*role-based access control*).
 
 ---
 
-## Ringkasan
+## Ringkasan Modul & Fitur per Role
 
-Aplikasi web internal dan portal pelanggan untuk **Pigura Matahari Purwokerto** (Proyek Kelompok 6). Seluruh transaksi inti—mulai dari pemotongan stok pigura standar saat pesanan diterima, penambahan stok otomatis saat barang PO masuk, hingga penjadwalan perawatan mesin—dijaga konsistensinya langsung di tingkat database (*SQL-first* dengan *views*, *triggers*, dan *stored procedures*).
+Aplikasi membagi akses ke dalam tiga peran (`pemilik`, `karyawan`, dan `pelanggan`) yang diatur melalui middleware `auth`, `aktif`, dan `role` pada [routes/web.php](routes/web.php) beserta berkas rute per modul (`crm.php`, `pesanan.php`, `stok.php`, `keuangan.php`).
 
----
+### 1. Pemilik (`pemilik`)
+Memiliki akses penuh ke seluruh modul manajerial, master data, dan operasional:
+- **Beranda Eksekutif**: Grafik omzet 7 hari & 30 hari, ringkasan pemasukan/pengeluaran harian, mingguan, dan bulanan, rincian pemasukan per metode bayar, total sisa tagihan belum lunas, serta ringkasan peringatan operasional.
+- **Keuangan & Perawatan Mesin**: Dashboard keuangan, laporan keuangan, pencatatan pengeluaran operasional, pengelolaan jadwal perawatan berkala (tambah, ubah, aktif/nonaktif), serta konfirmasi dan riwayat perawatan.
+- **Pesanan & Pembayaran**: Seluruh akses operasional pesanan staf ditambah pengelolaan master **Akun Pembayaran** (rekening transfer bank & QRIS statis).
+- **Stok & Pengadaan**: Seluruh akses gudang staf ditambah pengelolaan **Purchase Order** (buat, edit, kirim ke distributor, catat balasan, tandai dikirim) dan laporan **Riwayat Harga Beli**.
+- **CRM & Manajemen Tim**: Kelola master **Model Pigura** & **Warna Pigura**, master **Sumber Info**, kelola **Promosi**, kelola data **Pelanggan**, serta manajemen **Akun Karyawan** (buat, ubah, reset kata sandi, aktif/nonaktif).
 
-## Fitur Utama per Role
+### 2. Karyawan (`karyawan`)
+Fokus pada operasional harian toko, gudang, dan perawatan alat:
+- **Beranda Operasional**: Daftar ringkas antrean konfirmasi pesanan, antrean verifikasi pembayaran, stok yang menipis, dan jadwal perawatan jatuh tempo.
+- **Pesanan & Pembayaran**: Mencatat pesanan langsung di toko (*walk-in*), mengelola antrean konfirmasi pesanan masuk (terima/tolak), memverifikasi bukti transfer/QRIS pelanggan, mencatat pembayaran tunai/toko, mengubah status pengerjaan, menyerahkan pesanan, hingga pembatalan pesanan.
+- **Stok & Gudang**: Mengelola stok dan harga **Pigura Standar** (`4R`, `5R`, `6R`, `8R`, `12R`), master **Bahan Baku**, master **Distributor**, mencatat **Penerimaan Barang** dari PO, melakukan **Penyesuaian Stok**, serta memantau daftar **Stok Menipis**.
+- **CRM & Perawatan**: Mengelola data pelanggan (individu, institusi, reseller), melihat katalog & promosi aktif, serta mengonfirmasi pelaksanaan perawatan mesin yang jatuh tempo beserta riwayatnya.
 
-| Role | Fokus Utama | Modul yang Diakses |
-| --- | --- | --- |
-| **Pemilik** | Pemantauan bisnis, keuangan, & master data | Beranda eksekutif (omzet 7/30 hari), laporan keuangan, pengeluaran, jadwal perawatan, Purchase Order & riwayat harga beli, akun pembayaran (bank/QRIS), model & warna pigura, promosi, akun karyawan, serta seluruh operasional pesanan & stok. |
-| **Karyawan** | Operasional harian toko & gudang | Catat pesanan toko, antrean konfirmasi pesanan, verifikasi pembayaran, update status/penyerahan, stok pigura standar (`4R`–`12R`) & bahan baku, penerimaan barang PO, penyesuaian stok, data pelanggan, dan konfirmasi perawatan mesin. |
-| **Pelanggan** | Pemesanan mandiri & pelacakan | Registrasi & profil mandiri, katalog model pigura & promo aktif, buat pesanan daring (standar/custom), unggah bukti transfer/QRIS, lacak progres pesanan & sisa tagihan. |
-
----
-
-## Alur Singkat Pesanan
-
-```mermaid
-flowchart LR
-    A["Pesanan Masuk<br/>(Toko / Daring)"] --> B["Konfirmasi Staf<br/>(sp_terima_pesanan)"]
-    B -->|Stok cukup| C["Diterima &<br/>Stok Dipotong"]
-    B -->|Stok kurang| D["Menunggu Bahan"]
-    D -->|Stok tersedia| B
-    C --> E["Pembayaran &<br/>Verifikasi Bukti"]
-    E --> F["Dikerjakan → Selesai"]
-    F -->|Lunas| G["Diserahkan / Diterima"]
-```
+### 3. Pelanggan (`pelanggan`)
+Layanan mandiri untuk pemesanan dan pemantauan status secara daring:
+- **Autentikasi Mandiri**: Registrasi akun pelanggan baru dan login (dilindungi *rate limiter*).
+- **Beranda Pelanggan**: Ringkasan progres pesanan aktif, total sisa tagihan, dan promosi yang sedang berlaku.
+- **Katalog & Promosi**: Menjelajahi daftar model pigura aktif beserta pilihan warna dan promo aktif.
+- **Pesanan Daring (`/pesanan/saya`)**: Membuat pesanan pigura standar maupun custom, memantau detail & sisa tagihan, mengunggah bukti pembayaran (DP minimal 25% atau pelunasan via transfer/QRIS), mengonfirmasi pesanan diterima, atau membatalkan pesanan yang belum diproses.
+- **Profil**: Memperbarui data profil pribadi akun yang sedang login.
 
 ---
 
 ## Tech Stack
 
-- **Backend:** PHP `^8.3`, Laravel `^13.17`
-- **Frontend:** Blade + komponen UI `<x-ui.*>`, Tailwind CSS `^4.0`, Vite `^8.0`
-- **Database:** MySQL `8.0.16+` / MariaDB `10.4+` (`database/sql/pigura_matahari_schema.sql`)
-- **Pengujian:** PHPUnit `^12.5` (25 berkas Feature Test / 154 kasus uji)
+Berdasarkan `composer.json`, `package.json`, dan konfigurasi skema database proyek ini:
+
+| Lapisan | Teknologi & Versi |
+| --- | --- |
+| **Backend** | PHP `^8.3`, Laravel Framework `^13.17`, Laravel Tinker `^3.0` |
+| **Frontend** | Blade Templates + Komponen UI kustom (`<x-ui.*>`), Tailwind CSS `^4.0` (`@tailwindcss/vite`), Vite `^8.0`, `laravel-vite-plugin ^3.1`, Font Inter (Bunny Fonts) |
+| **Database** | MySQL `8.0.16+` atau MariaDB `10.4+` (skema SQL native di `database/sql/pigura_matahari_schema.sql`) |
+| **Pengujian** | PHPUnit `^12.5.12`, Mockery `^1.6`, FakerPHP `^1.23`, Collision `^8.6` |
+| **Dev Tools** | Laravel Pint `^1.27`, Laravel Pail `^1.2.5`, Laravel IDE Helper `^3.8`, Concurrently `^10.0.3` |
 
 ---
 
-## Menjalankan Secara Lokal (Ringkas)
+## Arsitektur Database & Keamanan
 
-```bash
-git clone https://github.com/wandakh/pigura-matahari-kel6.git
-cd pigura-matahari-kel6
-composer install
-npm install && npm run build
-cp .env.example .env
-php artisan key:generate
-php artisan storage:link
+### Skema Database SQL-First
+Proyek ini tidak menggunakan migrasi Laravel (`database/migrations/`), melainkan menggunakan skema SQL native di [`database/sql/pigura_matahari_schema.sql`](database/sql/pigura_matahari_schema.sql) yang memuat:
+- **20 tabel** InnoDB (`users`, `sumber_info`, `pelanggan`, `model_pigura`, `warna_pigura`, `promosi`, `pigura_standar`, `bahan_baku`, `pesanan`, `detail_pesanan`, `akun_pembayaran`, `pembayaran`, `distributor`, `purchase_order`, `detail_po`, `penerimaan_barang`, `detail_penerimaan`, `pengeluaran`, `jadwal_perawatan`, `riwayat_perawatan`).
+- **7 view** pelaporan & agregasi (`v_pesanan_tagihan`, `v_pemasukan_harian`, `v_laporan_harian`, `v_laporan_bulanan`, `v_stok_menipis`, `v_pengingat_perawatan`, `v_riwayat_harga_beli`).
+- **7 trigger** untuk validasi pembayaran, kesesuaian item pesanan standar/custom, serta pembaruan stok otomatis saat barang diterima dan larangan ubah/hapus langsung pada `detail_penerimaan`.
+- **4 stored procedure** (`sp_cek_pembayaran`, `sp_terima_pesanan`, `sp_batalkan_pesanan`, `sp_konfirmasi_perawatan`) untuk menjamin konsistensi transaksi stok dan jadwal perawatan.
+
+### Kontrol Keamanan Bawaan
+- **Proteksi Akun & Sesi**: Middleware `EnsureUserIsActive` otomatis mengeluarkan sesi bila akun dinonaktifkan, kolom `role` tidak dimasukkan ke `$fillable` untuk mencegah *mass assignment*, dan *rate limiter* diterapkan pada `login`, `register`, serta `sensitive-action`.
+- **Security Headers Global**: Middleware `SecurityHeaders` menyertakan `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, serta `Cache-Control: no-store` untuk halaman terautentikasi.
+- **Penyimpanan Bukti Pembayaran Privat**: Berkas bukti pembayaran disimpan pada disk privat (`local`), bukan `public`, dan hanya disajikan melalui rute terotorisasi (`pesanan.pembayaran.bukti`) bagi pemilik pesanan atau staf.
+
+---
+
+## Struktur Proyek
+
+```text
+app/
+├── Actions/Auth/              # Registrasi pelanggan (RegisterPelangganAction)
+├── Http/
+│   ├── Controllers/
+│   │   ├── Crm/               # Katalog, model/warna pigura, pelanggan, promosi, sumber info, akun karyawan
+│   │   ├── Pesanan/           # Pesanan toko & daring, antrean konfirmasi, pembayaran, verifikasi, status
+│   │   ├── Stok/              # Pigura standar, bahan baku, distributor, PO, penerimaan, penyesuaian, laporan
+│   │   └── Keuangan/          # Dashboard keuangan, laporan, pengeluaran, jadwal & konfirmasi perawatan
+│   ├── Middleware/            # EnsureUserIsActive, RoleMiddleware, SecurityHeaders
+│   └── Requests/              # Form Request validasi per modul
+├── Models/                    # 20 model tabel + 7 model view (V*)
+├── Services/                  # PesananService (aturan DP, harga snapshot, panggilan SP)
+└── Support/                   # PesanDb (pemetaan pesan galat SQL/trigger ke pesan ramah pengguna)
+database/
+├── seeders/                   # DatabaseSeeder, DataContohSeeder, JadwalPerawatanSeeder
+└── sql/                       # pigura_matahari_schema.sql (skema final + data awal referensi)
+docs/                          # PANDUAN-UI.md (panduan kolaborasi & komponen UI)
+resources/
+├── css/app.css                # Token tema Tailwind v4 (Navy + Sun Gold)
+└── views/                     # Layout utama, komponen <x-ui.*>, dan halaman per modul
+routes/
+├── web.php                    # Autentikasi, beranda, dan pemuat rute modul
+├── crm.php                    # Prefix /crm
+├── pesanan.php                # Prefix /pesanan
+├── stok.php                   # Prefix /stok
+└── keuangan.php               # Prefix /keuangan
+tests/
+├── Concerns/BuatData.php      # Helper pembuatan data uji & penjaga database *_test
+└── Feature/                   # 25 berkas Feature Test (154 pengujian)
 ```
 
-1. Atur `.env` ke MySQL (`DB_DATABASE=pigura_matahari`) serta `SESSION_DRIVER=file` dan `CACHE_STORE=file`.
-2. Impor skema database tanpa menjalankan `php artisan migrate`:
+---
+
+## Instalasi Lokal
+
+### Prasyarat
+- **PHP** `>= 8.3` beserta ekstensi standar Laravel & PDO MySQL
+- **Composer** `2.x`
+- **Node.js** & **npm**
+- **MySQL** `8.0.16+` atau **MariaDB** `10.4+` (misalnya melalui Laragon atau XAMPP)
+
+### Langkah Setup
+
+1. **Clone repositori dan pasang dependensi**
+   ```bash
+   git clone https://github.com/wandakh/pigura-matahari-kel6.git
+   cd pigura-matahari-kel6
+   composer install
+   npm install
+   npm run build
+   ```
+
+2. **Siapkan berkas lingkungan (`.env`)**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   php artisan storage:link
+   ```
+   Sesuaikan pengaturan database dan driver sesi/cache di `.env` (penting: ubah `DB_CONNECTION`, `SESSION_DRIVER`, `CACHE_STORE`, dan `QUEUE_CONNECTION` karena skema SQL proyek ini tidak menyertakan tabel `sessions`/`cache`/`jobs`):
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=pigura_matahari
+   DB_USERNAME=root
+   DB_PASSWORD=
+
+   SESSION_DRIVER=file
+   CACHE_STORE=file
+   QUEUE_CONNECTION=sync
+   ```
+
+3. **Impor skema database (jangan jalankan `php artisan migrate`)**
+   
+   Skrip SQL akan otomatis membuat ulang database `pigura_matahari` beserta 20 tabel, 7 view, 7 trigger, 4 stored procedure, dan data referensi awal:
    ```bash
    mysql -u root -p < database/sql/pigura_matahari_schema.sql
    ```
-3. Jalankan seeder akun bawaan dan server lokal:
+   *(Atau impor berkas `database/sql/pigura_matahari_schema.sql` melalui tab **Import** di phpMyAdmin / HeidiSQL.)*
+
+4. **Jalankan seeder akun dan data contoh**
    ```bash
+   # Wajib: membuat akun uji coba pemilik, karyawan1, dan pelanggan1
    php artisan db:seed
-   php artisan serve
+
+   # Opsional: mengisi katalog contoh, akun pembayaran contoh, pelanggan walk-in/reseller, dan promosi
+   php artisan db:seed --class=DataContohSeeder
+
+   # Opsional: menambahkan jadwal perawatan contoh yang langsung jatuh tempo hari ini
+   php artisan db:seed --class=JadwalPerawatanSeeder
    ```
 
-> [!NOTE]
-> Dokumentasi teknis lengkap—termasuk daftar akun uji coba, arsitektur 20 tabel / 7 view / 7 trigger / 4 stored procedure, struktur folder, serta panduan konfigurasi `.env.testing` dan pengujian `php artisan test`—tersedia di **[README.md](../README.md)**.
+   **Akun bawaan hasil `DatabaseSeeder`** (kata sandi semua akun: `password123`):
+
+   | Role | Username | Nama |
+   | --- | --- | --- |
+   | Pemilik | `pemilik` | Pemilik Pigura Matahari |
+   | Karyawan | `karyawan1` | Staf Toko 1 |
+   | Pelanggan | `pelanggan1` | Budi Santoso |
+
+5. **Jalankan aplikasi secara lokal**
+   ```bash
+   php artisan serve
+   ```
+   Atau gunakan mode pengembangan bersama Vite (*hot reload*):
+   ```bash
+   composer run dev
+   ```
+   Buka `http://127.0.0.1:8000` di peramban. *(Bila sebelumnya menjalankan `npm run dev` lalu menghentikannya, pastikan berkas `public/hot` sudah terhapus agar halaman memakai aset hasil `npm run build`.)*
 
 ---
 
-## Pembagian Modul — Kelompok 6
+## Menjalankan Pengujian (`php artisan test`)
 
-| Modul | Cakupan Utama |
-| --- | --- |
-| **Akun & CRM** | Autentikasi, RBAC, katalog model & warna pigura, pelanggan, sumber info, promosi, akun karyawan, pondasi UI |
-| **Pesanan & Pembayaran** | Pesanan toko & daring, antrean konfirmasi, akun pembayaran, pencatatan & verifikasi pembayaran, status pesanan |
-| **Stok & Pengadaan** | Pigura standar, bahan baku, distributor, Purchase Order, penerimaan barang, penyesuaian & stok menipis |
-| **Keuangan & Perawatan** | Dashboard keuangan, laporan harian/bulanan, pengeluaran, jadwal & konfirmasi perawatan mesin |
+Proyek ini memiliki **25 berkas Feature Test** dengan total **154 kasus uji** di `tests/Feature/` yang mencakup autentikasi, registrasi, hak akses (RBAC), keamanan (header, CSP, privasi bukti bayar, anti-IDOR), katalog, pelanggan, promosi, akun karyawan, akun pembayaran, pesanan toko & daring, antrean konfirmasi, status pesanan, pembayaran, master stok, PO, penerimaan barang, penyesuaian & stok menipis, pengeluaran, perawatan mesin, dashboard, laporan, hingga relasi model.
+
+### Persiapan Database Pengujian (`*_test`)
+
+Sebagian pengujian (`KonfirmasiTest`, `PesananTokoTest`, `StatusPesananTest`, dan `PerawatanTest`) memanggil *stored procedure* MySQL yang melakukan `COMMIT` transaksi secara eksplisit. Oleh karena itu, pengujian **wajib dijalankan pada database terpisah berakhiran `_test`** (pengecekan dilakukan di `Tests\Concerns\BuatData::butuhDatabaseTes()`).
+
+1. **Salin konfigurasi lingkungan pengujian**
+   ```bash
+   cp env.testing.example .env.testing
+   ```
+   Pastikan `APP_KEY` di `.env.testing` diisi (salin nilai `APP_KEY` dari `.env` lokal) dan kredensial MySQL sesuai lingkungan Anda:
+   ```env
+   APP_ENV=testing
+   APP_KEY=base64:...
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=pigura_matahari_test
+   DB_USERNAME=root
+   DB_PASSWORD=
+   SESSION_DRIVER=array
+   CACHE_STORE=array
+   QUEUE_CONNECTION=sync
+   ```
+
+2. **Buat database `pigura_matahari_test` dan impor skema**
+   > **Perhatian:** Baris 9–11 pada `database/sql/pigura_matahari_schema.sql` berisi perintah `DROP DATABASE IF EXISTS pigura_matahari; CREATE DATABASE pigura_matahari; USE pigura_matahari;`. Jangan langsung mengimpornya tanpa mengganti nama database, agar database utama `pigura_matahari` tidak terhapus.
+
+   Buat database kosong `pigura_matahari_test`, lalu impor salinan skema dengan nama database diarahkan ke `pigura_matahari_test`. Contoh melalui PowerShell:
+   ```powershell
+   (Get-Content database/sql/pigura_matahari_schema.sql -Raw) -replace '\bpigura_matahari\b', 'pigura_matahari_test' | mysql -u root
+   ```
+   Atau melalui Bash (Git Bash / Linux / macOS):
+   ```bash
+   sed 's/\bpigura_matahari\b/pigura_matahari_test/g' database/sql/pigura_matahari_schema.sql | mysql -u root
+   ```
+
+### Perintah Pengujian
+
+Jalankan seluruh rangkaian pengujian:
+```bash
+php artisan test
+```
+Atau lewat skrip Composer (membersihkan cache konfigurasi terlebih dahulu):
+```bash
+composer test
+```
+Menjalankan berkas atau kasus uji tertentu:
+```bash
+# Satu berkas pengujian
+php artisan test tests/Feature/KeamananTest.php
+
+# Filter nama pengujian tertentu
+php artisan test --filter=test_login_berhasil
+```
 
 ---
 
-## Dokumen Lainnya
+## Dokumentasi Tambahan
 
-- [Dokumentasi Teknis Lengkap (`README.md`)](../README.md)
-- [Panduan Kolaborasi & Komponen UI (`docs/PANDUAN-UI.md`)](../docs/PANDUAN-UI.md)
-- [Sistem Desain (`DESIGN.md`)](../DESIGN.md)
+- [`DESIGN.md`](DESIGN.md) — Spesifikasi sistem desain dan arah visual aplikasi.
+- [`docs/PANDUAN-UI.md`](docs/PANDUAN-UI.md) — Panduan kolaborasi tim, pembagian modul per branch, dan referensi komponen Blade `<x-ui.*>`.
+
+---
+
+## Lisensi
+
+Proyek ini menggunakan lisensi [MIT](https://opensource.org/licenses/MIT).

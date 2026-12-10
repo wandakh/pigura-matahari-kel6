@@ -13,6 +13,7 @@ use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 // Pesanan untuk staf (pemilik + karyawan): daftar, catat pesanan toko, detail.
 class PesananController extends Controller
@@ -26,33 +27,49 @@ class PesananController extends Controller
     {
         $filter = $request->validate([
             'q'      => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:menunggu_konfirmasi,diterima,menunggu_bahan,dikerjakan,selesai,diambil_diantar,dibatalkan'],
+            'status' => ['nullable', 'in:semua,menunggu_konfirmasi,diterima,menunggu_bahan,dikerjakan,selesai,diambil_diantar,dibatalkan'],
             'dari'   => ['nullable', 'date'],
             'sampai' => ['nullable', 'date'],
         ]);
 
         $q = $filter['q'] ?? null;
+        $statusDipilih = $filter['status'] ?? null;
 
-        $pesanan = Pesanan::with('pelanggan')
+        $pesanan = Pesanan::with(['pelanggan', 'detail.piguraStandar'])
             ->when($q, fn ($x) => $x->where(
                 fn ($w) => $w->where('no_nota', 'like', "%{$q}%")
                     ->orWhereHas('pelanggan', fn ($p) => $p->where('nama', 'like', "%{$q}%"))
             ))
-            ->when($filter['status'] ?? null, fn ($x, $s) => $x->where('status', $s))
+            ->when(
+                $statusDipilih === null || $statusDipilih === '',
+                fn ($x) => $x->whereNotIn('status', ['selesai', 'diambil_diantar', 'dibatalkan']),
+                fn ($x) => $statusDipilih !== 'semua' ? $x->where('status', $statusDipilih) : $x
+            )
             ->when($filter['dari'] ?? null, fn ($x, $d) => $x->whereDate('tanggal_pesan', '>=', $d))
             ->when($filter['sampai'] ?? null, fn ($x, $d) => $x->whereDate('tanggal_pesan', '<=', $d))
             ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
-        return view('pesanan.pesanan.index', compact('pesanan', 'filter'));
+        $ids = $pesanan->getCollection()->pluck('id');
+        $sisaTagihanMap = $ids->isEmpty()
+            ? collect()
+            : DB::table('v_pesanan_tagihan')
+                ->whereIn('pesanan_id', $ids)
+                ->pluck('sisa_tagihan', 'pesanan_id');
+
+        $transisiMap = $pesanan->getCollection()->mapWithKeys(
+            fn (Pesanan $p) => [$p->id => $this->layanan->transisiTersedia($p)]
+        );
+
+        return view('pesanan.pesanan.index', compact('pesanan', 'filter', 'sisaTagihanMap', 'transisiMap'));
     }
 
-    // View: pesanan.pesanan.create — $pelanggan, $models (aktif + warna), $standar
+    // View: pesanan.pesanan.create — $pelanggan (hanya walk-in tanpa akun daring), $models (aktif + warna), $standar
     public function create()
     {
         return view('pesanan.pesanan.create', [
-            'pelanggan' => Pelanggan::orderBy('nama')->get(['id', 'nama', 'no_hp']),
+            'pelanggan' => Pelanggan::whereNull('user_id')->orderBy('nama')->get(['id', 'nama', 'no_hp']),
             'models'    => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
             'standar'   => PiguraStandar::orderBy('id')->get(),
         ]);
@@ -61,8 +78,25 @@ class PesananController extends Controller
     // Pesanan toko: disimpan lalu langsung diterima oleh karyawan yang login (prosedur sp_terima_pesanan).
     public function store(PesananRequest $request)
     {
+        $header = $request->headerData();
+
+        if ($request->input('mode_pelanggan') === 'baru') {
+            $pelangganBaru = new Pelanggan();
+            $pelangganBaru->forceFill([
+                'user_id' => null,
+                'nama'    => trim((string) $request->validated()['pelanggan_baru_nama']),
+                'no_hp'   => $request->validated()['pelanggan_baru_no_hp'] ?? null,
+                'jenis'   => $request->validated()['pelanggan_baru_jenis'] ?? 'individu',
+            ])->save();
+
+            $header['pelanggan_id'] = $pelangganBaru->id;
+            if (empty($header['kontak_dihubungi']) && ! empty($pelangganBaru->no_hp)) {
+                $header['kontak_dihubungi'] = $pelangganBaru->no_hp;
+            }
+        }
+
         try {
-            $pesanan = $this->layanan->simpan($request->headerData(), $request->validated()['items'], 'toko');
+            $pesanan = $this->layanan->simpan($header, $request->validated()['items'], 'toko');
         } catch (QueryException $e) {
             return back()->withInput()->withErrors(['pesanan' => PesanDb::ramah($e)]);
         }

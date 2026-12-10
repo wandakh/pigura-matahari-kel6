@@ -83,7 +83,7 @@ class PembayaranTest extends TestCase
 
     public function test_pelanggan_unggah_bukti_qris_lalu_karyawan_tolak_dan_verifikasi(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $userPelanggan = $this->buatUser('pelanggan');
         $pelangganId = $this->buatPelanggan($userPelanggan);
         $karyawan = $this->buatUser('karyawan');
@@ -135,7 +135,7 @@ class PembayaranTest extends TestCase
 
     public function test_pelanggan_tidak_bisa_unggah_bukti_untuk_pesanan_orang_lain(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $pelangganA = $this->buatUser('pelanggan');
         $this->buatPelanggan($pelangganA);
         $pelangganB = $this->buatPelanggan();
@@ -154,7 +154,7 @@ class PembayaranTest extends TestCase
 
     public function test_validasi_unggah_bukti_daring_dan_akun_pembayaran(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $user = $this->buatUser('pelanggan');
         $pelangganId = $this->buatPelanggan($user);
         $karyawan = $this->buatUser('karyawan');
@@ -183,7 +183,7 @@ class PembayaranTest extends TestCase
                 'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
             ])->assertSessionHasErrors('nominal');
 
-            $this->assertSame([], Storage::disk('public')->allFiles('bukti-pembayaran'));
+            $this->assertSame([], Storage::disk('local')->allFiles('bukti-pembayaran'));
         }
 
         // Bukti wajib gambar, metode tunai ditolak, akun nonaktif atau beda metode ditolak

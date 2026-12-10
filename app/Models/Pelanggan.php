@@ -11,7 +11,6 @@ class Pelanggan extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'user_id',
         'sumber_info_id',
         'nama',
         'jenis',

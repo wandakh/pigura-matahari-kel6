@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Models\ModelPigura;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class KatalogTest extends TestCase
@@ -114,5 +116,36 @@ class KatalogTest extends TestCase
 
         $this->actingAs($this->buatUser('pemilik'))
             ->get(route('crm.model-pigura.warna.edit', [$modelA, $warnaB]))->assertNotFound();
+    }
+
+    public function test_ubah_model_tanpa_upload_mempertahankan_foto_dan_upload_baru_mengganti_foto_lama(): void
+    {
+        Storage::fake('public');
+        $pemilik = $this->buatUser('pemilik');
+        $fotoAwal = UploadedFile::fake()->image('awal.jpg', 200, 200)->store('model-pigura', 'public');
+        $modelId = $this->buatModel(['foto' => $fotoAwal]);
+
+        $this->actingAs($pemilik)
+            ->put(route('crm.model-pigura.update', $modelId), [
+                'nama'  => 'Model Tetap Foto',
+                'harga' => 60000,
+            ])
+            ->assertRedirect(route('crm.model-pigura.index'));
+
+        $this->assertDatabaseHas('model_pigura', ['id' => $modelId, 'foto' => $fotoAwal]);
+        Storage::disk('public')->assertExists($fotoAwal);
+
+        $this->actingAs($pemilik)
+            ->put(route('crm.model-pigura.update', $modelId), [
+                'nama'  => 'Model Ganti Foto',
+                'harga' => 65000,
+                'foto'  => UploadedFile::fake()->image('baru.jpg', 200, 200),
+            ])
+            ->assertRedirect(route('crm.model-pigura.index'));
+
+        $fotoBaru = DB::table('model_pigura')->where('id', $modelId)->value('foto');
+        $this->assertNotSame($fotoAwal, $fotoBaru);
+        Storage::disk('public')->assertMissing($fotoAwal);
+        Storage::disk('public')->assertExists($fotoBaru);
     }
 }

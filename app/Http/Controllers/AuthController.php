@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -23,6 +24,12 @@ class AuthController extends Controller
         $credentials = $request->validated() + ['aktif' => 1];
 
         if (! Auth::attempt($credentials)) {
+            Log::warning('Percobaan login gagal.', [
+                'username' => $credentials['username'],
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 200),
+            ]);
+
             return back()
                 ->withErrors(['username' => 'Username atau password salah, atau akun dinonaktifkan.'])
                 ->onlyInput('username');
