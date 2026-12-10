@@ -107,12 +107,24 @@ class KonfirmasiTest extends TestCase
         $menunggu = $this->buatPesanan($pelanggan);
         $bahan = $this->buatPesanan($pelanggan, ['status' => 'menunggu_bahan', 'dicatat_oleh' => $karyawan->id]);
 
-        $ids = $this->actingAs($karyawan)->get(route('pesanan.antrean.index'))->viewData('pesanan')->pluck('id');
-        $this->assertTrue($ids->contains($menunggu));
-        $this->assertFalse($ids->contains($bahan));
+        $halMenunggu = $this->actingAs($karyawan)->get(route('pesanan.antrean.index'))->viewData('pesanan');
+        $terakhirMenunggu = $halMenunggu->lastPage() > 1
+            ? $this->actingAs($karyawan)->get(route('pesanan.antrean.index', ['page' => $halMenunggu->lastPage()]))->viewData('pesanan')
+            : $halMenunggu;
 
-        $idsBahan = $this->actingAs($karyawan)->get(route('pesanan.antrean.index', ['status' => 'menunggu_bahan']))->viewData('pesanan')->pluck('id');
-        $this->assertTrue($idsBahan->contains($bahan));
+        $this->assertTrue($terakhirMenunggu->pluck('id')->contains($menunggu));
+        $this->assertFalse($halMenunggu->pluck('id')->contains($bahan));
+        $this->assertFalse($terakhirMenunggu->pluck('id')->contains($bahan));
+        $this->assertTrue($terakhirMenunggu->every(fn ($p) => $p->status === 'menunggu_konfirmasi'));
+
+        $halBahan = $this->actingAs($karyawan)->get(route('pesanan.antrean.index', ['status' => 'menunggu_bahan']))->viewData('pesanan');
+        $terakhirBahan = $halBahan->lastPage() > 1
+            ? $this->actingAs($karyawan)->get(route('pesanan.antrean.index', ['status' => 'menunggu_bahan', 'page' => $halBahan->lastPage()]))->viewData('pesanan')
+            : $halBahan;
+
+        $this->assertTrue($terakhirBahan->pluck('id')->contains($bahan));
+        $this->assertFalse($terakhirBahan->pluck('id')->contains($menunggu));
+        $this->assertTrue($terakhirBahan->every(fn ($p) => $p->status === 'menunggu_bahan'));
     }
 
     public function test_pelanggan_tidak_boleh_masuk_antrean(): void
