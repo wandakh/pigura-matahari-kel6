@@ -11,7 +11,7 @@ class PiguraStandar extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'ukuran', 'harga', 'stok', 'batas_minimum'
+        'harga', 'batas_minimum',
     ];
 
     // --- Relasi (tools/add_relations.php) ---

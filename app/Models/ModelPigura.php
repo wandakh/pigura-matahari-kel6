@@ -11,7 +11,11 @@ class ModelPigura extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'nama', 'deskripsi', 'foto', 'harga', 'aktif'
+        'nama', 'deskripsi', 'foto', 'harga',
+    ];
+
+    protected $casts = [
+        'aktif' => 'boolean',
     ];
 
   

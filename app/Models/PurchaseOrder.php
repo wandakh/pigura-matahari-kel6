@@ -11,7 +11,7 @@ class PurchaseOrder extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'no_po', 'distributor_id', 'dibuat_oleh', 'tanggal', 'jadwal_kirim', 'ekspedisi', 'status', 'catatan_distributor'
+        'distributor_id', 'tanggal', 'jadwal_kirim', 'catatan_distributor',
     ];
 
     // --- Relasi (tools/add_relations.php) ---

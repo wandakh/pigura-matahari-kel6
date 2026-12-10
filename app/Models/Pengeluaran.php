@@ -11,7 +11,7 @@ class Pengeluaran extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'dicatat_oleh', 'karyawan_id', 'kategori', 'tanggal', 'nominal', 'keterangan'
+        'karyawan_id', 'kategori', 'tanggal', 'nominal', 'keterangan',
     ];
 
     // --- Relasi (tools/add_relations.php) ---

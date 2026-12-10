@@ -11,7 +11,7 @@ class Pesanan extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'no_nota', 'pelanggan_id', 'dicatat_oleh', 'jenis', 'asal', 'status', 'tanggal_pesan', 'target_selesai', 'catatan_khusus', 'kontak_dihubungi', 'total_harga', 'metode_penyerahan', 'tgl_penyerahan'
+        'jenis', 'tanggal_pesan', 'target_selesai', 'catatan_khusus', 'kontak_dihubungi', 'metode_penyerahan',
     ];
 
     // --- Relasi (tools/add_relations.php) ---

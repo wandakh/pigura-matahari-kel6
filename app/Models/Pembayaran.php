@@ -10,18 +10,12 @@ class Pembayaran extends Model
     protected $table = 'pembayaran';
 
     protected $fillable = [
-        'pesanan_id',
         'jenis',
         'metode',
         'nominal',
         'tanggal',
-        'status',
         'akun_pembayaran_id',
-        'bukti_path',
         'no_referensi',
-        'dibuat_oleh',
-        'diverifikasi_oleh',
-        'diverifikasi_pada',
         'catatan',
     ];
 
