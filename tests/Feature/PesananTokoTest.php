@@ -164,4 +164,45 @@ class PesananTokoTest extends TestCase
         $this->assertTrue($ids->contains($diterima));
         $this->assertFalse($ids->contains($menunggu));
     }
+
+    public function test_halaman_catat_pesanan_toko_hanya_menampilkan_pelanggan_walk_in(): void
+    {
+        $karyawan = $this->buatUser('karyawan');
+        $walkIn = $this->buatPelanggan(null, 'Pembeli WalkIn');
+        $daring = $this->buatPelanggan($this->buatUser('pelanggan'), 'Akun Daring');
+
+        $res = $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.create'))
+            ->assertOk();
+
+        $ids = $res->viewData('pelanggan')->pluck('id');
+        $this->assertTrue($ids->contains($walkIn));
+        $this->assertFalse($ids->contains($daring));
+    }
+
+    public function test_catat_pesanan_toko_bisa_tambah_pelanggan_walk_in_baru_langsung(): void
+    {
+        $this->butuhDatabaseTes();
+        $karyawan = $this->buatUser('karyawan');
+        [$modelId, $warnaId] = $this->buatModelDenganWarna(75000);
+        $namaBaru = 'WalkIn Baru ' . uniqid();
+
+        $this->actingAs($karyawan)->post(route('pesanan.pesanan.store'), [
+            'jenis'                => 'custom',
+            'mode_pelanggan'       => 'baru',
+            'pelanggan_baru_nama'  => $namaBaru,
+            'pelanggan_baru_no_hp' => '08123450099',
+            'pelanggan_baru_jenis' => 'individu',
+            'items'                => [['model_id' => $modelId, 'warna_id' => $warnaId, 'jumlah' => 1, 'panjang_cm' => 30, 'lebar_cm' => 40]],
+        ])->assertSessionHasNoErrors();
+
+        $pelanggan = DB::table('pelanggan')->where('nama', $namaBaru)->first();
+        $this->assertNotNull($pelanggan);
+        $this->assertNull($pelanggan->user_id);
+        $this->assertDatabaseHas('pesanan', [
+            'pelanggan_id' => $pelanggan->id,
+            'asal'         => 'toko',
+            'status'       => 'diterima',
+        ]);
+    }
 }

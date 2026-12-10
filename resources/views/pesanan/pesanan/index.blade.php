@@ -32,7 +32,7 @@
     <x-ui.page-header
         eyebrow="Pesanan & Pembayaran · Staf"
         title="daftar pesanan"
-        subtitle="Pantau seluruh pesanan toko dan daring, ubah status produksi, dan catat pembayaran.">
+        subtitle="Pantau seluruh pesanan toko dan daring, ubah status langsung di tabel, atau klik Kelola untuk melihat detail & mencatat pembayaran.">
         <x-slot:actions>
             <x-ui.button href="{{ route('pesanan.antrean.index') }}" variant="secondary">
                 Antrean Konfirmasi
@@ -108,6 +108,9 @@
                         ->filter(fn ($d) => $d->piguraStandar !== null)
                         ->groupBy('pigura_standar_id')
                         ->contains(fn ($grp) => $grp->sum('jumlah') > $grp->first()->piguraStandar->stok);
+                    $transisiItem = $transisiMap->get($item->id, []);
+                    $sisaItem = (float) ($sisaTagihanMap->get($item->id) ?? 0);
+                    $bisaSerahkanCepat = $item->status === 'selesai' && (! \App\Services\PesananService::WAJIB_LUNAS_SEBELUM_PENYERAHAN || $sisaItem <= 0);
                 @endphp
                 <tr class="hover:bg-canvas-mist/40 transition-colors">
                     <td class="px-6 py-4 font-medium whitespace-nowrap">{{ $item->no_nota }}</td>
@@ -125,7 +128,44 @@
                         {{ \Carbon\Carbon::parse($item->tanggal_pesan)->locale('id')->translatedFormat('d M Y') }}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <x-ui.badge :variant="$vStatus">{{ $tStatus }}</x-ui.badge>
+                        @if (! empty($transisiItem))
+                            <form method="POST" action="{{ route('pesanan.status', $item) }}" class="inline-block">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="kembali" value="1">
+                                <div class="relative inline-block">
+                                    <select name="status"
+                                            aria-label="Ubah status {{ $item->no_nota }}"
+                                            onchange="if (this.value) this.form.submit()"
+                                            class="appearance-none rounded-full bg-shop-violet/10 border border-shop-violet/25 pl-3.5 pr-8 py-1 text-[12px] font-medium tracking-body-sm text-ink-black hover:bg-shop-violet/15 focus:outline-none focus:border-ink-black transition cursor-pointer">
+                                        <option value="" selected>{{ $tStatus }}</option>
+                                        @foreach ($transisiItem as $tujuan)
+                                            <option value="{{ $tujuan }}">→ {{ $daftarStatus[$tujuan] ?? str_replace('_', ' ', ucfirst($tujuan)) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                </div>
+                            </form>
+                        @elseif ($bisaSerahkanCepat)
+                            <form method="POST" action="{{ route('pesanan.serahkan', $item) }}" class="inline-block">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="kembali" value="1">
+                                <div class="relative inline-block">
+                                    <select name="metode_penyerahan"
+                                            aria-label="Serahkan pesanan {{ $item->no_nota }}"
+                                            onchange="if (this.value) this.form.submit()"
+                                            class="appearance-none rounded-full bg-ink-black pl-3.5 pr-8 py-1 text-[12px] font-medium tracking-body-sm text-pure-white hover:bg-slate-ink focus:outline-none transition cursor-pointer">
+                                        <option value="" selected class="text-ink-black bg-pure-white">Selesai (Lunas)</option>
+                                        <option value="diambil" class="text-ink-black bg-pure-white">→ Diserahkan (Diambil)</option>
+                                        <option value="diantar" class="text-ink-black bg-pure-white">→ Diserahkan (Diantar)</option>
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-pure-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                </div>
+                            </form>
+                        @else
+                            <x-ui.badge :variant="$vStatus">{{ $tStatus }}</x-ui.badge>
+                        @endif
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right">
                         <div class="inline-flex items-center justify-end gap-2">

@@ -28,7 +28,11 @@ class StatusController extends Controller
 
         $pesanan->forceFill(['status' => $data['status']])->save();
 
-        return redirect()->route('pesanan.pesanan.show', $pesanan)->with('sukses', 'Status diubah menjadi ' . $data['status'] . '.');
+        $pesan = 'Status pesanan ' . $pesanan->no_nota . ' diubah menjadi ' . str_replace('_', ' ', $data['status']) . '.';
+
+        return $request->boolean('kembali')
+            ? back()->with('sukses', $pesan)
+            : redirect()->route('pesanan.pesanan.show', $pesanan)->with('sukses', $pesan);
     }
 
     public function serahkan(Request $request, Pesanan $pesanan)
@@ -52,7 +56,11 @@ class StatusController extends Controller
             'tgl_penyerahan'    => now(),
         ])->save();
 
-        return redirect()->route('pesanan.pesanan.show', $pesanan)->with('sukses', 'Pesanan diserahkan.');
+        $pesan = 'Pesanan ' . $pesanan->no_nota . ' selesai diserahkan (' . $data['metode_penyerahan'] . ').';
+
+        return $request->boolean('kembali')
+            ? back()->with('sukses', $pesan)
+            : redirect()->route('pesanan.pesanan.show', $pesanan)->with('sukses', $pesan);
     }
 
     // Pembatalan lewat prosedur sp_batalkan_pesanan: stok pigura standar dikembalikan otomatis bila pesanan sudah 'diterima'.
