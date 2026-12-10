@@ -27,19 +27,24 @@ class PesananController extends Controller
     {
         $filter = $request->validate([
             'q'      => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:menunggu_konfirmasi,diterima,menunggu_bahan,dikerjakan,selesai,diambil_diantar,dibatalkan'],
+            'status' => ['nullable', 'in:semua,menunggu_konfirmasi,diterima,menunggu_bahan,dikerjakan,selesai,diambil_diantar,dibatalkan'],
             'dari'   => ['nullable', 'date'],
             'sampai' => ['nullable', 'date'],
         ]);
 
         $q = $filter['q'] ?? null;
+        $statusDipilih = $filter['status'] ?? null;
 
         $pesanan = Pesanan::with(['pelanggan', 'detail.piguraStandar'])
             ->when($q, fn ($x) => $x->where(
                 fn ($w) => $w->where('no_nota', 'like', "%{$q}%")
                     ->orWhereHas('pelanggan', fn ($p) => $p->where('nama', 'like', "%{$q}%"))
             ))
-            ->when($filter['status'] ?? null, fn ($x, $s) => $x->where('status', $s))
+            ->when(
+                $statusDipilih === null || $statusDipilih === '',
+                fn ($x) => $x->whereNotIn('status', ['selesai', 'diambil_diantar', 'dibatalkan']),
+                fn ($x) => $statusDipilih !== 'semua' ? $x->where('status', $statusDipilih) : $x
+            )
             ->when($filter['dari'] ?? null, fn ($x, $d) => $x->whereDate('tanggal_pesan', '>=', $d))
             ->when($filter['sampai'] ?? null, fn ($x, $d) => $x->whereDate('tanggal_pesan', '<=', $d))
             ->orderByDesc('id')

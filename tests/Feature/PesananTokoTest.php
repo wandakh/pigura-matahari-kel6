@@ -165,6 +165,44 @@ class PesananTokoTest extends TestCase
         $this->assertFalse($ids->contains($menunggu));
     }
 
+    public function test_daftar_pesanan_default_hanya_menampilkan_pesanan_berjalan(): void
+    {
+        $karyawan = $this->buatUser('karyawan');
+        $pelanggan = $this->buatPelanggan();
+        $dikerjakan = $this->buatPesanan($pelanggan, ['status' => 'dikerjakan', 'dicatat_oleh' => $karyawan->id]);
+        $selesai = $this->buatPesanan($pelanggan, ['status' => 'selesai', 'dicatat_oleh' => $karyawan->id]);
+        $diserahkan = $this->buatPesanan($pelanggan, ['status' => 'diambil_diantar', 'dicatat_oleh' => $karyawan->id]);
+
+        // Default (tanpa filter status): hanya pesanan aktif, tidak menampilkan selesai/diserahkan
+        $idsDefault = $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.index'))
+            ->assertOk()
+            ->viewData('pesanan')
+            ->pluck('id');
+        $this->assertTrue($idsDefault->contains($dikerjakan));
+        $this->assertFalse($idsDefault->contains($selesai));
+        $this->assertFalse($idsDefault->contains($diserahkan));
+
+        // Tab Selesai: menampilkan pesanan selesai
+        $idsSelesai = $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.index', ['status' => 'selesai']))
+            ->assertOk()
+            ->viewData('pesanan')
+            ->pluck('id');
+        $this->assertTrue($idsSelesai->contains($selesai));
+        $this->assertFalse($idsSelesai->contains($dikerjakan));
+
+        // Tab Semua: menampilkan semua status
+        $idsSemua = $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.index', ['status' => 'semua']))
+            ->assertOk()
+            ->viewData('pesanan')
+            ->pluck('id');
+        $this->assertTrue($idsSemua->contains($dikerjakan));
+        $this->assertTrue($idsSemua->contains($selesai));
+        $this->assertTrue($idsSemua->contains($diserahkan));
+    }
+
     public function test_halaman_catat_pesanan_toko_hanya_menampilkan_pelanggan_walk_in(): void
     {
         $karyawan = $this->buatUser('karyawan');
