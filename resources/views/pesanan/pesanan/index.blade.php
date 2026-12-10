@@ -5,7 +5,8 @@
 @section('content')
 @php
     $daftarStatus = [
-        ''                    => 'Semua Status',
+        ''                    => 'Pesanan Aktif (Berjalan)',
+        'semua'               => 'Semua Status',
         'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
         'diterima'            => 'Diterima',
         'menunggu_bahan'      => 'Menunggu Bahan',
@@ -13,6 +14,15 @@
         'selesai'             => 'Selesai',
         'diambil_diantar'     => 'Diserahkan',
         'dibatalkan'          => 'Dibatalkan',
+    ];
+
+    $statusAktifFilter = $filter['status'] ?? '';
+    $tabCepat = [
+        ''                => 'Pesanan Aktif',
+        'selesai'         => 'Selesai',
+        'diambil_diantar' => 'Diserahkan',
+        'dibatalkan'      => 'Dibatalkan',
+        'semua'           => 'Semua',
     ];
 
     $statusBadge = function (string $s): array {
@@ -32,7 +42,7 @@
     <x-ui.page-header
         eyebrow="Pesanan & Pembayaran · Staf"
         title="daftar pesanan"
-        subtitle="Pantau seluruh pesanan toko dan daring, ubah status langsung di tabel, atau klik Kelola untuk melihat detail & mencatat pembayaran.">
+        subtitle="Secara bawaan menampilkan pesanan yang masih berjalan (menunggu konfirmasi, diterima, menunggu bahan, dan dikerjakan). Gunakan tab atau filter status untuk melihat riwayat selesai/diserahkan.">
         <x-slot:actions>
             <x-ui.button href="{{ route('pesanan.antrean.index') }}" variant="secondary">
                 Antrean Konfirmasi
@@ -46,6 +56,25 @@
             </x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
+
+    <!-- Tab Cepat Status -->
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        @foreach ($tabCepat as $kodeTab => $labelTab)
+            @php
+                $sedangTab = $statusAktifFilter === $kodeTab;
+                $queryTab = array_filter([
+                    'q'      => $filter['q'] ?? null,
+                    'status' => $kodeTab !== '' ? $kodeTab : null,
+                    'dari'   => $filter['dari'] ?? null,
+                    'sampai' => $filter['sampai'] ?? null,
+                ], fn ($v) => $v !== null && $v !== '');
+            @endphp
+            <a href="{{ route('pesanan.pesanan.index', $queryTab) }}"
+               class="rounded-full px-4 py-1.5 text-[13px] tracking-body-sm transition {{ $sedangTab ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
+                {{ $labelTab }}
+            </a>
+        @endforeach
+    </div>
 
     <!-- Filter Form Card -->
     <x-ui.card class="mb-6" padding="sm">
@@ -74,10 +103,10 @@
 
     @if ($pesanan->isEmpty())
         <x-ui.empty-state
-            title="Tidak ada pesanan ditemukan"
-            description="Ubah filter pencarian atau catat pesanan baru dari pelanggan di toko.">
+            title="{{ $statusAktifFilter === '' ? 'Tidak ada pesanan yang sedang berjalan' : 'Tidak ada pesanan ditemukan' }}"
+            description="{{ $statusAktifFilter === '' ? 'Semua pesanan sudah selesai atau belum ada pesanan aktif. Pilih tab Selesai / Diserahkan / Semua untuk melihat riwayat.' : 'Ubah filter pencarian atau catat pesanan baru dari pelanggan di toko.' }}">
             <x-slot:action>
-                <x-ui.button href="{{ route('pesanan.pesanan.index') }}" variant="secondary">Reset Filter</x-ui.button>
+                <x-ui.button href="{{ route('pesanan.pesanan.index', ['status' => 'semua']) }}" variant="secondary">Lihat Semua Riwayat</x-ui.button>
                 <x-ui.button href="{{ route('pesanan.pesanan.create') }}" variant="primary">Catat Pesanan Toko</x-ui.button>
             </x-slot:action>
         </x-ui.empty-state>
@@ -129,14 +158,21 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         @if (! empty($transisiItem))
-                            <form method="POST" action="{{ route('pesanan.status', $item) }}" class="inline-block">
+                            <form method="POST"
+                                  action="{{ route('pesanan.status', $item) }}"
+                                  data-confirm=""
+                                  data-status-form
+                                  data-nota="{{ $item->no_nota }}"
+                                  data-status-lama="{{ $tStatus }}"
+                                  data-confirm-label="Ya, Ubah Status"
+                                  class="inline-block">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="kembali" value="1">
                                 <div class="relative inline-block">
                                     <select name="status"
+                                            data-status-select
                                             aria-label="Ubah status {{ $item->no_nota }}"
-                                            onchange="if (this.value) this.form.submit()"
                                             class="appearance-none rounded-full bg-shop-violet/10 border border-shop-violet/25 pl-3.5 pr-8 py-1 text-[12px] font-medium tracking-body-sm text-ink-black hover:bg-shop-violet/15 focus:outline-none focus:border-ink-black transition cursor-pointer">
                                         <option value="" selected>{{ $tStatus }}</option>
                                         @foreach ($transisiItem as $tujuan)
@@ -147,14 +183,21 @@
                                 </div>
                             </form>
                         @elseif ($bisaSerahkanCepat)
-                            <form method="POST" action="{{ route('pesanan.serahkan', $item) }}" class="inline-block">
+                            <form method="POST"
+                                  action="{{ route('pesanan.serahkan', $item) }}"
+                                  data-confirm=""
+                                  data-status-form
+                                  data-nota="{{ $item->no_nota }}"
+                                  data-status-lama="Selesai (Lunas)"
+                                  data-confirm-label="Ya, Serahkan Pesanan"
+                                  class="inline-block">
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="kembali" value="1">
                                 <div class="relative inline-block">
                                     <select name="metode_penyerahan"
+                                            data-status-select
                                             aria-label="Serahkan pesanan {{ $item->no_nota }}"
-                                            onchange="if (this.value) this.form.submit()"
                                             class="appearance-none rounded-full bg-ink-black pl-3.5 pr-8 py-1 text-[12px] font-medium tracking-body-sm text-pure-white hover:bg-slate-ink focus:outline-none transition cursor-pointer">
                                         <option value="" selected class="text-ink-black bg-pure-white">Selesai (Lunas)</option>
                                         <option value="diambil" class="text-ink-black bg-pure-white">→ Diserahkan (Diambil)</option>
@@ -190,3 +233,30 @@
         </x-ui.table>
     @endif
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('form[data-status-form]').forEach((form) => {
+            const select = form.querySelector('[data-status-select]');
+            if (!select) return;
+
+            select.addEventListener('change', () => {
+                if (!select.value) return;
+                const nota = form.dataset.nota || 'pesanan ini';
+                const statusLama = form.dataset.statusLama || '';
+                const statusBaru = (select.options[select.selectedIndex]?.text || '').replace(/^→\s*/, '').trim();
+
+                form.dataset.confirmed = 'false';
+                form.dataset.confirmTitle = `Ubah Status ${nota}?`;
+                form.dataset.confirm = `Status pesanan ${nota} akan diubah dari "${statusLama}" menjadi "${statusBaru}". Perpindahan status ini tidak dapat dibatalkan.`;
+                form.requestSubmit();
+            });
+
+            form.addEventListener('confirm-cancelled', () => {
+                select.value = '';
+            });
+        });
+    });
+</script>
+@endpush

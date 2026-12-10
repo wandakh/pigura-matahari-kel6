@@ -634,10 +634,14 @@
             const confirmAccept = document.getElementById('confirm-modal-accept');
             let pendingForm = null;
 
-            const closeConfirm = () => {
+            const closeConfirm = (accepted = false) => {
+                const cancelledForm = !accepted ? pendingForm : null;
                 confirmModal?.classList.add('hidden');
                 document.body.classList.remove('overflow-hidden');
                 pendingForm = null;
+                if (cancelledForm) {
+                    cancelledForm.dispatchEvent(new CustomEvent('confirm-cancelled'));
+                }
             };
 
             document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -658,12 +662,12 @@
                 if (!pendingForm) return;
                 const formToSubmit = pendingForm;
                 formToSubmit.dataset.confirmed = 'true';
-                closeConfirm();
+                closeConfirm(true);
                 formToSubmit.requestSubmit ? formToSubmit.requestSubmit() : formToSubmit.submit();
             });
 
             document.querySelectorAll('[data-confirm-cancel]').forEach((btn) => {
-                btn.addEventListener('click', closeConfirm);
+                btn.addEventListener('click', () => closeConfirm(false));
             });
 
             // Auto-dismiss flash notifications (pause on hover)
