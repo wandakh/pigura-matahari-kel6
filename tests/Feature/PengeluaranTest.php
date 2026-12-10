@@ -89,5 +89,9 @@ class PengeluaranTest extends TestCase
 
         $this->assertSame(150000.0, $res->viewData('total'));
         $this->assertCount(2, $res->viewData('pengeluaran')->items());
+
+        $this->actingAs($pemilik)->get(route('keuangan.pengeluaran.create'))->assertOk();
+        $idEdit = $res->viewData('pengeluaran')->items()[0]->id;
+        $this->actingAs($pemilik)->get(route('keuangan.pengeluaran.edit', $idEdit))->assertOk();
     }
 }

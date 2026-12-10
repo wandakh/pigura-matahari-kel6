@@ -127,6 +127,7 @@
                 ['label' => 'Penerimaan Barang', 'route' => 'stok.penerimaan.index'],
                 ['label' => 'Penyesuaian Stok', 'route' => 'stok.penyesuaian.create'],
                 ['label' => 'Stok Menipis', 'route' => 'stok.menipis'],
+                ['label' => 'Riwayat Harga Beli', 'route' => 'stok.riwayat-harga'],
             ],
             'CRM & Tim' => [
                 ['label' => 'Model Pigura', 'route' => 'crm.model-pigura.index'],
@@ -140,6 +141,7 @@
                 ['label' => 'Laporan Keuangan', 'route' => 'keuangan.laporan'],
                 ['label' => 'Pengeluaran', 'route' => 'keuangan.pengeluaran.index'],
                 ['label' => 'Jadwal Perawatan', 'route' => 'keuangan.jadwal-perawatan.index'],
+                ['label' => 'Perawatan Jatuh Tempo', 'route' => 'keuangan.perawatan.index'],
             ],
         ],
         'karyawan' => [
@@ -164,6 +166,9 @@
             ],
             'CRM & Pelanggan' => [
                 ['label' => 'Pelanggan', 'route' => 'crm.pelanggan.index'],
+            ],
+            'Perawatan Mesin' => [
+                ['label' => 'Perawatan Jatuh Tempo', 'route' => 'keuangan.perawatan.index'],
             ],
         ],
         default => [
