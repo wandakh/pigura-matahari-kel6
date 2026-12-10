@@ -151,4 +151,90 @@ class PembayaranTest extends TestCase
             'bukti'              => UploadedFile::fake()->image('bukti.jpg', 200, 200),
         ])->assertNotFound();
     }
+
+    public function test_validasi_unggah_bukti_daring_dan_akun_pembayaran(): void
+    {
+        Storage::fake('public');
+        $user = $this->buatUser('pelanggan');
+        $pelangganId = $this->buatPelanggan($user);
+        $karyawan = $this->buatUser('karyawan');
+        $akunTransfer = $this->buatAkunPembayaran('transfer');
+        $akunNonaktif = $this->buatAkunPembayaran('transfer', ['aktif' => 0]);
+        $akunQris = $this->buatAkunPembayaran('qris');
+
+        $pesananMenunggu = $this->buatPesanan($pelangganId, ['asal' => 'daring', 'status' => 'menunggu_konfirmasi'], 100000);
+        $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesananMenunggu), [
+            'jenis'              => 'dp',
+            'metode'             => 'transfer',
+            'nominal'            => 50000,
+            'akun_pembayaran_id' => $akunTransfer,
+            'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHasErrors('pembayaran');
+
+        $pesanan = $this->buatPesanan($pelangganId, ['asal' => 'daring', 'status' => 'diterima', 'dicatat_oleh' => $karyawan->id], 100000);
+
+        // DP di bawah minimal ditolak dan file tidak tersimpan
+        if (PesananService::DP_MINIMAL_PERSEN > 0) {
+            $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesanan), [
+                'jenis'              => 'dp',
+                'metode'             => 'transfer',
+                'nominal'            => 1000,
+                'akun_pembayaran_id' => $akunTransfer,
+                'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
+            ])->assertSessionHasErrors('nominal');
+
+            $this->assertSame([], Storage::disk('public')->allFiles('bukti-pembayaran'));
+        }
+
+        // Bukti wajib gambar, metode tunai ditolak, akun nonaktif atau beda metode ditolak
+        $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesanan), [
+            'jenis'              => 'dp',
+            'metode'             => 'transfer',
+            'nominal'            => 50000,
+            'akun_pembayaran_id' => $akunTransfer,
+            'bukti'              => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesanan), [
+            'jenis'              => 'dp',
+            'metode'             => 'tunai',
+            'nominal'            => 50000,
+            'akun_pembayaran_id' => $akunTransfer,
+            'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHasErrors('metode');
+
+        $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesanan), [
+            'jenis'              => 'dp',
+            'metode'             => 'transfer',
+            'nominal'            => 50000,
+            'akun_pembayaran_id' => $akunNonaktif,
+            'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHasErrors('akun_pembayaran_id');
+
+        $this->actingAs($user)->post(route('pesanan.saya.pembayaran.store', $pesanan), [
+            'jenis'              => 'dp',
+            'metode'             => 'transfer',
+            'nominal'            => 50000,
+            'akun_pembayaran_id' => $akunQris,
+            'bukti'              => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHasErrors('akun_pembayaran_id');
+    }
+
+    public function test_verifikasi_melebihi_total_ditolak_dan_pelanggan_dilarang_memverifikasi(): void
+    {
+        $pelanggan = $this->buatUser('pelanggan');
+        $karyawan = $this->buatUser('karyawan');
+        $akun = $this->buatAkunPembayaran('transfer');
+        $pesanan = $this->buatPesanan($this->buatPelanggan($pelanggan), ['asal' => 'daring', 'status' => 'diterima', 'dicatat_oleh' => $karyawan->id], 100000);
+
+        $this->actingAs($pelanggan)->get(route('pesanan.verifikasi.index'))->assertForbidden();
+
+        $a = $this->buatPembayaran($pesanan, $pelanggan->id, 80000, ['metode' => 'transfer', 'akun_pembayaran_id' => $akun, 'status' => 'menunggu_verifikasi']);
+        $b = $this->buatPembayaran($pesanan, $pelanggan->id, 80000, ['metode' => 'transfer', 'akun_pembayaran_id' => $akun, 'status' => 'menunggu_verifikasi']);
+
+        $this->actingAs($karyawan)->patch(route('pesanan.verifikasi.terima', $a))->assertSessionHasNoErrors();
+        $this->actingAs($karyawan)->patch(route('pesanan.verifikasi.terima', $b))->assertSessionHasErrors('verifikasi');
+
+        $this->assertDatabaseHas('pembayaran', ['id' => $b, 'status' => 'menunggu_verifikasi']);
+    }
 }
