@@ -49,7 +49,7 @@
                     <td class="px-6 py-4 whitespace-nowrap text-right">
                         <div class="inline-flex items-center justify-end gap-2">
                             @if ($linkWa)
-                                <x-ui.button href="{{ $linkWa }}" target="_blank" rel="noopener" variant="ghost" size="sm">
+                                <x-ui.button href="{{ $linkWa }}" target="_blank" rel="noopener noreferrer" variant="ghost" size="sm">
                                     Kirim Pesan
                                 </x-ui.button>
                             @endif

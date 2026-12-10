@@ -8,6 +8,7 @@ use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 // Verifikasi bukti transfer/QRIS dari pelanggan daring (karyawan + pemilik — ERD Bagian 2).
 class VerifikasiPembayaranController extends Controller
@@ -43,44 +44,53 @@ class VerifikasiPembayaranController extends Controller
 
     public function terima(Request $request, Pembayaran $pembayaran)
     {
-        if ($pembayaran->status !== 'menunggu_verifikasi') {
-            return back()->withErrors(['verifikasi' => 'Pembayaran ini sudah diproses sebelumnya.']);
-        }
-
-        $pembayaran->loadMissing('pesanan');
-        $statusPesanan = $pembayaran->pesanan?->status;
-        if (! in_array($statusPesanan, PesananService::STATUS_BISA_BAYAR, true)) {
-            return back()->withErrors([
-                'verifikasi' => 'Pembayaran tidak bisa diverifikasi karena pesanan berstatus ' . ($statusPesanan ?? 'tidak ditemukan') . '.',
-            ]);
-        }
-
         $data = $request->validate([
             'no_referensi' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $noRef = trim((string) ($data['no_referensi'] ?? $pembayaran->no_referensi ?? '')) ?: null;
-        if ($noRef !== null) {
-            $duplikat = Pembayaran::where('status', 'terverifikasi')
-                ->where('no_referensi', $noRef)
-                ->where('id', '<>', $pembayaran->id)
-                ->exists();
-
-            if ($duplikat) {
-                return back()->withErrors(['no_referensi' => 'Nomor referensi ini sudah dipakai pembayaran terverifikasi lain.']);
-            }
-        }
-
         try {
-            $pembayaran->forceFill([
-                'status'            => 'terverifikasi',
-                'no_referensi'      => $noRef,
-                'diverifikasi_oleh' => auth()->id(),
-                'diverifikasi_pada' => now(),
-                'catatan'           => null,
-            ])->save();
+            $errors = DB::transaction(function () use ($pembayaran, $data): ?array {
+                $terkunci = Pembayaran::with('pesanan')->whereKey($pembayaran->id)->lockForUpdate()->firstOrFail();
+
+                if ($terkunci->status !== 'menunggu_verifikasi') {
+                    return ['verifikasi' => 'Pembayaran ini sudah diproses sebelumnya.'];
+                }
+
+                $statusPesanan = $terkunci->pesanan?->status;
+                if (! in_array($statusPesanan, PesananService::STATUS_BISA_BAYAR, true)) {
+                    return [
+                        'verifikasi' => 'Pembayaran tidak bisa diverifikasi karena pesanan berstatus ' . ($statusPesanan ?? 'tidak ditemukan') . '.',
+                    ];
+                }
+
+                $noRef = trim((string) ($data['no_referensi'] ?? $terkunci->no_referensi ?? '')) ?: null;
+                if ($noRef !== null) {
+                    $duplikat = Pembayaran::where('status', 'terverifikasi')
+                        ->where('no_referensi', $noRef)
+                        ->where('id', '<>', $terkunci->id)
+                        ->exists();
+
+                    if ($duplikat) {
+                        return ['no_referensi' => 'Nomor referensi ini sudah dipakai pembayaran terverifikasi lain.'];
+                    }
+                }
+
+                $terkunci->forceFill([
+                    'status'            => 'terverifikasi',
+                    'no_referensi'      => $noRef,
+                    'diverifikasi_oleh' => auth()->id(),
+                    'diverifikasi_pada' => now(),
+                    'catatan'           => null,
+                ])->save();
+
+                return null;
+            });
         } catch (QueryException $e) {
             return back()->withErrors(['verifikasi' => PesanDb::ramah($e)]);
+        }
+
+        if ($errors !== null) {
+            return back()->withErrors($errors);
         }
 
         return redirect()->route('pesanan.verifikasi.index')->with('sukses', 'Pembayaran diverifikasi dan masuk omzet.');
@@ -88,20 +98,30 @@ class VerifikasiPembayaranController extends Controller
 
     public function tolak(Request $request, Pembayaran $pembayaran)
     {
-        if ($pembayaran->status !== 'menunggu_verifikasi') {
-            return back()->withErrors(['verifikasi' => 'Pembayaran ini sudah diproses sebelumnya.']);
-        }
-
         $data = $request->validate([
             'catatan' => ['required', 'string', 'max:500'],
         ]);
 
-        $pembayaran->forceFill([
-            'status'            => 'ditolak',
-            'diverifikasi_oleh' => auth()->id(),
-            'diverifikasi_pada' => now(),
-            'catatan'           => $data['catatan'],
-        ])->save();
+        $errorMsg = DB::transaction(function () use ($pembayaran, $data): ?string {
+            $terkunci = Pembayaran::whereKey($pembayaran->id)->lockForUpdate()->firstOrFail();
+
+            if ($terkunci->status !== 'menunggu_verifikasi') {
+                return 'Pembayaran ini sudah diproses sebelumnya.';
+            }
+
+            $terkunci->forceFill([
+                'status'            => 'ditolak',
+                'diverifikasi_oleh' => auth()->id(),
+                'diverifikasi_pada' => now(),
+                'catatan'           => $data['catatan'],
+            ])->save();
+
+            return null;
+        });
+
+        if ($errorMsg !== null) {
+            return back()->withErrors(['verifikasi' => $errorMsg]);
+        }
 
         return redirect()->route('pesanan.verifikasi.index')->with('sukses', 'Pembayaran ditolak dengan alasan tercatat.');
     }

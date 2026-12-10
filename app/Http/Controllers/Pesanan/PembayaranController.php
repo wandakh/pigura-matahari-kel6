@@ -11,14 +11,56 @@ use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 // Pencatatan pembayaran: (1) staf untuk transaksi toko/langsung, (2) pelanggan unggah bukti daring.
 class PembayaranController extends Controller
 {
     public function __construct(private PesananService $layanan)
     {
+    }
+
+    // Menyajikan foto bukti pembayaran dari disk privat dengan cek otorisasi (staf atau pemilik pesanan).
+    public function bukti(Pembayaran $pembayaran): StreamedResponse
+    {
+        $user = auth()->user();
+
+        if ($user->role === 'pelanggan') {
+            $pelanggan = Pelanggan::where('user_id', $user->id)->firstOrFail();
+            $pembayaran->loadMissing('pesanan');
+            abort_unless($pembayaran->pesanan && (int) $pembayaran->pesanan->pelanggan_id === (int) $pelanggan->id, 404);
+        } else {
+            abort_unless(in_array($user->role, ['pemilik', 'karyawan'], true), 403);
+        }
+
+        $path = (string) $pembayaran->bukti_path;
+        abort_unless(
+            $path !== ''
+            && str_starts_with($path, 'bukti-pembayaran/')
+            && ! str_contains($path, '..')
+            && ! str_contains($path, '\\')
+            && ! str_contains($path, "\0"),
+            404
+        );
+
+        $disk = null;
+        if (Storage::disk('local')->exists($path)) {
+            $disk = 'local';
+        } elseif (Storage::disk('public')->exists($path)) {
+            // Fallback sementara untuk berkas lama sebelum pemindahan ke disk privat.
+            $disk = 'public';
+        }
+
+        abort_unless($disk !== null, 404);
+
+        return Storage::disk($disk)->response($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control'          => 'private, no-store, max-age=0',
+            'Pragma'                 => 'no-cache',
+        ]);
     }
 
     // Staf (pemilik/karyawan): tunai, transfer, atau QRIS -> langsung terverifikasi (ERD Bagian 2).
@@ -44,35 +86,49 @@ class PembayaranController extends Controller
 
         $akunId = $this->validasiAkunPembayaran($data['metode'], $data['akun_pembayaran_id'] ?? null);
         $noRef = $data['metode'] === 'tunai' ? null : (trim((string) ($data['no_referensi'] ?? '')) ?: null);
-        $this->pastikanReferensiUnik($noRef);
-
-        $tagihan = $this->layanan->tagihan($pesanan->id);
-
-        if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
-            return back()->withErrors(['pembayaran' => 'Pesanan ini sudah lunas.']);
-        }
-
-        $this->layanan->periksaNominal($tagihan, $data['jenis'], (float) $data['nominal'], $pesanan->id);
 
         try {
-            $bayar = new Pembayaran();
-            $bayar->forceFill([
-                'pesanan_id'         => $pesanan->id,
-                'jenis'              => $data['jenis'],
-                'metode'             => $data['metode'],
-                'nominal'            => $data['nominal'],
-                'tanggal'            => now(),
-                'status'             => 'terverifikasi',
-                'akun_pembayaran_id' => $akunId,
-                'bukti_path'         => null,
-                'no_referensi'       => $noRef,
-                'dibuat_oleh'        => auth()->id(),
-                'diverifikasi_oleh'  => auth()->id(),
-                'diverifikasi_pada'  => now(),
-                'catatan'            => null,
-            ])->save();
+            $errorMsg = DB::transaction(function () use ($pesanan, $data, $akunId, $noRef): ?string {
+                $terkunci = Pesanan::whereKey($pesanan->id)->lockForUpdate()->firstOrFail();
+
+                if (! in_array($terkunci->status, PesananService::STATUS_BISA_BAYAR, true)) {
+                    return 'Pesanan berstatus ' . $terkunci->status . ' belum/tidak bisa menerima pembayaran.';
+                }
+
+                $this->pastikanReferensiUnik($noRef);
+
+                $tagihan = $this->layanan->tagihan($terkunci->id);
+                if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
+                    return 'Pesanan ini sudah lunas.';
+                }
+
+                $this->layanan->periksaNominal($tagihan, $data['jenis'], (float) $data['nominal'], $terkunci->id);
+
+                $bayar = new Pembayaran();
+                $bayar->forceFill([
+                    'pesanan_id'         => $terkunci->id,
+                    'jenis'              => $data['jenis'],
+                    'metode'             => $data['metode'],
+                    'nominal'            => $data['nominal'],
+                    'tanggal'            => now(),
+                    'status'             => 'terverifikasi',
+                    'akun_pembayaran_id' => $akunId,
+                    'bukti_path'         => null,
+                    'no_referensi'       => $noRef,
+                    'dibuat_oleh'        => auth()->id(),
+                    'diverifikasi_oleh'  => auth()->id(),
+                    'diverifikasi_pada'  => now(),
+                    'catatan'            => null,
+                ])->save();
+
+                return null;
+            });
         } catch (QueryException $e) {
             return back()->withInput()->withErrors(['pembayaran' => PesanDb::ramah($e)]);
+        }
+
+        if ($errorMsg !== null) {
+            return back()->withErrors(['pembayaran' => $errorMsg]);
         }
 
         return redirect()->route('pesanan.pesanan.show', $pesanan)->with('sukses', 'Pembayaran dicatat dan terverifikasi.');
@@ -103,38 +159,58 @@ class PembayaranController extends Controller
 
         $akunId = $this->validasiAkunPembayaran($data['metode'], (int) $data['akun_pembayaran_id']);
         $noRef = trim((string) ($data['no_referensi'] ?? '')) ?: null;
-        $this->pastikanReferensiUnik($noRef);
 
-        $tagihan = $this->layanan->tagihan($pesanan->id);
-
-        if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
-            return back()->withErrors(['pembayaran' => 'Pesanan ini sudah lunas.']);
-        }
-
-        $this->layanan->periksaNominal($tagihan, $data['jenis'], (float) $data['nominal'], $pesanan->id);
-
-        $buktiPath = $request->file('bukti')->store('bukti-pembayaran', 'public');
+        $buktiPath = null;
 
         try {
-            $bayar = new Pembayaran();
-            $bayar->forceFill([
-                'pesanan_id'         => $pesanan->id,
-                'jenis'              => $data['jenis'],
-                'metode'             => $data['metode'],
-                'nominal'            => $data['nominal'],
-                'tanggal'            => now(),
-                'status'             => 'menunggu_verifikasi',
-                'akun_pembayaran_id' => $akunId,
-                'bukti_path'         => $buktiPath,
-                'no_referensi'       => $noRef,
-                'dibuat_oleh'        => auth()->id(),
-                'diverifikasi_oleh'  => null,
-                'diverifikasi_pada'  => null,
-                'catatan'            => null,
-            ])->save();
+            $errorMsg = DB::transaction(function () use ($request, $pesanan, $data, $akunId, $noRef, &$buktiPath): ?string {
+                $terkunci = Pesanan::whereKey($pesanan->id)->lockForUpdate()->firstOrFail();
+
+                if (! in_array($terkunci->status, PesananService::STATUS_BISA_BAYAR, true)) {
+                    return 'Tunggu konfirmasi toko sebelum mengunggah bukti pembayaran.';
+                }
+
+                $this->pastikanReferensiUnik($noRef);
+
+                $tagihan = $this->layanan->tagihan($terkunci->id);
+                if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
+                    return 'Pesanan ini sudah lunas.';
+                }
+
+                $this->layanan->periksaNominal($tagihan, $data['jenis'], (float) $data['nominal'], $terkunci->id);
+
+                // Simpan bukti pembayaran pada disk privat (local) agar tidak bisa diakses publik tanpa otorisasi.
+                $buktiPath = $request->file('bukti')->store('bukti-pembayaran', 'local');
+
+                $bayar = new Pembayaran();
+                $bayar->forceFill([
+                    'pesanan_id'         => $terkunci->id,
+                    'jenis'              => $data['jenis'],
+                    'metode'             => $data['metode'],
+                    'nominal'            => $data['nominal'],
+                    'tanggal'            => now(),
+                    'status'             => 'menunggu_verifikasi',
+                    'akun_pembayaran_id' => $akunId,
+                    'bukti_path'         => $buktiPath,
+                    'no_referensi'       => $noRef,
+                    'dibuat_oleh'        => auth()->id(),
+                    'diverifikasi_oleh'  => null,
+                    'diverifikasi_pada'  => null,
+                    'catatan'            => null,
+                ])->save();
+
+                return null;
+            });
         } catch (QueryException $e) {
-            Storage::disk('public')->delete($buktiPath);
+            if ($buktiPath !== null) {
+                Storage::disk('local')->delete($buktiPath);
+            }
+
             return back()->withInput()->withErrors(['pembayaran' => PesanDb::ramah($e)]);
+        }
+
+        if ($errorMsg !== null) {
+            return back()->withErrors(['pembayaran' => $errorMsg]);
         }
 
         return redirect()->route('pesanan.saya.show', $pesanan)->with('sukses', 'Bukti pembayaran diunggah. Menunggu verifikasi karyawan.');

@@ -76,9 +76,6 @@
             row.dataset.poRow = i;
             row.className = 'rounded-[20px] bg-canvas-mist p-5 space-y-4';
 
-            const bahanOpts = bahan.map((b) => `<option value="${b.id}">${b.label}</option>`).join('');
-            const standarOpts = standar.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
-
             row.innerHTML = `
                 <div class="flex items-center justify-between">
                     <p class="text-[13px] font-medium text-ink-black">Item #${i + 1}</p>
@@ -94,11 +91,11 @@
                     </div>
                     <div data-wrap="bahan" class="sm:col-span-4">
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Pilih Bahan Baku</label>
-                        <select name="items[${i}][bahan_baku_id]" data-bahan-select class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">${bahanOpts}</select>
+                        <select name="items[${i}][bahan_baku_id]" data-bahan-select class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black"></select>
                     </div>
                     <div data-wrap="standar" class="hidden sm:col-span-4">
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Pilih Pigura Standar</label>
-                        <select name="items[${i}][pigura_standar_id]" data-standar-select disabled class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">${standarOpts}</select>
+                        <select name="items[${i}][pigura_standar_id]" data-standar-select disabled class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black"></select>
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-[12px] font-medium text-ink-black mb-1.5 pl-2">Jumlah</label>
@@ -111,13 +108,27 @@
                 </div>
             `;
 
+            const selBahan = row.querySelector('[data-bahan-select]');
+            bahan.forEach((b) => {
+                const opt = document.createElement('option');
+                opt.value = b.id;
+                opt.textContent = b.label;
+                selBahan?.appendChild(opt);
+            });
+
+            const selStandar = row.querySelector('[data-standar-select]');
+            standar.forEach((s) => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = s.label;
+                selStandar?.appendChild(opt);
+            });
+
             container.appendChild(row);
 
             const jenisSel = row.querySelector('[data-jenis]');
             const wrapBahan = row.querySelector('[data-wrap="bahan"]');
             const wrapStandar = row.querySelector('[data-wrap="standar"]');
-            const selBahan = row.querySelector('[data-bahan-select]');
-            const selStandar = row.querySelector('[data-standar-select]');
 
             jenisSel?.addEventListener('change', () => {
                 const isBahan = jenisSel.value === 'bahan';

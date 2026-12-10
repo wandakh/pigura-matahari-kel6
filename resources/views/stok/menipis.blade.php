@@ -88,7 +88,7 @@
                                     <p class="text-[12px] text-pure-white/60 truncate">{{ $d->kontak ?: 'Kontak belum diisi' }}</p>
                                 </div>
                                 @if ($link)
-                                    <a href="{{ $link }}" target="_blank" rel="noopener" class="btn-violet px-4 py-2 text-[12px] font-medium shrink-0">
+                                    <a href="{{ $link }}" target="_blank" rel="noopener noreferrer" class="btn-violet px-4 py-2 text-[12px] font-medium shrink-0">
                                         Kirim WA
                                     </a>
                                 @else
