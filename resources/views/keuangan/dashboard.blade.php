@@ -45,9 +45,9 @@
             :meta="$sisaTagihanList->count() . ' pesanan belum lunas'" />
 
         <x-ui.stat-card
-            label="Peringatan Operasional"
-            :value="$totalPeringatan . ' item'"
-            :meta="$stokMenipis->count() . ' stok menipis · ' . $perawatanJatuhTempo->count() . ' perawatan jatuh tempo'" />
+            label="Pesanan Aktif"
+            :value="$antrean['sedang_dikerjakan'] . ' dikerjakan'"
+            :meta="$antrean['menunggu_konfirmasi'] . ' tunggu konfirmasi · ' . $antrean['menunggu_verifikasi'] . ' verifikasi bayar'" />
     </div>
 
     {{-- Ringkasan Periode + Antrean Operasional --}}
@@ -69,12 +69,13 @@
                     ['judul' => '7 Hari Terakhir', 'ket' => $ringkasan['mingguan']['rentang'], 'data' => $ringkasan['mingguan']],
                     ['judul' => 'Bulan Berjalan', 'ket' => $ringkasan['bulanan']['bulan'], 'data' => $ringkasan['bulanan']],
                 ] as $blok)
-                    <div class="rounded-[20px] bg-canvas-mist p-5 space-y-2.5">
+                    @php $positif = $blok['data']['selisih'] >= 0; @endphp
+                    <div class="rounded-[20px] bg-surface-alt border border-faint-border p-5 space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-[13px] font-semibold tracking-body text-ink-black">{{ $blok['judul'] }}</p>
                             <span class="text-[11px] tracking-body-sm text-muted-gray">{{ $blok['ket'] }}</span>
                         </div>
-                        <div class="space-y-1.5 text-[13px] tracking-body">
+                        <div class="space-y-1.5 text-[13px] tracking-body tabular-nums">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-muted-gray">Pemasukan</span>
                                 <span class="font-medium text-ink-black">{{ $rp($blok['data']['pemasukan']) }}</span>
@@ -85,7 +86,7 @@
                             </div>
                             <div class="pt-2 border-t border-faint-border flex items-center justify-between gap-2">
                                 <span class="text-muted-gray">Selisih</span>
-                                <span class="font-semibold text-ink-black">{{ $rp($blok['data']['selisih']) }}</span>
+                                <span class="font-semibold {{ $positif ? 'text-signal-success' : 'text-signal-danger' }}">{{ $rp($blok['data']['selisih']) }}</span>
                             </div>
                         </div>
                     </div>
@@ -257,9 +258,9 @@
         @endif
     </div>
 
-    {{-- Top Pelanggan, Stok Menipis, Perawatan Jatuh Tempo --}}
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <x-ui.card padding="md">
+    {{-- Top Pelanggan + Menu Ringkas Operasional (Stok Menipis & Perawatan dibuat kompak untuk Pemilik) --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <x-ui.card class="lg:col-span-7" padding="md">
             <x-slot:header>
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Top 5 Pelanggan</h2>
@@ -270,72 +271,60 @@
             @if ($topPelanggan->isEmpty())
                 <p class="text-[14px] text-muted-gray py-4 text-center">Belum ada riwayat pesanan pelanggan.</p>
             @else
-                <div class="space-y-3">
+                <div class="space-y-2.5">
                     @foreach ($topPelanggan as $pl)
-                        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-canvas-mist px-4 py-3">
+                        <div class="flex items-center justify-between gap-3 rounded-[18px] bg-surface-alt border border-faint-border px-4 py-3">
                             <div class="min-w-0">
                                 <p class="text-[14px] font-medium text-ink-black truncate">{{ $pl->nama }}</p>
                                 <p class="text-[12px] text-muted-gray">{{ ucfirst($pl->jenis) }} · {{ $pl->total_pesanan }} pesanan</p>
                             </div>
-                            <span class="text-[13px] font-semibold text-ink-black shrink-0">{{ $rp((float) $pl->total_belanja) }}</span>
+                            <span class="text-[13px] font-semibold text-ink-black tabular-nums shrink-0">{{ $rp((float) $pl->total_belanja) }}</span>
                         </div>
                     @endforeach
                 </div>
             @endif
         </x-ui.card>
 
-        <x-ui.card padding="md">
+        <x-ui.card class="lg:col-span-5" padding="md">
             <x-slot:header>
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Stok Menipis</h2>
-                    @if (\Illuminate\Support\Facades\Route::has('stok.menipis'))
-                        <a href="{{ route('stok.menipis') }}" class="text-[12px] font-medium text-shop-violet hover:underline">Lihat Semua</a>
-                    @endif
-                </div>
+                <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Menu Ringkas Operasional</h2>
+                <p class="mt-1 text-[13px] text-muted-gray">Pantauan gudang &amp; bengkel yang ditangani karyawan.</p>
             </x-slot:header>
 
-            @if ($stokMenipis->isEmpty())
-                <p class="text-[14px] text-muted-gray py-4 text-center">Semua stok bahan baku dan pigura standar aman.</p>
-            @else
-                <div class="space-y-3">
-                    @foreach ($stokMenipis->take(8) as $st)
-                        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-canvas-mist px-4 py-3">
-                            <div class="min-w-0">
-                                <p class="text-[14px] font-medium text-ink-black truncate">{{ $st->barang }}</p>
-                                <p class="text-[12px] text-muted-gray">{{ $st->jenis === 'bahan_baku' ? 'Bahan Baku' : 'Pigura Standar' }} · Min. {{ $st->batas_minimum }}</p>
-                            </div>
-                            <x-ui.badge variant="dark">Sisa {{ $st->stok }}</x-ui.badge>
+            <div class="space-y-2.5">
+                @if (\Illuminate\Support\Facades\Route::has('stok.menipis'))
+                    <a href="{{ route('stok.menipis') }}"
+                       class="flex items-center justify-between rounded-[18px] bg-surface-alt border border-faint-border px-4 py-3.5 hover:bg-canvas-mist transition-colors">
+                        <div>
+                            <p class="text-[14px] font-medium text-ink-black">Stok Menipis</p>
+                            <p class="text-[12px] text-muted-gray">Bahan baku &amp; pigura standar di bawah minimum</p>
                         </div>
-                    @endforeach
-                </div>
-            @endif
-        </x-ui.card>
+                        <x-ui.badge :variant="$stokMenipis->isNotEmpty() ? 'danger' : 'success'" class="tabular-nums shrink-0">
+                            {{ $stokMenipis->count() }} item
+                        </x-ui.badge>
+                    </a>
+                @endif
 
-        <x-ui.card padding="md">
-            <x-slot:header>
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Perawatan Jatuh Tempo</h2>
-                    <a href="{{ route('keuangan.perawatan.index') }}" class="text-[12px] font-medium text-shop-violet hover:underline">Semua</a>
-                </div>
-            </x-slot:header>
+                <a href="{{ route('keuangan.perawatan.index') }}"
+                   class="flex items-center justify-between rounded-[18px] bg-surface-alt border border-faint-border px-4 py-3.5 hover:bg-canvas-mist transition-colors">
+                    <div>
+                        <p class="text-[14px] font-medium text-ink-black">Perawatan Jatuh Tempo</p>
+                        <p class="text-[12px] text-muted-gray">Jadwal perawatan mesin bengkel</p>
+                    </div>
+                    <x-ui.badge :variant="$perawatanJatuhTempo->isNotEmpty() ? 'warning' : 'success'" class="tabular-nums shrink-0">
+                        {{ $perawatanJatuhTempo->count() }} jadwal
+                    </x-ui.badge>
+                </a>
 
-            @if ($perawatanJatuhTempo->isEmpty())
-                <p class="text-[14px] text-muted-gray py-4 text-center">Tidak ada perawatan mesin yang jatuh tempo hari ini.</p>
-            @else
-                <div class="space-y-3">
-                    @foreach ($perawatanJatuhTempo as $jw)
-                        <div class="flex items-center justify-between gap-3 rounded-[20px] bg-canvas-mist px-4 py-3">
-                            <div class="min-w-0">
-                                <p class="text-[14px] font-medium text-ink-black truncate">{{ $jw->tugas }}</p>
-                                <p class="text-[12px] text-muted-gray">Jadwal: {{ \Illuminate\Support\Carbon::parse($jw->tanggal_berikutnya)->locale('id')->translatedFormat('d M Y') }}</p>
-                            </div>
-                            <x-ui.button href="{{ route('keuangan.perawatan.create', $jw->id) }}" variant="secondary" size="sm">
-                                Konfirmasi
-                            </x-ui.button>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
+                <a href="{{ route('keuangan.jadwal-perawatan.index') }}"
+                   class="flex items-center justify-between rounded-[18px] bg-surface-alt border border-faint-border px-4 py-3.5 hover:bg-canvas-mist transition-colors">
+                    <div>
+                        <p class="text-[14px] font-medium text-ink-black">Master Jadwal Perawatan</p>
+                        <p class="text-[12px] text-muted-gray">Atur interval &amp; jadwal berkala mesin</p>
+                    </div>
+                    <svg class="w-4 h-4 text-muted-gray shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+            </div>
         </x-ui.card>
     </div>
 @endsection

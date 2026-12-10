@@ -23,7 +23,7 @@
         @endif
     </div>
 
-    <p class="mt-3 text-[26px] sm:text-[30px] font-medium tracking-display leading-[1.1] {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
+    <p class="mt-3 text-[26px] sm:text-[30px] font-medium tracking-display leading-[1.1] tabular-nums {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
         {{ $value }}
     </p>
 
