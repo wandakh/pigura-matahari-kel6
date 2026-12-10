@@ -251,7 +251,7 @@
                                     label="Nominal yang Dibayarkan (Rp)"
                                     type="number"
                                     min="1"
-                                    step="100"
+                                    step="1"
                                     :value="(int) round($sudahAdaBayarAktif ? $sisaTagihan : $minimalDp)"
                                     required
                                     hint="Masukkan nominal persis sesuai yang Anda bayar pada QRIS / transfer." />
@@ -292,12 +292,28 @@
                         </form>
                     @endif
                 </x-ui.card>
-            @else
+            @elseif ($pesanan->status === 'dibatalkan')
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="neutral">Dibatalkan</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Pesanan Dibatalkan</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Pesanan {{ $pesanan->no_nota }} telah dibatalkan sehingga tidak memerlukan pembayaran.
+                    </p>
+                </x-ui.card>
+            @elseif ($sisaTagihan <= 0)
                 <x-ui.card variant="dark" padding="lg">
                     <x-ui.badge variant="accent">Lunas</x-ui.badge>
                     <h2 class="mt-3 text-[18px] font-medium tracking-display text-pure-white">Tidak Ada Sisa Tagihan</h2>
                     <p class="mt-2 text-[14px] tracking-body text-pure-white/70">
                         Terima kasih! Pembayaran untuk pesanan {{ $pesanan->no_nota }} telah selesai.
+                    </p>
+                </x-ui.card>
+            @else
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="neutral">{{ $teksStatus }}</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Pembayaran Tidak Tersedia</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Silakan hubungi toko untuk informasi pembayaran pesanan {{ $pesanan->no_nota }}.
                     </p>
                 </x-ui.card>
             @endif

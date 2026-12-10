@@ -280,7 +280,7 @@
                             label="Nominal (Rp)"
                             type="number"
                             min="1"
-                            step="100"
+                            step="1"
                             :value="(int) round($sudahBayarAktif ? $sisaTagihan : $minimalDp)"
                             required />
 

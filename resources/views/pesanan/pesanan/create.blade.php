@@ -138,9 +138,18 @@
                 const ss = row.querySelector('[data-field="pigura_standar_id"]');
                 const ip = row.querySelector('[data-field="panjang_cm"]');
                 const il = row.querySelector('[data-field="lebar_cm"]');
-                if (ss) ss.required = isStandar;
-                if (ip) ip.required = !isStandar;
-                if (il) il.required = !isStandar;
+                if (ss) {
+                    ss.required = isStandar;
+                    ss.disabled = !isStandar;
+                }
+                if (ip) {
+                    ip.required = !isStandar;
+                    ip.disabled = isStandar;
+                }
+                if (il) {
+                    il.required = !isStandar;
+                    il.disabled = isStandar;
+                }
             });
             hitungTotal();
         };
@@ -149,8 +158,18 @@
             const warnaSelect = row.querySelector('[data-field="warna_id"]');
             if (!warnaSelect) return;
             const model = models.find((m) => Number(m.id) === Number(modelId));
+            const list = model?.warna || [];
             warnaSelect.innerHTML = '';
-            (model?.warna || []).forEach((w) => {
+
+            if (!list.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Model belum punya warna';
+                warnaSelect.appendChild(opt);
+                return;
+            }
+
+            list.forEach((w) => {
                 const opt = document.createElement('option');
                 opt.value = w.id;
                 opt.textContent = w.nama_warna;

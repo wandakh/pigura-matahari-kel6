@@ -237,4 +237,59 @@ class PembayaranTest extends TestCase
 
         $this->assertDatabaseHas('pembayaran', ['id' => $b, 'status' => 'menunggu_verifikasi']);
     }
+
+    public function test_verifikasi_pembayaran_ditolak_jika_pesanan_sudah_dibatalkan(): void
+    {
+        $pelanggan = $this->buatUser('pelanggan');
+        $karyawan = $this->buatUser('karyawan');
+        $akun = $this->buatAkunPembayaran('transfer');
+        $pesanan = $this->buatPesanan($this->buatPelanggan($pelanggan), [
+            'asal'         => 'daring',
+            'status'       => 'dibatalkan',
+            'dicatat_oleh' => $karyawan->id,
+        ], 100000);
+
+        $pembayaranId = $this->buatPembayaran($pesanan, $pelanggan->id, 50000, [
+            'metode'             => 'transfer',
+            'akun_pembayaran_id' => $akun,
+            'status'             => 'menunggu_verifikasi',
+        ]);
+
+        $this->actingAs($karyawan)
+            ->patch(route('pesanan.verifikasi.terima', $pembayaranId))
+            ->assertSessionHasErrors('verifikasi');
+
+        $this->assertDatabaseHas('pembayaran', ['id' => $pembayaranId, 'status' => 'menunggu_verifikasi']);
+    }
+
+    public function test_pembayaran_dp_non_kelipatan_seratus_berjalan_sampai_lunas(): void
+    {
+        $karyawan = $this->buatUser('karyawan');
+        $pelanggan = $this->buatPelanggan();
+        $pesanan = $this->buatPesanan($pelanggan, [
+            'asal'         => 'toko',
+            'status'       => 'diterima',
+            'dicatat_oleh' => $karyawan->id,
+        ], 85000);
+
+        $this->actingAs($karyawan)
+            ->get(route('pesanan.pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('step="1"', false);
+
+        // 25% dari 85.000 = 21.250 (bukan kelipatan 100)
+        $this->actingAs($karyawan)->post(route('pesanan.pembayaran.store', $pesanan), [
+            'jenis'   => 'dp',
+            'metode'  => 'tunai',
+            'nominal' => 21250,
+        ])->assertRedirect(route('pesanan.pesanan.show', $pesanan));
+
+        $this->actingAs($karyawan)->post(route('pesanan.pembayaran.store', $pesanan), [
+            'jenis'   => 'pelunasan',
+            'metode'  => 'tunai',
+            'nominal' => 63750,
+        ])->assertRedirect(route('pesanan.pesanan.show', $pesanan));
+
+        $this->assertEquals(0, (new PesananService())->tagihan($pesanan)->sisa_tagihan);
+    }
 }

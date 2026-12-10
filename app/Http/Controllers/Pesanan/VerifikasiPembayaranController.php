@@ -47,6 +47,14 @@ class VerifikasiPembayaranController extends Controller
             return back()->withErrors(['verifikasi' => 'Pembayaran ini sudah diproses sebelumnya.']);
         }
 
+        $pembayaran->loadMissing('pesanan');
+        $statusPesanan = $pembayaran->pesanan?->status;
+        if (! in_array($statusPesanan, PesananService::STATUS_BISA_BAYAR, true)) {
+            return back()->withErrors([
+                'verifikasi' => 'Pembayaran tidak bisa diverifikasi karena pesanan berstatus ' . ($statusPesanan ?? 'tidak ditemukan') . '.',
+            ]);
+        }
+
         $data = $request->validate([
             'no_referensi' => ['nullable', 'string', 'max:100'],
         ]);
