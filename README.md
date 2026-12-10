@@ -1,3 +1,4 @@
+
 # Sistem Informasi Operasional Pigura Matahari
 
 Aplikasi web berbasis Laravel untuk mengelola operasional harian **Pigura Matahari Purwokerto** (Proyek Kelompok 6). Aplikasi ini menyatukan pencatatan pesanan toko maupun daring, verifikasi pembayaran, pengelolaan stok pigura standar dan bahan baku, pengadaan ke distributor (*Purchase Order*), hingga laporan keuangan serta pengingat perawatan mesin dalam satu sistem berbasis peran (*role-based access control*).
