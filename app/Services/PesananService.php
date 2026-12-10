@@ -59,15 +59,19 @@ class PesananService
 
     /**
      * Harga satuan dihitung di server (bukan dari input form), lalu disimpan sebagai snapshot di detail_pesanan:
-     * standar = harga pigura_standar sesuai ukuran, custom = harga model_pigura.
+     * standar = harga model_pigura + biaya ukuran pigura_standar, custom = harga model_pigura.
      */
     public function hargaSatuan(string $jenis, array $item): float
     {
+        $hargaModel = (float) ModelPigura::findOrFail($item['model_id'])->harga;
+
         if ($jenis === 'standar') {
-            return (float) PiguraStandar::findOrFail($item['pigura_standar_id'])->harga;
+            $hargaUkuran = (float) PiguraStandar::findOrFail($item['pigura_standar_id'])->harga;
+
+            return $hargaModel + $hargaUkuran;
         }
 
-        return (float) ModelPigura::findOrFail($item['model_id'])->harga;
+        return $hargaModel;
     }
 
     /**

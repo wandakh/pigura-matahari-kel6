@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Pigura Matahari')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-pm.png') }}">
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600&display=swap" rel="stylesheet">
@@ -115,6 +116,25 @@
         ->map(fn ($items) => collect($items)->filter(fn ($i) => \Illuminate\Support\Facades\Route::has($i['route']))->values())
         ->filter(fn ($items) => $items->isNotEmpty());
 
+    $semuaRouteMenu = $kelompokMenu
+        ->flatMap(fn ($items) => $items->pluck('route'))
+        ->all();
+    $adaExactMatch = ! empty($semuaRouteMenu) && request()->routeIs(...$semuaRouteMenu);
+
+    $cekAktif = function (string $routeName) use ($adaExactMatch): bool {
+        if (request()->routeIs($routeName)) {
+            return true;
+        }
+        if (! $adaExactMatch && str_ends_with($routeName, '.index')) {
+            return request()->routeIs(str_replace('.index', '.*', $routeName));
+        }
+        return false;
+    };
+
+    $adaGrupAktif = $kelompokMenu->contains(
+        fn ($daftarItem) => $daftarItem->contains(fn ($t) => $cekAktif($t['route']))
+    );
+
     $ikonSvgPath = function (string $routeName): string {
         return match ($routeName) {
             'beranda'                        => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>',
@@ -151,17 +171,20 @@
            aria-label="Navigasi utama"
            class="hidden lg:flex print:hidden fixed inset-y-0 left-0 z-40 w-[252px] bg-pure-white border-r border-cool-stone/70 shadow-[2px_0_18px_-8px_rgba(10,37,64,0.12)] flex-col select-none transition-[width] duration-200">
         <!-- Brand Header + Collapse Toggle -->
-        <div class="px-4 pt-5 pb-4 border-b border-faint-border flex items-center justify-between gap-2">
+        <div data-sidebar-header class="px-4 pt-4 pb-3.5 border-b border-faint-border flex items-center justify-between gap-2">
             <a href="{{ route('beranda') }}"
-               class="min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet rounded-lg">
-                <span data-sidebar-expanded class="block text-[20px] font-semibold tracking-display text-ink-black truncate">
-                    pigura matahari<span class="text-shop-violet">.</span>
-                </span>
-                <span data-sidebar-expanded class="block mt-0.5 text-[12px] tracking-body-sm text-ash-veil truncate">
-                    Portal {{ $namaPeran }}
-                </span>
-                <span data-sidebar-collapsed-only class="hidden text-[18px] font-semibold tracking-display text-ink-black">
-                    pm<span class="text-shop-violet">.</span>
+               title="Pigura Matahari — Beranda"
+               class="flex items-center gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet rounded-xl">
+                <img src="{{ asset('images/logo-pm.png') }}"
+                     alt="Logo Pigura Matahari"
+                     class="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_2px_8px_rgba(10,37,64,0.18)] ring-1 ring-ink-black/10">
+                <span data-sidebar-expanded class="min-w-0">
+                    <span class="block text-[16px] font-semibold tracking-display text-ink-black leading-tight truncate">
+                        pigura matahari<span class="text-shop-violet">.</span>
+                    </span>
+                    <span class="block mt-0.5 text-[11px] tracking-body-sm text-ash-veil truncate">
+                        Portal {{ $namaPeran }}
+                    </span>
                 </span>
             </a>
 
@@ -175,20 +198,35 @@
             </button>
         </div>
 
-        <!-- Scrollable Grouped Navigation with Icons & Text Labels -->
-        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar">
+        <!-- Scrollable Collapsible Dropdown Navigation with Icons & Text Labels -->
+        <nav class="flex-1 overflow-y-auto px-3 py-3.5 space-y-2 no-scrollbar">
             @foreach ($kelompokMenu as $judulKelompok => $daftarItem)
-                <div>
-                    <p data-sidebar-expanded class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-ash-veil">
-                        {{ $judulKelompok }}
-                    </p>
-                    <div class="space-y-1">
+                @php
+                    $kunciGrup = \Illuminate\Support\Str::slug($judulKelompok);
+                    $grupAktif = $daftarItem->contains(fn ($t) => $cekAktif($t['route']));
+                    $terbukaAwal = $grupAktif || (! $adaGrupAktif && $loop->first);
+                @endphp
+                <div data-sidebar-group class="border-b border-faint-border/60 last:border-b-0 pb-2 last:pb-0">
+                    <button type="button"
+                            data-sidebar-expanded
+                            data-group-toggle="{{ $kunciGrup }}"
+                            aria-expanded="{{ $terbukaAwal ? 'true' : 'false' }}"
+                            class="w-full px-3 py-2 rounded-[12px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer {{ $grupAktif ? 'text-ink-black bg-canvas-mist/90' : 'text-ash-veil hover:text-ink-black hover:bg-canvas-mist/60' }}">
+                        <span class="flex items-center gap-2 min-w-0">
+                            <span class="truncate">{{ $judulKelompok }}</span>
+                            @if ($grupAktif)
+                                <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
+                            @endif
+                        </span>
+                        <svg data-group-chevron class="w-3.5 h-3.5 shrink-0 text-slate-ink/70 transition-transform duration-200 {{ $terbukaAwal ? 'rotate-180' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+
+                    <div data-group-panel="{{ $kunciGrup }}"
+                         data-group-open="{{ $terbukaAwal ? 'true' : 'false' }}"
+                         class="{{ $terbukaAwal ? '' : 'hidden' }} mt-1 space-y-1">
                         @foreach ($daftarItem as $tautan)
                             @php
-                                $routePola = str_ends_with($tautan['route'], '.index')
-                                    ? str_replace('.index', '.*', $tautan['route'])
-                                    : $tautan['route'];
-                                $sedangAktif = request()->routeIs($tautan['route'], $routePola);
+                                $sedangAktif = $cekAktif($tautan['route']);
                             @endphp
                             <a href="{{ route($tautan['route']) }}"
                                title="{{ $tautan['label'] }}"
@@ -236,8 +274,13 @@
 
     <!-- Mobile & Tablet Top Header (< lg) -->
     <header class="lg:hidden print:hidden sticky top-0 z-30 bg-pure-white/95 backdrop-blur-sm border-b border-faint-border h-14 px-4 flex items-center justify-between gap-3">
-        <a href="{{ route('beranda') }}" class="text-[18px] font-semibold tracking-display text-ink-black truncate">
-            pigura matahari<span class="text-shop-violet">.</span>
+        <a href="{{ route('beranda') }}" class="flex items-center gap-2.5 min-w-0">
+            <img src="{{ asset('images/logo-pm.png') }}"
+                 alt="Logo Pigura Matahari"
+                 class="w-8 h-8 rounded-[10px] object-cover shrink-0 shadow-[0_2px_6px_rgba(10,37,64,0.16)] ring-1 ring-ink-black/10">
+            <span class="text-[17px] font-semibold tracking-display text-ink-black truncate">
+                pigura matahari<span class="text-shop-violet">.</span>
+            </span>
         </a>
         <button type="button"
                 data-menu-open
@@ -254,35 +297,53 @@
     <div id="menu-drawer" class="hidden lg:hidden print:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Semua menu navigasi">
         <div data-menu-close class="fixed inset-0 bg-ink-black/25 backdrop-blur-[2px]"></div>
         <div class="fixed inset-y-3 left-3 w-[calc(100%-24px)] max-w-[320px] surface-card p-5 flex flex-col overflow-hidden">
-            <div class="flex items-center justify-between pb-4 border-b border-faint-border">
-                <div>
-                    <p class="text-[18px] font-semibold tracking-display text-ink-black">
-                        pigura matahari<span class="text-shop-violet">.</span>
-                    </p>
-                    @if ($pengguna)
-                        <p class="text-[12px] tracking-body-sm text-muted-gray mt-0.5">
-                            {{ $pengguna->nama }} · {{ $namaPeran }}
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-faint-border">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img src="{{ asset('images/logo-pm.png') }}"
+                         alt="Logo Pigura Matahari"
+                         class="w-9 h-9 rounded-[11px] object-cover shrink-0 shadow-[0_2px_8px_rgba(10,37,64,0.18)] ring-1 ring-ink-black/10">
+                    <div class="min-w-0">
+                        <p class="text-[16px] font-semibold tracking-display text-ink-black leading-tight truncate">
+                            pigura matahari<span class="text-shop-violet">.</span>
                         </p>
-                    @endif
+                        @if ($pengguna)
+                            <p class="text-[12px] tracking-body-sm text-muted-gray mt-0.5 truncate">
+                                {{ $pengguna->nama }} · {{ $namaPeran }}
+                            </p>
+                        @endif
+                    </div>
                 </div>
-                <button type="button" data-menu-close aria-label="Tutup menu" class="surface-pill px-3 py-1.5 text-[12px] font-medium text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
+                <button type="button" data-menu-close aria-label="Tutup menu" class="surface-pill px-3 py-1.5 text-[12px] font-medium text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer shrink-0">
                     Tutup
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto py-4 space-y-5 no-scrollbar">
+            <div class="flex-1 overflow-y-auto py-3.5 space-y-2 no-scrollbar">
                 @foreach ($kelompokMenu as $judulKelompok => $daftarItem)
-                    <div>
-                        <p class="px-3 mb-1.5 text-[11px] font-medium uppercase tracking-[0.05em] text-muted-gray">
-                            {{ $judulKelompok }}
-                        </p>
-                        <div class="space-y-1">
+                    @php
+                        $kunciGrupMobile = 'mobile-' . \Illuminate\Support\Str::slug($judulKelompok);
+                        $grupAktif = $daftarItem->contains(fn ($t) => $cekAktif($t['route']));
+                        $terbukaAwal = $grupAktif || (! $adaGrupAktif && $loop->first);
+                    @endphp
+                    <div class="border-b border-faint-border/60 last:border-b-0 pb-2 last:pb-0">
+                        <button type="button"
+                                data-group-toggle="{{ $kunciGrupMobile }}"
+                                aria-expanded="{{ $terbukaAwal ? 'true' : 'false' }}"
+                                class="w-full px-3 py-2 rounded-[12px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer {{ $grupAktif ? 'text-ink-black bg-canvas-mist/90' : 'text-ash-veil hover:text-ink-black hover:bg-canvas-mist/60' }}">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="truncate">{{ $judulKelompok }}</span>
+                                @if ($grupAktif)
+                                    <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
+                                @endif
+                            </span>
+                            <svg data-group-chevron class="w-3.5 h-3.5 shrink-0 text-slate-ink/70 transition-transform duration-200 {{ $terbukaAwal ? 'rotate-180' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div data-group-panel="{{ $kunciGrupMobile }}"
+                             data-group-open="{{ $terbukaAwal ? 'true' : 'false' }}"
+                             class="{{ $terbukaAwal ? '' : 'hidden' }} mt-1 space-y-1">
                             @foreach ($daftarItem as $tautan)
                                 @php
-                                    $routePola = str_ends_with($tautan['route'], '.index')
-                                        ? str_replace('.index', '.*', $tautan['route'])
-                                        : $tautan['route'];
-                                    $sedangAktif = request()->routeIs($tautan['route'], $routePola);
+                                    $sedangAktif = $cekAktif($tautan['route']);
                                 @endphp
                                 <a href="{{ route($tautan['route']) }}"
                                    @if($sedangAktif) aria-current="page" @endif
@@ -370,9 +431,14 @@
             <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-14">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-pure-white/10">
                     <div class="md:col-span-5">
-                        <p class="text-[22px] font-medium tracking-display text-pure-white">
-                            pigura matahari<span class="text-shop-violet">.</span>
-                        </p>
+                        <div class="flex items-center gap-3">
+                            <img src="{{ asset('images/logo-pm.png') }}"
+                                 alt="Logo Pigura Matahari"
+                                 class="w-9 h-9 rounded-[11px] object-cover shrink-0 ring-1 ring-pure-white/15">
+                            <p class="text-[22px] font-medium tracking-display text-pure-white">
+                                pigura matahari<span class="text-shop-violet">.</span>
+                            </p>
+                        </div>
                         <p class="mt-3 text-[14px] tracking-body text-pure-white/65 max-w-[360px] leading-[1.55]">
                             Bengkel dan galeri pigura Purwokerto untuk bingkai standar, pesanan custom, dan perawatan koleksi karya Anda.
                         </p>
@@ -471,11 +537,26 @@
             openButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(true)));
             closeButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(false)));
 
+            // Collapsible Menu Groups (Desktop Sidebar & Mobile Drawer)
+            document.querySelectorAll('[data-group-toggle]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const key = btn.dataset.groupToggle;
+                    const panel = document.querySelector(`[data-group-panel="${key}"]`);
+                    if (!panel) return;
+                    const willOpen = panel.dataset.groupOpen !== 'true';
+                    panel.dataset.groupOpen = willOpen ? 'true' : 'false';
+                    panel.classList.toggle('hidden', !willOpen);
+                    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    btn.querySelector('[data-group-chevron]')?.classList.toggle('rotate-180', willOpen);
+                });
+            });
+
             // Desktop Collapsible Sidebar (persisted in localStorage)
             const desktopSidebar = document.getElementById('desktop-sidebar');
             const mainShell = document.getElementById('main-shell');
             const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
             const sidebarChevron = document.querySelector('[data-sidebar-chevron]');
+            const sidebarHeader = desktopSidebar?.querySelector('[data-sidebar-header]');
 
             const applySidebarState = (collapsed) => {
                 if (!desktopSidebar || !mainShell) return;
@@ -485,17 +566,31 @@
                 mainShell.classList.toggle('lg:pl-[252px]', !collapsed);
                 mainShell.classList.toggle('lg:pl-[76px]', collapsed);
 
+                sidebarHeader?.classList.toggle('flex-col', collapsed);
+                sidebarHeader?.classList.toggle('px-2', collapsed);
+                sidebarHeader?.classList.toggle('px-4', !collapsed);
+                sidebarHeader?.classList.toggle('justify-between', !collapsed);
+
                 desktopSidebar.querySelectorAll('[data-sidebar-expanded]').forEach((el) => {
                     el.classList.toggle('hidden', collapsed);
-                });
-                desktopSidebar.querySelectorAll('[data-sidebar-collapsed-only]').forEach((el) => {
-                    el.classList.toggle('hidden', !collapsed);
+                    if (el.hasAttribute('data-group-toggle')) {
+                        el.classList.toggle('flex', !collapsed);
+                    }
                 });
                 desktopSidebar.querySelectorAll('[data-sidebar-link]').forEach((link) => {
                     link.classList.toggle('justify-center', collapsed);
                     link.classList.toggle('justify-between', !collapsed);
                     link.classList.toggle('px-0', collapsed);
                     link.classList.toggle('px-3.5', !collapsed);
+                });
+                desktopSidebar.querySelectorAll('[data-group-panel]').forEach((panel) => {
+                    if (collapsed) {
+                        panel.classList.remove('hidden');
+                        panel.classList.remove('mt-1');
+                    } else {
+                        panel.classList.toggle('hidden', panel.dataset.groupOpen !== 'true');
+                        panel.classList.add('mt-1');
+                    }
                 });
                 const acc = desktopSidebar.querySelector('[data-sidebar-account]');
                 acc?.classList.toggle('justify-center', collapsed);

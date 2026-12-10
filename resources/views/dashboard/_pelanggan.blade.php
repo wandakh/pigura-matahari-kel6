@@ -11,14 +11,14 @@
             'menunggu_bahan'      => ['step' => 2, 'label' => 'Menunggu Bahan', 'variant' => 'warning', 'ket' => 'Pesanan diterima, menunggu ketersediaan bahan/stok.'],
             'diterima'            => ['step' => 2, 'label' => 'Diterima', 'variant' => 'accent', 'ket' => 'Pesanan disetujui dan siap masuk antrean pengerjaan.'],
             'dikerjakan'          => ['step' => 3, 'label' => 'Sedang Dikerjakan', 'variant' => 'accent', 'ket' => 'Bingkai Anda sedang dalam proses perakitan di bengkel.'],
-            'selesai'             => ['step' => 4, 'label' => 'Selesai · Siap Diambil', 'variant' => 'success', 'ket' => 'Bingkai sudah jadi dan siap diambil atau diantar.'],
-            'diambil_diantar'     => ['step' => 4, 'label' => 'Sudah Diserahkan', 'variant' => 'neutral', 'ket' => 'Pesanan telah diterima pelanggan.'],
+            'selesai'             => ['step' => 4, 'label' => 'Selesai · Siap Diambil', 'variant' => 'accent', 'ket' => 'Bingkai sudah jadi dan siap diambil atau diantar.'],
+            'diambil_diantar'     => ['step' => 5, 'label' => 'Barang Sudah Diterima', 'variant' => 'success', 'ket' => 'Barang sudah diterima pelanggan.'],
             'dibatalkan'          => ['step' => 0, 'label' => 'Dibatalkan', 'variant' => 'danger', 'ket' => 'Pesanan dibatalkan.'],
             default               => ['step' => 1, 'label' => ucfirst($status), 'variant' => 'neutral', 'ket' => ''],
         };
     };
 
-    $langkahLabel = [1 => 'Diajukan', 2 => 'Diterima', 3 => 'Dikerjakan', 4 => 'Selesai'];
+    $langkahLabel = [1 => 'Diajukan', 2 => 'Diterima', 3 => 'Dikerjakan', 4 => 'Siap Diambil', 5 => 'Barang Diterima'];
 @endphp
 
 <!-- Header Dashboard Pelanggan -->
@@ -60,7 +60,7 @@
     <x-ui.stat-card
         label="Siap Diambil / Diantar"
         :value="$ring['siap_diambil'] . ' pesanan'"
-        :meta="$ring['selesai'] . ' pesanan sudah selesai sebelumnya'"
+        :meta="$ring['selesai'] . ' pesanan barang sudah diterima'"
         :highlight="$ring['siap_diambil'] > 0" />
 
     <x-ui.stat-card
@@ -86,14 +86,25 @@
     </div>
 
     @if ($pesananList->isEmpty())
-        <x-ui.empty-state
-            title="Belum ada pesanan bingkai"
-            description="Jelajahi katalog model pigura terlebih dahulu atau langsung ajukan pesanan bingkai standar maupun ukuran custom.">
-            <x-slot:action>
-                <x-ui.button href="{{ route('crm.katalog') }}" variant="secondary">Lihat Katalog</x-ui.button>
-                <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary">Buat Pesanan Pertama</x-ui.button>
-            </x-slot:action>
-        </x-ui.empty-state>
+        @if ($ring['selesai'] > 0)
+            <x-ui.empty-state
+                title="Tidak ada pesanan yang sedang berjalan"
+                description="Semua pesanan Anda sudah diterima dan tersimpan rapi di riwayat Pesanan Saya.">
+                <x-slot:action>
+                    <x-ui.button href="{{ route('pesanan.saya.index') }}" variant="secondary">Lihat Riwayat Pesanan</x-ui.button>
+                    <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary">Pesan Bingkai Baru</x-ui.button>
+                </x-slot:action>
+            </x-ui.empty-state>
+        @else
+            <x-ui.empty-state
+                title="Belum ada pesanan bingkai"
+                description="Jelajahi katalog model pigura terlebih dahulu atau langsung ajukan pesanan bingkai standar maupun ukuran custom.">
+                <x-slot:action>
+                    <x-ui.button href="{{ route('crm.katalog') }}" variant="secondary">Lihat Katalog</x-ui.button>
+                    <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary">Buat Pesanan Pertama</x-ui.button>
+                </x-slot:action>
+            </x-ui.empty-state>
+        @endif
     @else
         <div class="space-y-4">
             @foreach ($pesananList as $p)
@@ -134,7 +145,9 @@
                             </p>
                             <p class="mt-1 text-[13px] tracking-body-sm text-muted-gray">
                                 {{ $info['ket'] }}
-                                @if ($p->target_selesai && ! in_array($p->status, ['diambil_diantar', 'dibatalkan'], true))
+                                @if ($p->status === 'diambil_diantar' && $p->tgl_penyerahan)
+                                    <span class="text-slate-ink"> · Diterima {{ \Illuminate\Support\Carbon::parse($p->tgl_penyerahan)->locale('id')->translatedFormat('d M Y, H:i') }}</span>
+                                @elseif ($p->target_selesai && ! in_array($p->status, ['diambil_diantar', 'dibatalkan'], true))
                                     <span class="text-slate-ink"> · Target selesai {{ \Illuminate\Support\Carbon::parse($p->target_selesai)->locale('id')->translatedFormat('d M Y') }}</span>
                                 @endif
                             </p>
@@ -154,6 +167,10 @@
                                 <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
                                     Bayar Sekarang
                                 </x-ui.button>
+                            @elseif ($p->status === 'selesai' && $sisaTag <= 0)
+                                <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
+                                    Konfirmasi Diterima
+                                </x-ui.button>
                             @else
                                 <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="secondary" size="sm">
                                     Detail &amp; Lacak
@@ -163,9 +180,9 @@
                     </div>
 
                     @if ($p->status !== 'dibatalkan')
-                        <!-- Stepper Progres 4 Tahap (Stripe technical hairline + Shop pill dots) -->
+                        <!-- Stepper Progres 5 Tahap (Diajukan -> Diterima -> Dikerjakan -> Siap Diambil -> Barang Diterima) -->
                         <div class="mt-5 pt-5 border-t border-faint-border">
-                            <div class="grid grid-cols-4 gap-2 sm:gap-4">
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
                                 @foreach ($langkahLabel as $no => $namaLangkah)
                                     @php
                                         $sudahLewat = $info['step'] > $no || $p->status === 'diambil_diantar';

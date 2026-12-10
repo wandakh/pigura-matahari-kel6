@@ -85,6 +85,7 @@
                 <p id="estimasi-dp" class="mt-2 text-[13px] tracking-body text-pure-white/65">Minimal DP (25%): Rp 0</p>
 
                 <div class="mt-6 pt-5 border-t border-pure-white/12 text-[12px] text-pure-white/65 space-y-1.5">
+                    <p>&middot; Harga satuan standar = harga model + biaya ukuran standar (custom = harga model).</p>
                     <p>&middot; Setelah disimpan, Anda akan diarahkan ke halaman detail untuk mencatat pembayaran Tunai, Transfer, atau QRIS.</p>
                 </div>
 
@@ -118,12 +119,22 @@
             let total = 0;
             container.querySelectorAll('[data-item-row]').forEach((row) => {
                 const qty = Math.max(1, Number(row.querySelector('[data-field="jumlah"]')?.value || 1));
+                const m = models.find((x) => Number(x.id) === Number(row.querySelector('[data-field="model_id"]')?.value || 0));
+                const hargaModel = m ? Number(m.harga) : 0;
+
+                let satuan = hargaModel;
                 if (jenis === 'standar') {
                     const s = standar.find((x) => Number(x.id) === Number(row.querySelector('[data-field="pigura_standar_id"]')?.value || 0));
-                    total += (s ? Number(s.harga) : 0) * qty;
-                } else {
-                    const m = models.find((x) => Number(x.id) === Number(row.querySelector('[data-field="model_id"]')?.value || 0));
-                    total += (m ? Number(m.harga) : 0) * qty;
+                    const biayaUkuran = s ? Number(s.harga) : 0;
+                    satuan = hargaModel + biayaUkuran;
+                }
+
+                const subtotal = satuan * qty;
+                total += subtotal;
+
+                const ringkasanEl = row.querySelector('[data-item-ringkasan]');
+                if (ringkasanEl) {
+                    ringkasanEl.textContent = `Harga satuan: ${fmtRp(satuan)} · Subtotal (${qty}×): ${fmtRp(subtotal)}`;
                 }
             });
             if (totalEl) totalEl.textContent = fmtRp(total);
@@ -184,7 +195,7 @@
             row.className = 'rounded-[20px] bg-canvas-mist p-5 space-y-4';
 
             const modelOpts = models.map((m) => `<option value="${m.id}">${m.nama} (${fmtRp(m.harga)})</option>`).join('');
-            const standarOpts = standar.map((s) => `<option value="${s.id}">${s.ukuran} — ${fmtRp(s.harga)} (Stok: ${s.stok})</option>`).join('');
+            const standarOpts = standar.map((s) => `<option value="${s.id}">${s.ukuran} — ${Number(s.harga) > 0 ? '+ ' + fmtRp(s.harga) : 'Tanpa biaya tambahan'} (Stok: ${s.stok})</option>`).join('');
 
             row.innerHTML = `
                 <div class="flex items-center justify-between gap-2">
@@ -221,6 +232,7 @@
                         <input type="number" min="1" value="1" name="items[${idx}][jumlah]" data-field="jumlah" required class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">
                     </div>
                 </div>
+                <p data-item-ringkasan class="pt-2 border-t border-faint-border/70 text-[12px] text-muted-gray tabular-nums"></p>
             `;
 
             container.appendChild(row);

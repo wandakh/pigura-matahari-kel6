@@ -6,7 +6,7 @@
     <x-ui.page-header
         eyebrow="Stok & Pengadaan · Master"
         title="pigura standar"
-        subtitle="Pantau stok bingkai ukuran standar (4R–12R) serta atur harga jual dan batas minimum peringatan stok.">
+        subtitle="Pantau stok bingkai ukuran standar (4R–12R) serta atur tambahan biaya ukuran dan batas minimum peringatan stok.">
         <x-slot:actions>
             @if (\Illuminate\Support\Facades\Route::has('stok.menipis'))
                 <x-ui.button href="{{ route('stok.menipis') }}" variant="secondary">Cek Stok Menipis</x-ui.button>
@@ -20,7 +20,7 @@
     <x-ui.table>
         <x-slot:head>
             <th class="px-6 py-3.5">Ukuran</th>
-            <th class="px-6 py-3.5">Harga Jual</th>
+            <th class="px-6 py-3.5">Biaya Ukuran</th>
             <th class="px-6 py-3.5">Stok Tersedia</th>
             <th class="px-6 py-3.5">Batas Minimum</th>
             <th class="px-6 py-3.5">Status</th>

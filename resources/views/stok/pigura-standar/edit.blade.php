@@ -6,7 +6,7 @@
     <x-ui.page-header
         eyebrow="Stok & Pengadaan · Pigura Standar"
         title="ubah ukuran {{ $piguraStandar->ukuran }}"
-        subtitle="Atur harga jual standar dan batas minimum peringatan stok. Stok fisik hanya berubah lewat penerimaan barang, pesanan, atau penyesuaian stok."
+        subtitle="Atur tambahan biaya ukuran standar dan batas minimum peringatan stok. Total harga satuan pesanan standar adalah harga model pigura + biaya ukuran ini."
         :back-url="route('stok.pigura-standar.index')"
         back-label="Kembali ke Pigura Standar" />
 
@@ -20,7 +20,7 @@
                 <span class="text-[16px] font-medium text-ink-black">{{ $piguraStandar->stok }} pcs</span>
             </div>
 
-            <x-ui.input name="harga" label="Harga Jual (Rp)" type="number" min="0" step="100" :value="(int) $piguraStandar->harga" required />
+            <x-ui.input name="harga" label="Tambahan Biaya Ukuran (Rp)" type="number" min="0" step="100" :value="(int) $piguraStandar->harga" required hint="Ditambahkan ke harga model pigura saat pelanggan memesan ukuran ini (boleh 0 bila tidak ada biaya tambahan)." />
             <x-ui.input name="batas_minimum" label="Batas Minimum Stok" type="number" min="0" :value="$piguraStandar->batas_minimum" required hint="Peringatan stok menipis muncul bila stok ≤ batas ini." />
 
             <div class="pt-4 border-t border-faint-border flex flex-wrap items-center justify-between gap-3">

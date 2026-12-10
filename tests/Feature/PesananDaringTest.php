@@ -36,8 +36,29 @@ class PesananDaringTest extends TestCase
         $this->assertSame('menunggu_konfirmasi', $pesanan->status);
         $this->assertSame('daring', $pesanan->asal);
         $this->assertNull($pesanan->dicatat_oleh);
-        $this->assertEquals(60000, (new PesananService())->tagihan($pesanan->id)->total_harga);
+        $this->assertEquals(160000, (new PesananService())->tagihan($pesanan->id)->total_harga); // (model 50.000 + ukuran 30.000) x 2
         $this->assertSame(5, $this->stokSekarang('pigura_standar', $standar));
+    }
+
+    public function test_harga_pesanan_standar_mengikuti_model_ditambah_biaya_ukuran(): void
+    {
+        [$user, $pelangganId] = $this->pelangganLogin();
+        [$modelA, $warnaA] = $this->buatModelDenganWarna(120000);
+        [$modelB, $warnaB] = $this->buatModelDenganWarna(65000);
+        $standar = $this->idStandar('4R');
+        DB::table('pigura_standar')->where('id', $standar)->update(['harga' => 15000]);
+
+        $this->actingAs($user)->post(route('pesanan.saya.store'), [
+            'jenis' => 'standar',
+            'items' => [
+                ['model_id' => $modelA, 'warna_id' => $warnaA, 'pigura_standar_id' => $standar, 'jumlah' => 2],
+                ['model_id' => $modelB, 'warna_id' => $warnaB, 'pigura_standar_id' => $standar, 'jumlah' => 1],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $pesanan = DB::table('pesanan')->where('pelanggan_id', $pelangganId)->orderByDesc('id')->first();
+        // Item A: (120.000 + 15.000) x 2 = 270.000, Item B: (65.000 + 15.000) x 1 = 80.000 -> total 350.000
+        $this->assertEquals(350000, (new PesananService())->tagihan($pesanan->id)->total_harga);
     }
 
     public function test_pelanggan_tidak_bisa_memesan_atas_nama_orang_lain(): void
@@ -109,5 +130,77 @@ class PesananDaringTest extends TestCase
             ->assertOk()
             ->assertSee('Pesanan Dibatalkan')
             ->assertDontSee('Tidak Ada Sisa Tagihan');
+    }
+
+    public function test_pelanggan_konfirmasi_barang_diterima_dan_tampil_di_dashboard(): void
+    {
+        [$user, $pelangganId] = $this->pelangganLogin();
+        $karyawan = $this->buatUser('karyawan');
+        $akun = $this->buatAkunPembayaran('transfer');
+
+        $pesanan = $this->buatPesanan($pelangganId, [
+            'asal'         => 'daring',
+            'status'       => 'selesai',
+            'dicatat_oleh' => $karyawan->id,
+        ], 150000);
+
+        // Belum lunas -> ditolak
+        $this->actingAs($user)
+            ->patch(route('pesanan.saya.diterima', $pesanan), ['metode_penyerahan' => 'diambil'])
+            ->assertSessionHasErrors('status');
+
+        // Lunasi pembayaran (terverifikasi)
+        $this->buatPembayaran($pesanan, $user->id, 150000, [
+            'jenis'              => 'pelunasan',
+            'metode'             => 'transfer',
+            'akun_pembayaran_id' => $akun,
+            'status'             => 'terverifikasi',
+            'diverifikasi_oleh'  => $karyawan->id,
+        ]);
+
+        // Halaman detail menampilkan form konfirmasi barang diterima
+        $this->actingAs($user)
+            ->get(route('pesanan.saya.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Konfirmasi Barang Sudah Diterima');
+
+        // Konfirmasi barang diterima
+        $this->actingAs($user)
+            ->patch(route('pesanan.saya.diterima', $pesanan), ['metode_penyerahan' => 'diantar'])
+            ->assertRedirect(route('pesanan.saya.show', $pesanan))
+            ->assertSessionHas('sukses');
+
+        $this->assertDatabaseHas('pesanan', [
+            'id'                => $pesanan,
+            'status'            => 'diambil_diantar',
+            'metode_penyerahan' => 'diantar',
+        ]);
+        $this->assertNotNull(DB::table('pesanan')->where('id', $pesanan)->value('tgl_penyerahan'));
+
+        // Halaman detail menampilkan status diterima & mengonsumsi flash message
+        $this->actingAs($user)
+            ->get(route('pesanan.saya.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Barang Sudah Diterima');
+
+        // Setelah diterima, pesanan hilang dari daftar aktif dashboard namun tercatat di ringkasan & riwayat Pesanan Saya
+        $noNota = DB::table('pesanan')->where('id', $pesanan)->value('no_nota');
+        $this->actingAs($user)
+            ->get(route('beranda'))
+            ->assertOk()
+            ->assertDontSee($noNota)
+            ->assertSee('1 pesanan barang sudah diterima');
+
+        $this->actingAs($user)
+            ->get(route('pesanan.saya.index'))
+            ->assertOk()
+            ->assertSee($noNota)
+            ->assertSee('Barang Sudah Diterima');
+
+        // Tidak boleh mengonfirmasi pesanan milik pelanggan lain
+        $milikOrang = $this->buatPesanan($this->buatPelanggan(), ['asal' => 'daring', 'status' => 'selesai'], 100000);
+        $this->actingAs($user)
+            ->patch(route('pesanan.saya.diterima', $milikOrang))
+            ->assertNotFound();
     }
 }

@@ -53,6 +53,7 @@ Route::prefix('pesanan')->name('pesanan.')->group(function () {
         Route::post('/', [PesananSayaController::class, 'store'])->name('store');
         Route::get('{pesanan}', [PesananSayaController::class, 'show'])->name('show');
         Route::post('{pesanan}/pembayaran', [PembayaranController::class, 'storeDaring'])->name('pembayaran.store');
+        Route::patch('{pesanan}/diterima', [PesananSayaController::class, 'konfirmasiDiterima'])->name('diterima');
         Route::patch('{pesanan}/batal', [PesananSayaController::class, 'batal'])->name('batal');
     });
 });

@@ -46,7 +46,7 @@ class PesananTokoTest extends TestCase
         $this->assertSame($karyawan->id, (int) $pesanan->dicatat_oleh);
         $this->assertMatchesRegularExpression('/^PM-\d{8}-\d{4}$/', $pesanan->no_nota);
         $this->assertSame(7, $this->stokSekarang('pigura_standar', $standar)); // dipotong prosedur
-        $this->assertEquals(60000, (new PesananService())->tagihan($pesanan->id)->total_harga);
+        $this->assertEquals(210000, (new PesananService())->tagihan($pesanan->id)->total_harga); // (model 50.000 + ukuran 20.000) x 3
     }
 
     public function test_stok_kurang_pesanan_tersimpan_dengan_status_menunggu_bahan(): void
