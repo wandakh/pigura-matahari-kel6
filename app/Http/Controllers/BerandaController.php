@@ -91,9 +91,14 @@ class BerandaController extends Controller
             ->orderBy('tanggal')
             ->get();
 
-        $totalOmzet30 = (float) DB::table('v_pemasukan_harian')
+        $omzet30 = DB::table('v_pemasukan_harian')
             ->where('tanggal', '>=', $hariIni->copy()->subDays(29)->toDateString())
-            ->sum('pemasukan');
+            ->selectRaw('tanggal, SUM(pemasukan) as omzet')
+            ->groupBy('tanggal')
+            ->orderBy('tanggal')
+            ->get();
+
+        $totalOmzet30 = (float) $omzet30->sum('omzet');
 
         $pemasukanPerMetode30 = DB::table('v_pemasukan_harian')
             ->where('tanggal', '>=', $hariIni->copy()->subDays(29)->toDateString())
@@ -123,6 +128,7 @@ class BerandaController extends Controller
 
         return [
             'omzet7'               => $omzet7,
+            'omzet30'              => $omzet30,
             'totalOmzet7'          => (float) $omzet7->sum('omzet'),
             'totalOmzet30'         => $totalOmzet30,
             'pemasukanPerMetode30' => $pemasukanPerMetode30,
