@@ -234,7 +234,8 @@ class BerandaController extends Controller
 
             $pesanan = Pesanan::with(['detail.modelPigura', 'pembayaran'])
                 ->where('pelanggan_id', $pelanggan->id)
-                ->orderByRaw("FIELD(status, 'selesai', 'dikerjakan', 'diterima', 'menunggu_bahan', 'menunggu_konfirmasi', 'diambil_diantar', 'dibatalkan')")
+                ->whereNotIn('status', ['diambil_diantar', 'dibatalkan'])
+                ->orderByRaw("FIELD(status, 'selesai', 'dikerjakan', 'diterima', 'menunggu_bahan', 'menunggu_konfirmasi')")
                 ->orderByDesc('id')
                 ->limit(6)
                 ->get();
