@@ -43,6 +43,9 @@ class PembayaranController extends Controller
         }
 
         $akunId = $this->validasiAkunPembayaran($data['metode'], $data['akun_pembayaran_id'] ?? null);
+        $noRef = $data['metode'] === 'tunai' ? null : (trim((string) ($data['no_referensi'] ?? '')) ?: null);
+        $this->pastikanReferensiUnik($noRef);
+
         $tagihan = $this->layanan->tagihan($pesanan->id);
 
         if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
@@ -62,7 +65,7 @@ class PembayaranController extends Controller
                 'status'             => 'terverifikasi',
                 'akun_pembayaran_id' => $akunId,
                 'bukti_path'         => null,
-                'no_referensi'       => $data['metode'] === 'tunai' ? null : ($data['no_referensi'] ?? null),
+                'no_referensi'       => $noRef,
                 'dibuat_oleh'        => auth()->id(),
                 'diverifikasi_oleh'  => auth()->id(),
                 'diverifikasi_pada'  => now(),
@@ -99,6 +102,9 @@ class PembayaranController extends Controller
         ]);
 
         $akunId = $this->validasiAkunPembayaran($data['metode'], (int) $data['akun_pembayaran_id']);
+        $noRef = trim((string) ($data['no_referensi'] ?? '')) ?: null;
+        $this->pastikanReferensiUnik($noRef);
+
         $tagihan = $this->layanan->tagihan($pesanan->id);
 
         if (! $tagihan || (float) $tagihan->sisa_tagihan <= 0) {
@@ -120,7 +126,7 @@ class PembayaranController extends Controller
                 'status'             => 'menunggu_verifikasi',
                 'akun_pembayaran_id' => $akunId,
                 'bukti_path'         => $buktiPath,
-                'no_referensi'       => $data['no_referensi'] ?? null,
+                'no_referensi'       => $noRef,
                 'dibuat_oleh'        => auth()->id(),
                 'diverifikasi_oleh'  => null,
                 'diverifikasi_pada'  => null,
@@ -160,5 +166,23 @@ class PembayaranController extends Controller
         }
 
         return $akun->id;
+    }
+
+    /** Mencegah klaim ganda: nomor referensi mutasi/RRN yang sudah terverifikasi tidak boleh dipakai ulang. */
+    private function pastikanReferensiUnik(?string $noRef): void
+    {
+        if ($noRef === null) {
+            return;
+        }
+
+        $dipakai = Pembayaran::where('status', 'terverifikasi')
+            ->where('no_referensi', $noRef)
+            ->exists();
+
+        if ($dipakai) {
+            throw ValidationException::withMessages([
+                'no_referensi' => 'Nomor referensi ini sudah pernah dipakai pada pembayaran terverifikasi lain.',
+            ]);
+        }
     }
 }

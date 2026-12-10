@@ -16,7 +16,7 @@ class VerifikasiPembayaranController extends Controller
     {
     }
 
-    // View: pesanan.verifikasi.index — $daftar (paginator + pesanan.pelanggan, akunPembayaran, pencatat), $status
+    // View: pesanan.verifikasi.index — $daftar (paginator + relasi), $status
     public function index(Request $request)
     {
         $status = $request->validate([
@@ -51,10 +51,22 @@ class VerifikasiPembayaranController extends Controller
             'no_referensi' => ['nullable', 'string', 'max:100'],
         ]);
 
+        $noRef = trim((string) ($data['no_referensi'] ?? $pembayaran->no_referensi ?? '')) ?: null;
+        if ($noRef !== null) {
+            $duplikat = Pembayaran::where('status', 'terverifikasi')
+                ->where('no_referensi', $noRef)
+                ->where('id', '<>', $pembayaran->id)
+                ->exists();
+
+            if ($duplikat) {
+                return back()->withErrors(['no_referensi' => 'Nomor referensi ini sudah dipakai pembayaran terverifikasi lain.']);
+            }
+        }
+
         try {
             $pembayaran->forceFill([
                 'status'            => 'terverifikasi',
-                'no_referensi'      => $data['no_referensi'] ?? $pembayaran->no_referensi,
+                'no_referensi'      => $noRef,
                 'diverifikasi_oleh' => auth()->id(),
                 'diverifikasi_pada' => now(),
                 'catatan'           => null,

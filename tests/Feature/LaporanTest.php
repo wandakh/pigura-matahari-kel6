@@ -78,6 +78,21 @@ class LaporanTest extends TestCase
         $this->assertSame(['2020-03-05', '2020-03-10', '2020-03-20'], $periode);
     }
 
+    public function test_rekap_per_minggu_menggabungkan_omzet_dan_pengeluaran(): void
+    {
+        $this->siapkanData();
+
+        $res = $this->actingAs($this->buatUser('pemilik'))
+            ->get(route('keuangan.laporan', ['dari' => '2020-03-01', 'sampai' => '2020-03-31', 'per' => 'minggu']))->assertOk();
+
+        $rekap = $res->viewData('rekap')->keyBy('periode');
+        $this->assertSame(['2020-W10', '2020-W11', '2020-W12'], $rekap->keys()->all());
+        $this->assertSame(100000.0, $rekap['2020-W10']['omzet']);
+        $this->assertSame(70000.0, $rekap['2020-W11']['pengeluaran']);
+        $this->assertSame(-70000.0, $rekap['2020-W11']['selisih']);
+        $this->assertSame(50000.0, $rekap['2020-W12']['omzet']);
+    }
+
     public function test_tanggal_sampai_tidak_boleh_sebelum_dari(): void
     {
         $this->actingAs($this->buatUser('pemilik'))
