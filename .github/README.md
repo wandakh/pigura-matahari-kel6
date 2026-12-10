@@ -96,12 +96,12 @@ php artisan storage:link
 
 ## Tim Pengembang — Kelompok 6
 
-| Anggota | NIM | Modul | Cakupan Utama |
+| Anggota | NIM | Peran | Modul & Cakupan |
 | --- | --- | --- | --- |
-| **Wanda Khoirunnisa**<br/>*(Ketua Kelompok & Tech Lead)* | `109062500002` | **Akun & CRM** | Autentikasi, RBAC, katalog model & warna pigura, pelanggan, sumber info, promosi, akun karyawan, pondasi UI |
-| **Rubail** | `109062500098` | **Pesanan & Pembayaran** | Pesanan toko & daring, antrean konfirmasi, akun pembayaran, pencatatan & verifikasi pembayaran, status pesanan |
-| **Albram Diazvilla Suyata** | `109062500049` | **Stok & Pengadaan** | Pigura standar, bahan baku, distributor, Purchase Order, penerimaan barang, penyesuaian & stok menipis |
-| **Rafael Abednego** | `109062500011` | **Keuangan & Perawatan** | Dashboard keuangan, laporan harian/bulanan, pengeluaran, jadwal & konfirmasi perawatan mesin |
+| **Wanda Khoirunnisa** | `109062500002` | Tech Lead | **Akun & CRM** — Autentikasi, RBAC, katalog model & warna pigura, pelanggan, sumber info, promosi, akun karyawan, pondasi UI |
+| **Rubail** | `109062500098` | Developer | **Pesanan & Pembayaran** — Pesanan toko & daring, antrean konfirmasi, akun pembayaran, pencatatan & verifikasi pembayaran, status pesanan |
+| **Albram Diazvilla Suyata** | `109062500049` | Developer | **Stok & Pengadaan** — Pigura standar, bahan baku, distributor, Purchase Order, penerimaan barang, penyesuaian & stok menipis |
+| **Rafael Abednego** | `109062500011` | Developer | **Keuangan & Perawatan** — Dashboard keuangan, laporan harian/bulanan, pengeluaran, jadwal & konfirmasi perawatan mesin |
 
 ---
 
