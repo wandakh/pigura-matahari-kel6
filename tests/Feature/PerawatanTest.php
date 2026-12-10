@@ -78,6 +78,7 @@ class PerawatanTest extends TestCase
 
         $res = $this->actingAs($karyawan)->get(route('keuangan.perawatan.riwayat', $id))->assertOk();
         $this->assertCount(1, $res->viewData('riwayat')->items());
+        $this->actingAs($karyawan)->get(route('keuangan.perawatan.create', $id))->assertOk();
 
         $this->actingAs($this->buatUser('pelanggan'))->get(route('keuangan.perawatan.riwayat', $id))->assertForbidden();
     }

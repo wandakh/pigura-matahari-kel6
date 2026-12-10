@@ -46,5 +46,9 @@ class JadwalPerawatanTest extends TestCase
 
         $this->actingAs($pemilik)->patch(route('keuangan.jadwal-perawatan.aktif', $id))->assertRedirect();
         $this->assertDatabaseHas('jadwal_perawatan', ['id' => $id, 'aktif' => 0]);
+
+        $this->actingAs($pemilik)->get(route('keuangan.jadwal-perawatan.index'))->assertOk();
+        $this->actingAs($pemilik)->get(route('keuangan.jadwal-perawatan.create'))->assertOk();
+        $this->actingAs($pemilik)->get(route('keuangan.jadwal-perawatan.edit', $id))->assertOk();
     }
 }
