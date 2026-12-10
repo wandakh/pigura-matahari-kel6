@@ -11,7 +11,7 @@
             'diterima'            => ['Diterima', 'accent'],
             'dikerjakan'          => ['Sedang Dikerjakan', 'accent'],
             'selesai'             => ['Siap Diambil / Diantar', 'dark'],
-            'diambil_diantar'     => ['Selesai Diserahkan', 'neutral'],
+            'diambil_diantar'     => ['Barang Sudah Diterima', 'success'],
             'dibatalkan'          => ['Dibatalkan', 'neutral'],
             default               => [ucfirst($status), 'neutral'],
         };

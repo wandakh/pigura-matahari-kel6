@@ -12,6 +12,7 @@ use App\Models\PiguraStandar;
 use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
 
 // Pesanan untuk pelanggan: ajukan daring, lacak, batalkan. Selalu atas nama akun yang login.
 class PesananSayaController extends Controller
@@ -73,6 +74,39 @@ class PesananSayaController extends Controller
             'akunPembayaran' => AkunPembayaran::where('aktif', true)->orderBy('metode')->orderBy('id')->get(),
             'minimalDp'      => $this->layanan->minimalDp((float) ($tagihan->total_harga ?? 0)),
         ]);
+    }
+
+    public function konfirmasiDiterima(Request $request, Pesanan $pesanan)
+    {
+        $this->pastikanMilikSaya($pesanan);
+
+        if ($pesanan->status !== 'selesai') {
+            return back()->withErrors([
+                'status' => 'Konfirmasi penerimaan hanya dapat dilakukan saat pesanan sudah selesai dan siap diambil/diantar.',
+            ]);
+        }
+
+        $data = $request->validate([
+            'metode_penyerahan' => ['nullable', 'in:diambil,diantar'],
+        ]);
+
+        if (PesananService::WAJIB_LUNAS_SEBELUM_PENYERAHAN) {
+            $sisa = (float) ($this->layanan->tagihan($pesanan->id)->sisa_tagihan ?? 0);
+            if ($sisa > 0) {
+                return back()->withErrors([
+                    'status' => 'Pesanan belum lunas (sisa tagihan Rp ' . number_format($sisa, 0, ',', '.') . '). Selesaikan pembayaran terlebih dahulu.',
+                ]);
+            }
+        }
+
+        $pesanan->forceFill([
+            'status'            => 'diambil_diantar',
+            'metode_penyerahan' => $data['metode_penyerahan'] ?? 'diambil',
+            'tgl_penyerahan'    => now(),
+        ])->save();
+
+        return redirect()->route('pesanan.saya.show', $pesanan)
+            ->with('sukses', 'Terima kasih! Pesanan ' . $pesanan->no_nota . ' telah dikonfirmasi sebagai barang sudah diterima.');
     }
 
     public function batal(Pesanan $pesanan)

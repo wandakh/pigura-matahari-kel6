@@ -31,7 +31,7 @@
             'diterima'            => ['Diterima', 'accent'],
             'dikerjakan'          => ['Sedang Dikerjakan', 'accent'],
             'selesai'             => ['Siap Diambil / Diantar', 'dark'],
-            'diambil_diantar'     => ['Selesai Diserahkan', 'neutral'],
+            'diambil_diantar'     => ['Barang Sudah Diterima', 'success'],
             'dibatalkan'          => ['Dibatalkan', 'neutral'],
             'terverifikasi'       => ['Terverifikasi', 'accent'],
             'menunggu_verifikasi' => ['Menunggu Verifikasi', 'outline'],
@@ -156,8 +156,54 @@
             </x-ui.card>
         </div>
 
-        <!-- Kolom Kanan: Panel Bayar Daring (QRIS Statis / Transfer Bank) -->
-        <aside class="lg:col-span-5">
+        <!-- Kolom Kanan: Panel Bayar Daring / Konfirmasi Penerimaan Barang -->
+        <aside class="lg:col-span-5 space-y-5">
+            @if ($pesanan->status === 'selesai' && $sisaTagihan <= 0)
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="success">Siap Dikonfirmasi</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Konfirmasi Barang Diterima</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Pesanan bingkai Anda sudah selesai dan lunas. Apabila barang sudah Anda terima, silakan konfirmasi di bawah agar status pesanan dan dashboard diperbarui.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ route('pesanan.saya.diterima', $pesanan) }}"
+                          data-confirm-title="Konfirmasi Barang Sudah Diterima?"
+                          data-confirm="Pastikan bingkai untuk pesanan {{ $pesanan->no_nota }} sudah Anda terima dalam kondisi baik."
+                          data-confirm-label="Ya, Barang Sudah Diterima"
+                          class="mt-5 pt-4 border-t border-faint-border space-y-4">
+                        @csrf
+                        @method('PATCH')
+
+                        <x-ui.select name="metode_penyerahan" label="Cara Penerimaan Barang">
+                            <option value="diambil" @selected(old('metode_penyerahan', 'diambil') === 'diambil')>Diambil di Toko</option>
+                            <option value="diantar" @selected(old('metode_penyerahan') === 'diantar')>Diantar ke Alamat</option>
+                        </x-ui.select>
+
+                        <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+                            <span>Konfirmasi Barang Sudah Diterima</span>
+                        </x-ui.button>
+                    </form>
+                </x-ui.card>
+            @elseif ($pesanan->status === 'diambil_diantar')
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="success">Barang Sudah Diterima</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Pesanan Selesai &amp; Diterima</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Terima kasih telah memesan di Pigura Matahari. Pesanan {{ $pesanan->no_nota }} telah tercatat sebagai barang sudah diterima.
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-faint-border space-y-1.5 text-[13px] tracking-body text-slate-ink">
+                        @if ($pesanan->metode_penyerahan)
+                            <p>Cara penerimaan: <span class="font-medium text-ink-black">{{ $pesanan->metode_penyerahan === 'diantar' ? 'Diantar ke Alamat' : 'Diambil di Toko' }}</span></p>
+                        @endif
+                        @if ($pesanan->tgl_penyerahan)
+                            <p>Waktu diterima: <span class="font-medium text-ink-black">{{ \Illuminate\Support\Carbon::parse($pesanan->tgl_penyerahan)->locale('id')->translatedFormat('d M Y, H:i') }}</span></p>
+                        @endif
+                    </div>
+                </x-ui.card>
+            @endif
+
             @if ($pesanan->status === 'menunggu_konfirmasi')
                 <x-ui.card padding="lg">
                     <x-ui.badge variant="outline">Langkah 2 dari 3</x-ui.badge>
@@ -335,9 +381,12 @@
                 </x-ui.card>
             @elseif ($sisaTagihan <= 0)
                 <x-ui.card variant="dark" padding="lg">
-                    <x-ui.badge variant="accent">Lunas</x-ui.badge>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-pure-white/15 px-3 py-1 text-[12px] font-medium tracking-body-sm text-pure-white">
+                        <span class="w-1.5 h-1.5 rounded-full bg-signal-success"></span>
+                        Lunas
+                    </span>
                     <h2 class="mt-3 text-[18px] font-medium tracking-display text-pure-white">Tidak Ada Sisa Tagihan</h2>
-                    <p class="mt-2 text-[14px] tracking-body text-pure-white/70">
+                    <p class="mt-2 text-[14px] tracking-body text-pure-white/75">
                         Terima kasih! Pembayaran untuk pesanan {{ $pesanan->no_nota }} telah selesai.
                     </p>
                 </x-ui.card>
