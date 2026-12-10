@@ -39,6 +39,12 @@
             </x-slot:head>
 
             @foreach ($pesanan as $item)
+                @php
+                    $stokKurangItem = $item->jenis === 'standar' && $item->detail
+                        ->filter(fn ($d) => $d->piguraStandar !== null)
+                        ->groupBy('pigura_standar_id')
+                        ->contains(fn ($grp) => $grp->sum('jumlah') > $grp->first()->piguraStandar->stok);
+                @endphp
                 <tr class="hover:bg-canvas-mist/40 transition-colors">
                     <td class="px-6 py-4 font-medium whitespace-nowrap">{{ $item->no_nota }}</td>
                     <td class="px-6 py-4">{{ $item->pelanggan?->nama ?? '-' }}</td>
@@ -47,9 +53,18 @@
                         {{ \Carbon\Carbon::parse($item->tanggal_pesan)->locale('id')->translatedFormat('d M Y') }}
                     </td>
                     <td class="px-6 py-4 text-right whitespace-nowrap">
-                        <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm">
-                            Periksa &amp; Konfirmasi
-                        </x-ui.button>
+                        <div class="inline-flex items-center justify-end gap-2">
+                            @if ($stokKurangItem)
+                                <x-ui.badge variant="warning">Stok Kurang</x-ui.badge>
+                                <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="secondary" size="sm">
+                                    Periksa
+                                </x-ui.button>
+                            @else
+                                <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm">
+                                    Periksa &amp; Konfirmasi
+                                </x-ui.button>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach

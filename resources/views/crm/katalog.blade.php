@@ -68,7 +68,6 @@
         ->sort()
         ->values();
 
-    $sorotanHero = $models->take(4);
     $jumlahModel = $models->count();
 
     $dataModalJson = $models->mapWithKeys(function ($model) use ($swatchWarna) {
@@ -96,8 +95,8 @@
     });
 @endphp
 
-<!-- Hero Discovery Band (Judul Jelas di Atas + Pencarian + Sorotan Produk) -->
-<section class="pt-2 pb-12 md:pt-4 md:pb-14">
+<!-- Hero Discovery Band (Judul Jelas di Atas + Pencarian + Filter Warna) -->
+<section class="pt-2 pb-6 md:pt-4 md:pb-8">
     <div class="mb-5">
         <a href="{{ route('beranda') }}"
            class="inline-flex items-center gap-1.5 surface-pill px-4 py-1.5 text-[13px] tracking-body text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors">
@@ -135,51 +134,9 @@
         </div>
     </form>
 
-    @if ($sorotanHero->isNotEmpty())
-        <!-- Floating Product Constellation Row (Desktop) -->
-        <div class="hidden lg:grid grid-cols-4 gap-4 mt-10 mb-2 items-end">
-            @foreach ($sorotanHero as $index => $sorot)
-                @php
-                    $warnaUtama = $sorot->warna->first()?->nama_warna ?? $sorot->nama;
-                    $gaya = $swatchWarna($warnaUtama);
-                    $offset = match ($index) {
-                        0 => 'translate-y-2',
-                        1 => '-translate-y-1',
-                        2 => '-translate-y-0.5',
-                        default => 'translate-y-2',
-                    };
-                @endphp
-                <button type="button"
-                        data-open-detail="{{ $sorot->id }}"
-                        class="text-left surface-card p-2 transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer {{ $offset }}">
-                    <div class="aspect-square rounded-[20px] overflow-hidden relative flex items-center justify-center {{ $gaya['bgClass'] }}">
-                        @if ($sorot->foto)
-                            <img src="{{ asset('storage/' . $sorot->foto) }}"
-                                 alt="{{ $sorot->nama }}"
-                                 class="w-full h-full object-cover">
-                        @else
-                            <!-- Architectural Frame Silhouette -->
-                            <div class="w-[68%] h-[76%] rounded-[6px] p-2.5 shadow-card flex items-center justify-center {{ $gaya['frameClass'] }}">
-                                <div class="w-full h-full bg-pure-white rounded-[2px] p-3 flex items-center justify-center">
-                                    <div class="w-full h-full bg-canvas-mist rounded-[1px]"></div>
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                    <div class="px-2.5 pt-2.5 pb-1.5">
-                        <p class="text-[14px] font-semibold tracking-body text-ink-black truncate">{{ $sorot->nama }}</p>
-                        <p class="mt-0.5 text-[11px] tracking-micro text-muted-gray tabular-nums">
-                            Rp {{ number_format($sorot->harga, 0, ',', '.') }} &middot; {{ $sorot->warna->count() }} warna
-                        </p>
-                    </div>
-                </button>
-            @endforeach
-        </div>
-    @endif
-
     <!-- Category / Color Filter Pills (DESIGN.md Category Pill Spec) -->
     @if ($models->isNotEmpty())
-        <div class="mt-8 flex flex-wrap items-center justify-start gap-2" role="group" aria-label="Filter warna pigura">
+        <div class="mt-6 flex flex-wrap items-center justify-start gap-2" role="group" aria-label="Filter warna pigura">
             <button type="button"
                     data-warna-filter="semua"
                     aria-pressed="true"
@@ -193,7 +150,7 @@
                 <button type="button"
                         data-warna-filter="{{ mb_strtolower($namaWarna) }}"
                         aria-pressed="false"
-                        class="warna-pill surface-pill py-1.5 pl-2 pr-4 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
+                        class="warna-pill rounded-full surface-pill py-1.5 pl-2 pr-4 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
                     <span class="w-4 h-4 rounded-full border border-ink-black/15 shrink-0 {{ $sw['hexClass'] }}"></span>
                     <span>{{ $namaWarna }}</span>
                 </button>
@@ -203,7 +160,7 @@
 </section>
 
 <!-- Section: Koleksi Model Pigura -->
-<section class="mt-6 md:mt-8" aria-labelledby="heading-koleksi-pigura">
+<section class="mt-2 md:mt-4" aria-labelledby="heading-koleksi-pigura">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div class="flex items-center gap-2">
             <h2 id="heading-koleksi-pigura" class="text-[20px] font-semibold tracking-display text-ink-black">
@@ -512,8 +469,10 @@
                     p.classList.toggle('bg-ink-black', isActive);
                     p.classList.toggle('text-pure-white', isActive);
                     p.classList.toggle('font-medium', isActive);
+                    p.classList.toggle('shadow-pill', isActive);
                     p.classList.toggle('surface-pill', !isActive);
                     p.classList.toggle('text-ink-black', !isActive);
+                    p.classList.toggle('hover:bg-canvas-mist', !isActive);
                 });
                 applyFilterAndSort();
             });
@@ -537,8 +496,10 @@
                 p.classList.toggle('bg-ink-black', isActive);
                 p.classList.toggle('text-pure-white', isActive);
                 p.classList.toggle('font-medium', isActive);
+                p.classList.toggle('shadow-pill', isActive);
                 p.classList.toggle('surface-pill', !isActive);
                 p.classList.toggle('text-ink-black', !isActive);
+                p.classList.toggle('hover:bg-canvas-mist', !isActive);
             });
             applyFilterAndSort();
         });

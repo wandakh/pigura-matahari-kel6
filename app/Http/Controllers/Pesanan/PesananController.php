@@ -33,7 +33,7 @@ class PesananController extends Controller
 
         $q = $filter['q'] ?? null;
 
-        $pesanan = Pesanan::with('pelanggan')
+        $pesanan = Pesanan::with(['pelanggan', 'detail.piguraStandar'])
             ->when($q, fn ($x) => $x->where(
                 fn ($w) => $w->where('no_nota', 'like', "%{$q}%")
                     ->orWhereHas('pelanggan', fn ($p) => $p->where('nama', 'like', "%{$q}%"))

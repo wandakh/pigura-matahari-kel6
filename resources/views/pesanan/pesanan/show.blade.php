@@ -13,12 +13,19 @@
 
     $stokKurang = $bisaKonfirmasi
         ? $pesanan->detail
-            ->filter(fn ($d) => $d->piguraStandar && $d->piguraStandar->stok < $d->jumlah)
-            ->map(fn ($d) => [
-                'ukuran' => $d->piguraStandar->ukuran,
-                'butuh'  => $d->jumlah,
-                'stok'   => $d->piguraStandar->stok,
-            ])->values()
+            ->filter(fn ($d) => $d->piguraStandar !== null)
+            ->groupBy('pigura_standar_id')
+            ->map(function ($grp) {
+                $standar = $grp->first()->piguraStandar;
+                $butuh = (int) $grp->sum('jumlah');
+                return [
+                    'ukuran' => $standar->ukuran,
+                    'butuh'  => $butuh,
+                    'stok'   => (int) $standar->stok,
+                ];
+            })
+            ->filter(fn ($item) => $item['stok'] < $item['butuh'])
+            ->values()
         : collect();
 
     $bisaBayar = in_array($pesanan->status, \App\Services\PesananService::STATUS_BISA_BAYAR, true)
@@ -134,62 +141,104 @@
         <aside class="lg:col-span-5 space-y-6">
             @if ($bisaKonfirmasi)
                 <x-ui.card padding="lg">
-                    <x-slot:header>
-                        <h2 class="text-[18px] font-semibold tracking-display text-ink-black">
-                            {{ $pesanan->status === 'menunggu_bahan' ? 'Terima Ulang Pesanan' : 'Konfirmasi & Terima Pesanan' }}
-                        </h2>
-                        <p class="mt-1 text-[13px] text-muted-gray">
-                            Terima pesanan agar status berubah menjadi <strong>diterima</strong> dan pelanggan bisa langsung mengunggah bukti pembayaran.
-                        </p>
-                    </x-slot:header>
-
                     @if ($stokKurang->isNotEmpty())
-                        <div class="mb-4 rounded-[20px] bg-ink-black text-pure-white p-4">
-                            <p class="text-[13px] font-medium">Stok Pigura Standar Belum Cukup</p>
-                            <p class="mt-1 text-[12px] text-pure-white/70">
-                                Jika dikonfirmasi sekarang, status akan menjadi <strong>menunggu bahan</strong> tanpa memotong stok.
+                        <x-slot:header>
+                            <h2 class="text-[18px] font-semibold tracking-display text-ink-black">
+                                Stok / Bahan Belum Mencukupi
+                            </h2>
+                            <p class="mt-1 text-[13px] text-muted-gray">
+                                Pesanan belum dapat dikonfirmasi karena stok pigura standar belum cukup. Anda hanya dapat menolak/membatalkan pesanan atau menambah stok terlebih dahulu.
                             </p>
-                            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                        </x-slot:header>
+
+                        <div class="rounded-[20px] bg-ink-black text-pure-white p-4">
+                            <p class="text-[13px] font-medium">Peringatan Kekurangan Stok</p>
+                            <p class="mt-1 text-[12px] text-pure-white/75">
+                                Lengkapi stok terlebih dahulu sebelum pesanan ini dapat dikonfirmasi.
+                            </p>
+                            <div class="mt-3 flex flex-wrap gap-1.5">
                                 @foreach ($stokKurang as $k)
-                                    <span class="rounded-full bg-pure-white/12 px-3 py-1 text-[11px] text-pure-white">
+                                    <span class="rounded-full bg-pure-white/15 px-3 py-1 text-[11px] text-pure-white tabular-nums">
                                         {{ $k['ukuran'] }}: butuh {{ $k['butuh'] }}, stok {{ $k['stok'] }}
                                     </span>
                                 @endforeach
                             </div>
                         </div>
-                    @endif
 
-                    <form method="POST" action="{{ route('pesanan.antrean.konfirmasi', $pesanan) }}" class="space-y-4">
-                        @csrf
-                        <x-ui.input
-                            name="target_selesai"
-                            label="Target Selesai"
-                            type="date"
-                            :value="$pesanan->target_selesai"
-                            min="{{ today()->toDateString() }}" />
-                        <x-ui.input
-                            name="kontak_dihubungi"
-                            label="Kontak Dihubungi"
-                            :value="$pesanan->kontak_dihubungi"
-                            maxlength="20" />
-                        <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
-                            Konfirmasi &amp; Terima Pesanan
-                        </x-ui.button>
-                    </form>
+                        <div class="mt-4 pt-4 border-t border-faint-border space-y-2.5">
+                            @if ($pesanan->status === 'menunggu_konfirmasi')
+                                <form method="POST"
+                                      action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
+                                      data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
+                                      data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan karena stok/bahan tidak mencukupi."
+                                      data-confirm-label="Tolak Pengajuan">
+                                    @csrf
+                                    <x-ui.button type="submit" variant="danger" class="w-full">
+                                        Tolak Pengajuan
+                                    </x-ui.button>
+                                </form>
+                            @elseif ($bisaBatal)
+                                <form method="POST"
+                                      action="{{ route('pesanan.batalkan', $pesanan) }}"
+                                      data-confirm-title="Batalkan Pesanan {{ $pesanan->no_nota }}?"
+                                      data-confirm="Pesanan ini akan dibatalkan karena stok/bahan belum mencukupi."
+                                      data-confirm-label="Batalkan Pesanan">
+                                    @csrf
+                                    @method('PATCH')
+                                    <x-ui.button type="submit" variant="danger" class="w-full">
+                                        Tolak / Batalkan Pesanan
+                                    </x-ui.button>
+                                </form>
+                            @endif
 
-                    @if ($pesanan->status === 'menunggu_konfirmasi')
-                        <div class="mt-4 pt-4 border-t border-faint-border">
-                            <form method="POST"
-                                  action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
-                                  data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
-                                  data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan. Stok belum terpotong."
-                                  data-confirm-label="Tolak Pengajuan">
-                                @csrf
-                                <x-ui.button type="submit" variant="danger" size="sm" class="w-full">
-                                    Tolak Pengajuan
+                            @if (\Illuminate\Support\Facades\Route::has('stok.pigura-standar.index'))
+                                <x-ui.button href="{{ route('stok.pigura-standar.index') }}" variant="secondary" size="sm" class="w-full">
+                                    Cek Stok Pigura Standar
                                 </x-ui.button>
-                            </form>
+                            @endif
                         </div>
+                    @else
+                        <x-slot:header>
+                            <h2 class="text-[18px] font-semibold tracking-display text-ink-black">
+                                {{ $pesanan->status === 'menunggu_bahan' ? 'Terima Ulang Pesanan' : 'Konfirmasi & Terima Pesanan' }}
+                            </h2>
+                            <p class="mt-1 text-[13px] text-muted-gray">
+                                Terima pesanan agar status berubah menjadi <strong>diterima</strong> dan pelanggan bisa langsung mengunggah bukti pembayaran.
+                            </p>
+                        </x-slot:header>
+
+                        <form method="POST" action="{{ route('pesanan.antrean.konfirmasi', $pesanan) }}" class="space-y-4">
+                            @csrf
+                            <x-ui.input
+                                name="target_selesai"
+                                label="Target Selesai"
+                                type="date"
+                                :value="$pesanan->target_selesai"
+                                min="{{ today()->toDateString() }}" />
+                            <x-ui.input
+                                name="kontak_dihubungi"
+                                label="Kontak Dihubungi"
+                                :value="$pesanan->kontak_dihubungi"
+                                maxlength="20" />
+                            <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
+                                Konfirmasi &amp; Terima Pesanan
+                            </x-ui.button>
+                        </form>
+
+                        @if ($pesanan->status === 'menunggu_konfirmasi')
+                            <div class="mt-4 pt-4 border-t border-faint-border">
+                                <form method="POST"
+                                      action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
+                                      data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
+                                      data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan. Stok belum terpotong."
+                                      data-confirm-label="Tolak Pengajuan">
+                                    @csrf
+                                    <x-ui.button type="submit" variant="danger" size="sm" class="w-full">
+                                        Tolak Pengajuan
+                                    </x-ui.button>
+                                </form>
+                            </div>
+                        @endif
                     @endif
                 </x-ui.card>
             @endif

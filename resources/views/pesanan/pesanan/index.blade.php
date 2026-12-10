@@ -100,7 +100,15 @@
             </x-slot:head>
 
             @foreach ($pesanan as $item)
-                @php [$tStatus, $vStatus] = $statusBadge($item->status); @endphp
+                @php
+                    [$tStatus, $vStatus] = $statusBadge($item->status);
+                    $perluKonfirmasi = $item->status === 'menunggu_konfirmasi'
+                        || ($item->status === 'menunggu_bahan' && $item->jenis === 'standar');
+                    $stokKurangItem = $perluKonfirmasi && $item->jenis === 'standar' && $item->detail
+                        ->filter(fn ($d) => $d->piguraStandar !== null)
+                        ->groupBy('pigura_standar_id')
+                        ->contains(fn ($grp) => $grp->sum('jumlah') > $grp->first()->piguraStandar->stok);
+                @endphp
                 <tr class="hover:bg-canvas-mist/40 transition-colors">
                     <td class="px-6 py-4 font-medium whitespace-nowrap">{{ $item->no_nota }}</td>
                     <td class="px-6 py-4">
@@ -121,7 +129,9 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right">
                         <div class="inline-flex items-center justify-end gap-2">
-                            @if ($item->status === 'menunggu_konfirmasi' || ($item->status === 'menunggu_bahan' && $item->jenis === 'standar'))
+                            @if ($perluKonfirmasi && $stokKurangItem)
+                                <x-ui.badge variant="warning">Stok Kurang</x-ui.badge>
+                            @elseif ($perluKonfirmasi)
                                 <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm">
                                     Konfirmasi
                                 </x-ui.button>

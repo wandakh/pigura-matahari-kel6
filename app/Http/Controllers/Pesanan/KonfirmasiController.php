@@ -23,7 +23,7 @@ class KonfirmasiController extends Controller
         $status = $request->validate(['status' => ['nullable', 'in:menunggu_konfirmasi,menunggu_bahan']])['status']
             ?? 'menunggu_konfirmasi';
 
-        $pesanan = Pesanan::with('pelanggan')
+        $pesanan = Pesanan::with(['pelanggan', 'detail.piguraStandar'])
             ->where('status', $status)
             ->orderBy('id')
             ->paginate(15)
@@ -38,12 +38,18 @@ class KonfirmasiController extends Controller
         $pesanan->load(['pelanggan', 'detail.modelPigura', 'detail.warna', 'detail.piguraStandar']);
 
         $stokKurang = $pesanan->detail
-            ->filter(fn ($d) => $d->piguraStandar && $d->piguraStandar->stok < $d->jumlah)
-            ->map(fn ($d) => [
-                'ukuran' => $d->piguraStandar->ukuran,
-                'butuh'  => $d->jumlah,
-                'stok'   => $d->piguraStandar->stok,
-            ])->values();
+            ->filter(fn ($d) => $d->piguraStandar !== null)
+            ->groupBy('pigura_standar_id')
+            ->map(function ($grp) {
+                $standar = $grp->first()->piguraStandar;
+                return [
+                    'ukuran' => $standar->ukuran,
+                    'butuh'  => (int) $grp->sum('jumlah'),
+                    'stok'   => (int) $standar->stok,
+                ];
+            })
+            ->filter(fn ($item) => $item['stok'] < $item['butuh'])
+            ->values();
 
         return view('pesanan.antrean.show', compact('pesanan', 'stokKurang'));
     }

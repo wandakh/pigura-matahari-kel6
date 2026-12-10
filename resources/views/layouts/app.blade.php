@@ -212,12 +212,7 @@
                             data-group-toggle="{{ $kunciGrup }}"
                             aria-expanded="{{ $terbukaAwal ? 'true' : 'false' }}"
                             class="w-full px-3 py-2 rounded-[12px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer {{ $grupAktif ? 'text-ink-black bg-canvas-mist/90' : 'text-ash-veil hover:text-ink-black hover:bg-canvas-mist/60' }}">
-                        <span class="flex items-center gap-2 min-w-0">
-                            <span class="truncate">{{ $judulKelompok }}</span>
-                            @if ($grupAktif)
-                                <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
-                            @endif
-                        </span>
+                        <span class="truncate">{{ $judulKelompok }}</span>
                         <svg data-group-chevron class="w-3.5 h-3.5 shrink-0 text-slate-ink/70 transition-transform duration-200 {{ $terbukaAwal ? 'rotate-180' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
 
@@ -237,9 +232,6 @@
                                     <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
                                     <span data-sidebar-expanded class="truncate">{{ $tautan['label'] }}</span>
                                 </span>
-                                @if ($sedangAktif)
-                                    <span data-sidebar-expanded class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
-                                @endif
                             </a>
                         @endforeach
                     </div>
@@ -330,12 +322,7 @@
                                 data-group-toggle="{{ $kunciGrupMobile }}"
                                 aria-expanded="{{ $terbukaAwal ? 'true' : 'false' }}"
                                 class="w-full px-3 py-2 rounded-[12px] flex items-center justify-between gap-2 text-left text-[11px] font-semibold uppercase tracking-[0.05em] transition-colors cursor-pointer {{ $grupAktif ? 'text-ink-black bg-canvas-mist/90' : 'text-ash-veil hover:text-ink-black hover:bg-canvas-mist/60' }}">
-                            <span class="flex items-center gap-2 min-w-0">
-                                <span class="truncate">{{ $judulKelompok }}</span>
-                                @if ($grupAktif)
-                                    <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
-                                @endif
-                            </span>
+                            <span class="truncate">{{ $judulKelompok }}</span>
                             <svg data-group-chevron class="w-3.5 h-3.5 shrink-0 text-slate-ink/70 transition-transform duration-200 {{ $terbukaAwal ? 'rotate-180' : '' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div data-group-panel="{{ $kunciGrupMobile }}"
@@ -352,9 +339,6 @@
                                         <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
                                         <span class="truncate">{{ $tautan['label'] }}</span>
                                     </span>
-                                    @if ($sedangAktif)
-                                        <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
-                                    @endif
                                 </a>
                             @endforeach
                         </div>
