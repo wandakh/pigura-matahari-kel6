@@ -30,81 +30,7 @@
         ->map(fn ($bagian) => mb_strtoupper(mb_substr($bagian, 0, 1)))
         ->implode('');
 
-    // Navigasi utama pada rail 64px kiri (sesuai role & route yang terdaftar)
-    $navUtama = [
-        [
-            'label' => 'Beranda',
-            'route' => 'beranda',
-            'aktif' => request()->routeIs('beranda'),
-            'ikon'  => 'home',
-        ],
-        [
-            'label' => 'Katalog Pigura',
-            'route' => 'crm.katalog',
-            'aktif' => request()->routeIs('crm.katalog'),
-            'ikon'  => 'grid',
-        ],
-        [
-            'label' => 'Promosi Aktif',
-            'route' => 'crm.promosi-aktif',
-            'aktif' => request()->routeIs('crm.promosi-aktif'),
-            'ikon'  => 'spark',
-        ],
-    ];
-
-    if ($peran === 'pelanggan') {
-        $navUtama[] = [
-            'label' => 'Pesan Sekarang',
-            'route' => 'pesanan.saya.create',
-            'aktif' => request()->routeIs('pesanan.saya.create'),
-            'ikon'  => 'plus',
-        ];
-        $navUtama[] = [
-            'label' => 'Pesanan Saya',
-            'route' => 'pesanan.saya.index',
-            'aktif' => request()->routeIs('pesanan.saya.index', 'pesanan.saya.show'),
-            'ikon'  => 'bag',
-        ];
-        $navUtama[] = [
-            'label' => 'Profil Saya',
-            'route' => 'crm.profil.edit',
-            'aktif' => request()->routeIs('crm.profil.*'),
-            'ikon'  => 'user',
-        ];
-    } else {
-        $navUtama[] = [
-            'label' => 'Pesanan',
-            'route' => 'pesanan.pesanan.index',
-            'aktif' => request()->routeIs('pesanan.pesanan.*'),
-            'ikon'  => 'bag',
-        ];
-        $navUtama[] = [
-            'label' => 'Antrean Konfirmasi',
-            'route' => 'pesanan.antrean.index',
-            'aktif' => request()->routeIs('pesanan.antrean.*'),
-            'ikon'  => 'inbox',
-        ];
-        if ($peran === 'pemilik') {
-            $navUtama[] = [
-                'label' => 'Kelola Model',
-                'route' => 'crm.model-pigura.index',
-                'aktif' => request()->routeIs('crm.model-pigura.*'),
-                'ikon'  => 'layers',
-            ];
-        }
-        $navUtama[] = [
-            'label' => 'Stok Pigura',
-            'route' => 'stok.pigura-standar.index',
-            'aktif' => request()->routeIs('stok.*'),
-            'ikon'  => 'box',
-        ];
-    }
-
-    $navUtama = collect($navUtama)
-        ->filter(fn ($item) => \Illuminate\Support\Facades\Route::has($item['route']))
-        ->values();
-
-    // Kelompok menu lengkap untuk panel laci (drawer)
+    // Kelompok menu navigasi lengkap (sidebar desktop & drawer mobile)
     $kelompokMenu = match ($peran) {
         'pemilik' => [
             'Umum & Katalog' => [
@@ -188,143 +114,149 @@
     $kelompokMenu = collect($kelompokMenu)
         ->map(fn ($items) => collect($items)->filter(fn ($i) => \Illuminate\Support\Facades\Route::has($i['route']))->values())
         ->filter(fn ($items) => $items->isNotEmpty());
+
+    $ikonSvgPath = function (string $routeName): string {
+        return match ($routeName) {
+            'beranda'                        => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>',
+            'crm.katalog'                    => '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+            'crm.promosi-aktif', 'crm.promosi.index' => '<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L3 13V4a1 1 0 0 1 1-1h9l7.59 7.59a2 2 0 0 1 0 2.82Z"/><circle cx="7.5" cy="7.5" r="1.25"/>',
+            'pesanan.saya.create', 'pesanan.pesanan.create' => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8.5v7M8.5 12h7"/>',
+            'pesanan.saya.index', 'pesanan.pesanan.index' => '<path d="M6 8h12l1 12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+            'pesanan.antrean.index'          => '<path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/><path d="M5.45 5.11 3.5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-5.5l-1.95-8.39A1.5 1.5 0 0 0 17.09 4H6.91a1.5 1.5 0 0 0-1.46 1.11Z"/>',
+            'pesanan.verifikasi.index'       => '<path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+            'pesanan.akun-pembayaran.index'  => '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h3"/>',
+            'stok.pigura-standar.index', 'crm.model-pigura.index' => '<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="8" y="8" width="8" height="8" rx="1.5"/>',
+            'stok.bahan-baku.index'          => '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/>',
+            'stok.distributor.index'         => '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/>',
+            'stok.purchase-order.index'      => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+            'stok.penerimaan.index'          => '<path d="M3.5 9.5 12 5l8.5 4.5v6.5L12 20.5 3.5 16V9.5Z"/><path d="m9 13 2 2 4-4"/>',
+            'stok.penyesuaian.create'        => '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+            'stok.menipis'                   => '<path d="M12 9v4M12 16.5h.01"/><path d="M10.3 4.3 2.5 18a1.8 1.8 0 0 0 1.56 2.7h15.88A1.8 1.8 0 0 0 21.5 18L13.7 4.3a1.95 1.95 0 0 0-3.4 0Z"/>',
+            'stok.riwayat-harga'             => '<path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
+            'crm.pelanggan.index', 'crm.akun-karyawan.index' => '<circle cx="9.5" cy="8.5" r="3"/><path d="M3.5 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.2"/><path d="M16.5 14.5a4.5 4.5 0 0 1 4 4.5"/>',
+            'crm.sumber-info.index'          => '<circle cx="12" cy="12" r="8.5"/><path d="m15.2 8.8-1.8 4.6-4.6 1.8 1.8-4.6 4.6-1.8Z"/>',
+            'crm.profil.edit'                => '<circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
+            'keuangan.dashboard'             => '<path d="M4 19h16"/><path d="M7 15v-4M12 15V6M17 15v-6"/>',
+            'keuangan.laporan'               => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h7"/>',
+            'keuangan.pengeluaran.index'     => '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M15.5 12.5h5.5M16 12.5h.01"/>',
+            'keuangan.jadwal-perawatan.index', 'keuangan.perawatan.index' => '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17a1.5 1.5 0 0 0 2.1 2.1l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.1-2.1 2.1-2.1Z"/>',
+            default                          => '<circle cx="12" cy="12" r="3.5"/>',
+        };
+    };
 @endphp
 
-    <!-- Persistent 64px Left Sidebar Nav Rail (Desktop) -->
-    <aside aria-label="Navigasi utama" class="hidden md:flex fixed inset-y-0 left-0 z-40 w-16 bg-pure-white flex-col items-center justify-between py-4 select-none">
-        <!-- Brand Monogram -->
-        <a href="{{ route('beranda') }}"
-           title="Pigura Matahari"
-           class="w-12 h-12 rounded-[20px] flex items-center justify-center text-[18px] font-semibold tracking-display text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors">
-            <span>pm</span><span class="text-shop-violet">.</span>
-        </a>
-
-        <!-- Center Icon Rail -->
-        <nav class="flex flex-col items-center gap-1.5">
-            @foreach ($navUtama as $item)
-                <a href="{{ route($item['route']) }}"
-                   aria-label="{{ $item['label'] }}"
-                   @if($item['aktif']) aria-current="page" @endif
-                   class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors {{ $item['aktif'] ? 'bg-canvas-mist text-ink-black' : 'text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60' }}">
-                    @switch($item['ikon'])
-                        @case('home')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/></svg>
-                            @break
-                        @case('grid')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-                            @break
-                        @case('spark')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L3 13V4a1 1 0 0 1 1-1h9l7.59 7.59a2 2 0 0 1 0 2.82Z"/><circle cx="7.5" cy="7.5" r="1.25"/></svg>
-                            @break
-                        @case('plus')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8.5v7M8.5 12h7"/></svg>
-                            @break
-                        @case('bag')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-                            @break
-                        @case('inbox')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/><path d="M5.45 5.11 3.5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-5.5l-1.95-8.39A1.5 1.5 0 0 0 17.09 4H6.91a1.5 1.5 0 0 0-1.46 1.11Z"/></svg>
-                            @break
-                        @case('layers')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="7.5" y="7.5" width="9" height="9" rx="1.5"/></svg>
-                            @break
-                        @case('box')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 4 7.5M12 12l8-4.5M12 12v9"/></svg>
-                            @break
-                        @case('user')
-                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg>
-                            @break
-                    @endswitch
-                    <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-14 whitespace-nowrap rounded-full bg-ink-black text-pure-white text-[12px] tracking-body-sm px-3 py-1.5 shadow-float">
-                        {{ $item['label'] }}
-                    </span>
-                </a>
-            @endforeach
-
-            <!-- All Menu Drawer Button -->
-            <button type="button"
-                    data-menu-open
-                    aria-label="Semua menu"
-                    aria-controls="menu-drawer"
-                    aria-expanded="false"
-                    class="group relative w-12 h-12 rounded-[20px] flex items-center justify-center text-muted-gray hover:text-ink-black hover:bg-canvas-mist/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors cursor-pointer">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h10"/></svg>
-                <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-14 whitespace-nowrap rounded-full bg-ink-black text-pure-white text-[12px] tracking-body-sm px-3 py-1.5 shadow-float">
-                    Semua Menu
+    <!-- Persistent Collapsible Left Sidebar (Desktop >= lg) -->
+    <aside id="desktop-sidebar"
+           data-sidebar-collapsed="false"
+           aria-label="Navigasi utama"
+           class="hidden lg:flex print:hidden fixed inset-y-0 left-0 z-40 w-[252px] bg-pure-white border-r border-cool-stone/70 shadow-[2px_0_18px_-8px_rgba(10,37,64,0.12)] flex-col select-none transition-[width] duration-200">
+        <!-- Brand Header + Collapse Toggle -->
+        <div class="px-4 pt-5 pb-4 border-b border-faint-border flex items-center justify-between gap-2">
+            <a href="{{ route('beranda') }}"
+               class="min-w-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet rounded-lg">
+                <span data-sidebar-expanded class="block text-[20px] font-semibold tracking-display text-ink-black truncate">
+                    pigura matahari<span class="text-shop-violet">.</span>
                 </span>
+                <span data-sidebar-expanded class="block mt-0.5 text-[12px] tracking-body-sm text-ash-veil truncate">
+                    Portal {{ $namaPeran }}
+                </span>
+                <span data-sidebar-collapsed-only class="hidden text-[18px] font-semibold tracking-display text-ink-black">
+                    pm<span class="text-shop-violet">.</span>
+                </span>
+            </a>
+
+            <button type="button"
+                    data-sidebar-toggle
+                    aria-label="Tutup atau buka sidebar"
+                    aria-expanded="true"
+                    title="Tutup / buka sidebar"
+                    class="w-8 h-8 rounded-full bg-canvas-mist hover:bg-faint-border text-ink-black flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors cursor-pointer">
+                <svg data-sidebar-chevron class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
             </button>
+        </div>
+
+        <!-- Scrollable Grouped Navigation with Icons & Text Labels -->
+        <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 no-scrollbar">
+            @foreach ($kelompokMenu as $judulKelompok => $daftarItem)
+                <div>
+                    <p data-sidebar-expanded class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-ash-veil">
+                        {{ $judulKelompok }}
+                    </p>
+                    <div class="space-y-1">
+                        @foreach ($daftarItem as $tautan)
+                            @php
+                                $routePola = str_ends_with($tautan['route'], '.index')
+                                    ? str_replace('.index', '.*', $tautan['route'])
+                                    : $tautan['route'];
+                                $sedangAktif = request()->routeIs($tautan['route'], $routePola);
+                            @endphp
+                            <a href="{{ route($tautan['route']) }}"
+                               title="{{ $tautan['label'] }}"
+                               @if($sedangAktif) aria-current="page" @endif
+                               data-sidebar-link
+                               class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2 text-[14px] tracking-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:text-ink-black hover:bg-canvas-mist' }}">
+                                <span class="flex items-center gap-2.5 min-w-0">
+                                    <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
+                                    <span data-sidebar-expanded class="truncate">{{ $tautan['label'] }}</span>
+                                </span>
+                                @if ($sedangAktif)
+                                    <span data-sidebar-expanded class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
         </nav>
 
-        <!-- Bottom Profile Avatar & Logout -->
-        <div class="flex flex-col items-center gap-2">
-            @if ($pengguna)
-                <button type="button"
-                        data-profile-toggle
-                        aria-label="Akun {{ $pengguna->nama }}"
-                        aria-controls="profile-popover"
-                        aria-expanded="false"
-                        class="group relative w-8 h-8 rounded-full border border-faint-border bg-canvas-mist text-[11px] font-medium tracking-micro text-ink-black flex items-center justify-center hover:border-ink-black/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors cursor-pointer">
-                    {{ $inisial }}
-                    <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-12 whitespace-nowrap rounded-full bg-ink-black text-pure-white text-[12px] tracking-body-sm px-3 py-1.5 shadow-float">
-                        {{ $pengguna->nama }} · {{ $namaPeran }}
-                    </span>
-                </button>
-            @endif
-        </div>
-    </aside>
-
-    <!-- Floating Profile Popover (Desktop) -->
-    @if ($pengguna)
-        <div id="profile-popover" class="hidden fixed bottom-4 left-20 z-50 w-64 surface-card p-4">
-            <div class="flex items-center gap-3 pb-3 border-b border-faint-border">
-                <div class="w-10 h-10 rounded-full border border-faint-border bg-canvas-mist flex items-center justify-center text-[13px] font-medium text-ink-black shrink-0">
-                    {{ $inisial }}
+        <!-- Bottom Account & Logout -->
+        @if ($pengguna)
+            <div class="p-3 border-t border-faint-border space-y-2.5 bg-canvas-mist/60">
+                <div data-sidebar-account class="flex items-center gap-2.5 px-1.5">
+                    <div title="{{ $pengguna->nama }} ({{ $namaPeran }})" class="w-9 h-9 rounded-full border border-cool-stone/70 bg-pure-white flex items-center justify-center text-[12px] font-semibold text-ink-black shrink-0">
+                        {{ $inisial }}
+                    </div>
+                    <div data-sidebar-expanded class="min-w-0">
+                        <p class="text-[13px] font-semibold tracking-body text-ink-black truncate">{{ $pengguna->nama }}</p>
+                        <p class="text-[11px] tracking-body-sm text-ash-veil truncate">{{ $namaPeran }} · {{ '@' . $pengguna->username }}</p>
+                    </div>
                 </div>
-                <div class="min-w-0">
-                    <p class="text-[14px] font-medium tracking-body text-ink-black truncate">{{ $pengguna->nama }}</p>
-                    <p class="text-[12px] tracking-body-sm text-muted-gray truncate">{{ $namaPeran }} · {{ '@' . $pengguna->username }}</p>
-                </div>
-            </div>
-            <div class="pt-3 flex flex-col gap-1.5">
-                @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('crm.profil.edit'))
-                    <a href="{{ route('crm.profil.edit') }}" class="w-full rounded-full px-3.5 py-2 text-[14px] tracking-body text-ink-black hover:bg-canvas-mist transition-colors">
-                        Pengaturan Profil
-                    </a>
-                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="w-full text-left rounded-full px-3.5 py-2 text-[14px] tracking-body text-muted-gray hover:text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
-                        Keluar dari Akun
+                    <button type="submit"
+                            title="Keluar"
+                            class="w-full surface-pill py-2 px-3 text-[13px] font-medium tracking-body text-ink-black/85 hover:text-ink-black hover:bg-canvas-mist inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-slate-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                        <span data-sidebar-expanded>Keluar</span>
                     </button>
                 </form>
             </div>
-        </div>
-    @endif
+        @endif
+    </aside>
 
-    <!-- Mobile Top Header -->
-    <header class="md:hidden sticky top-0 z-30 bg-pure-white/95 backdrop-blur-sm h-14 px-4 flex items-center justify-between">
-        <a href="{{ route('beranda') }}" class="text-[18px] font-medium tracking-display text-ink-black">
+    <!-- Mobile & Tablet Top Header (< lg) -->
+    <header class="lg:hidden print:hidden sticky top-0 z-30 bg-pure-white/95 backdrop-blur-sm border-b border-faint-border h-14 px-4 flex items-center justify-between gap-3">
+        <a href="{{ route('beranda') }}" class="text-[18px] font-semibold tracking-display text-ink-black truncate">
             pigura matahari<span class="text-shop-violet">.</span>
         </a>
-        <div class="flex items-center gap-2">
-            @if ($pengguna)
-                <span class="rounded-full bg-canvas-mist px-3 py-1 text-[12px] tracking-body-sm text-muted-gray">
-                    {{ $namaPeran }}
-                </span>
-            @endif
-            <button type="button" data-menu-open aria-label="Buka menu" class="w-10 h-10 rounded-full bg-canvas-mist flex items-center justify-center text-ink-black cursor-pointer">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h10"/></svg>
-            </button>
-        </div>
+        <button type="button"
+                data-menu-open
+                aria-label="Buka menu navigasi"
+                aria-controls="menu-drawer"
+                aria-expanded="false"
+                class="surface-pill px-3.5 py-1.5 inline-flex items-center gap-2 text-[13px] font-medium text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+            <span>Menu</span>
+        </button>
     </header>
 
-    <!-- Slide-over Full Menu Drawer (Desktop & Mobile) -->
-    <div id="menu-drawer" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Semua menu navigasi">
+    <!-- Slide-over Full Menu Drawer (Mobile & Tablet) -->
+    <div id="menu-drawer" class="hidden lg:hidden print:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Semua menu navigasi">
         <div data-menu-close class="fixed inset-0 bg-ink-black/25 backdrop-blur-[2px]"></div>
-        <div class="fixed inset-y-3 left-3 md:left-20 w-[calc(100%-24px)] max-w-[340px] surface-card p-6 flex flex-col overflow-hidden">
+        <div class="fixed inset-y-3 left-3 w-[calc(100%-24px)] max-w-[320px] surface-card p-5 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between pb-4 border-b border-faint-border">
                 <div>
-                    <p class="text-[18px] font-medium tracking-display text-ink-black">
+                    <p class="text-[18px] font-semibold tracking-display text-ink-black">
                         pigura matahari<span class="text-shop-violet">.</span>
                     </p>
                     @if ($pengguna)
@@ -333,15 +265,15 @@
                         </p>
                     @endif
                 </div>
-                <button type="button" data-menu-close aria-label="Tutup menu" class="w-9 h-9 rounded-full bg-canvas-mist flex items-center justify-center text-ink-black hover:bg-faint-border transition-colors cursor-pointer">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                <button type="button" data-menu-close aria-label="Tutup menu" class="surface-pill px-3 py-1.5 text-[12px] font-medium text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
+                    Tutup
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto py-4 space-y-6 no-scrollbar">
+            <div class="flex-1 overflow-y-auto py-4 space-y-5 no-scrollbar">
                 @foreach ($kelompokMenu as $judulKelompok => $daftarItem)
                     <div>
-                        <p class="px-3 mb-2 text-[11px] font-medium uppercase tracking-[0.04em] text-muted-gray">
+                        <p class="px-3 mb-1.5 text-[11px] font-medium uppercase tracking-[0.05em] text-muted-gray">
                             {{ $judulKelompok }}
                         </p>
                         <div class="space-y-1">
@@ -354,9 +286,14 @@
                                 @endphp
                                 <a href="{{ route($tautan['route']) }}"
                                    @if($sedangAktif) aria-current="page" @endif
-                                   class="flex items-center justify-between rounded-full px-3.5 py-2.5 text-[14px] tracking-body transition-colors {{ $sedangAktif ? 'bg-canvas-mist text-ink-black font-medium' : 'text-slate-ink hover:bg-canvas-mist/70' }}">
-                                    <span>{{ $tautan['label'] }}</span>
-                                    <svg class="w-3.5 h-3.5 {{ $sedangAktif ? 'text-ink-black' : 'text-muted-gray' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                                   class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2.5 text-[14px] tracking-body transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:bg-canvas-mist' }}">
+                                    <span class="flex items-center gap-2.5 min-w-0">
+                                        <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
+                                        <span class="truncate">{{ $tautan['label'] }}</span>
+                                    </span>
+                                    @if ($sedangAktif)
+                                        <span class="w-1.5 h-1.5 rounded-full bg-shop-violet shrink-0"></span>
+                                    @endif
                                 </a>
                             @endforeach
                         </div>
@@ -368,8 +305,9 @@
                 <div class="pt-4 border-t border-faint-border">
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="w-full surface-pill py-2.5 px-4 text-[14px] font-medium tracking-body text-ink-black hover:bg-canvas-mist transition-colors cursor-pointer">
-                            Keluar
+                        <button type="submit" class="w-full surface-pill py-2.5 px-4 text-[14px] font-medium tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                            <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                            <span>Keluar</span>
                         </button>
                     </form>
                 </div>
@@ -378,8 +316,8 @@
     </div>
 
     <!-- Main Shell Wrapper -->
-    <div class="md:pl-16 min-h-screen flex flex-col">
-        <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-10 md:pb-24">
+    <div id="main-shell" class="lg:pl-[252px] print:pl-0 min-h-screen flex flex-col transition-[padding] duration-200">
+        <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-9 md:pb-24 print:max-w-none print:p-0">
             @if (session('sukses') || session('success'))
                 <div role="status" data-auto-dismiss="4500" class="mb-6 surface-card px-5 py-3.5 flex items-center justify-between gap-4 transition-all duration-300">
                     <div class="flex items-center gap-3 min-w-0">
@@ -428,7 +366,7 @@
         </main>
 
         <!-- Minimal Dark Footer Band (DESIGN.md Layout) -->
-        <footer class="bg-ink-black text-pure-white mt-auto">
+        <footer class="bg-ink-black text-pure-white mt-auto print:hidden">
             <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-14">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-pure-white/10">
                     <div class="md:col-span-5">
@@ -532,6 +470,51 @@
 
             openButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(true)));
             closeButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(false)));
+
+            // Desktop Collapsible Sidebar (persisted in localStorage)
+            const desktopSidebar = document.getElementById('desktop-sidebar');
+            const mainShell = document.getElementById('main-shell');
+            const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+            const sidebarChevron = document.querySelector('[data-sidebar-chevron]');
+
+            const applySidebarState = (collapsed) => {
+                if (!desktopSidebar || !mainShell) return;
+                desktopSidebar.dataset.sidebarCollapsed = collapsed ? 'true' : 'false';
+                desktopSidebar.classList.toggle('w-[252px]', !collapsed);
+                desktopSidebar.classList.toggle('w-[76px]', collapsed);
+                mainShell.classList.toggle('lg:pl-[252px]', !collapsed);
+                mainShell.classList.toggle('lg:pl-[76px]', collapsed);
+
+                desktopSidebar.querySelectorAll('[data-sidebar-expanded]').forEach((el) => {
+                    el.classList.toggle('hidden', collapsed);
+                });
+                desktopSidebar.querySelectorAll('[data-sidebar-collapsed-only]').forEach((el) => {
+                    el.classList.toggle('hidden', !collapsed);
+                });
+                desktopSidebar.querySelectorAll('[data-sidebar-link]').forEach((link) => {
+                    link.classList.toggle('justify-center', collapsed);
+                    link.classList.toggle('justify-between', !collapsed);
+                    link.classList.toggle('px-0', collapsed);
+                    link.classList.toggle('px-3.5', !collapsed);
+                });
+                const acc = desktopSidebar.querySelector('[data-sidebar-account]');
+                acc?.classList.toggle('justify-center', collapsed);
+                acc?.classList.toggle('px-0', collapsed);
+                acc?.classList.toggle('px-1.5', !collapsed);
+
+                sidebarChevron?.classList.toggle('rotate-180', collapsed);
+                sidebarToggle?.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            };
+
+            if (desktopSidebar) {
+                const saved = localStorage.getItem('pm_sidebar_collapsed') === '1';
+                applySidebarState(saved);
+                sidebarToggle?.addEventListener('click', () => {
+                    const next = desktopSidebar.dataset.sidebarCollapsed !== 'true';
+                    localStorage.setItem('pm_sidebar_collapsed', next ? '1' : '0');
+                    applySidebarState(next);
+                });
+            }
 
             const profileBtn = document.querySelector('[data-profile-toggle]');
             const profilePopover = document.getElementById('profile-popover');
