@@ -94,14 +94,14 @@ php artisan storage:link
 
 ---
 
-## Pembagian Modul — Kelompok 6
+## Tim Pengembang — Kelompok 6
 
-| Modul | Cakupan Utama |
-| --- | --- |
-| **Akun & CRM** | Autentikasi, RBAC, katalog model & warna pigura, pelanggan, sumber info, promosi, akun karyawan, pondasi UI |
-| **Pesanan & Pembayaran** | Pesanan toko & daring, antrean konfirmasi, akun pembayaran, pencatatan & verifikasi pembayaran, status pesanan |
-| **Stok & Pengadaan** | Pigura standar, bahan baku, distributor, Purchase Order, penerimaan barang, penyesuaian & stok menipis |
-| **Keuangan & Perawatan** | Dashboard keuangan, laporan harian/bulanan, pengeluaran, jadwal & konfirmasi perawatan mesin |
+| Anggota | NIM | Modul | Cakupan Utama |
+| --- | --- | --- | --- |
+| **Wanda Khoirunnisa**<br/>*(Ketua Kelompok & Tech Lead)* | `109062500002` | **Akun & CRM** | Autentikasi, RBAC, katalog model & warna pigura, pelanggan, sumber info, promosi, akun karyawan, pondasi UI |
+| **Rubail** | `109062500098` | **Pesanan & Pembayaran** | Pesanan toko & daring, antrean konfirmasi, akun pembayaran, pencatatan & verifikasi pembayaran, status pesanan |
+| **Albram Diazvilla Suyata** | `109062500049` | **Stok & Pengadaan** | Pigura standar, bahan baku, distributor, Purchase Order, penerimaan barang, penyesuaian & stok menipis |
+| **Rafael Abednego** | `109062500011` | **Keuangan & Perawatan** | Dashboard keuangan, laporan harian/bulanan, pengeluaran, jadwal & konfirmasi perawatan mesin |
 
 ---
 

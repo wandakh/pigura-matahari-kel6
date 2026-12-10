@@ -238,6 +238,17 @@ php artisan test --filter=test_login_berhasil
 
 ---
 
+## Tim Pengembang & Pembagian Modul (Kelompok 6)
+
+| Anggota | NIM | Modul & Branch | Tabel Utama (ERD) |
+| --- | --- | --- | --- |
+| **Wanda Khoirunnisa** *(Ketua Kelompok & Tech Lead)* | `109062500002` | **Akun & CRM** (`feat/auth-crm`) | `users`, `sumber_info`, `pelanggan`, `model_pigura`, `warna_pigura`, `promosi` |
+| **Rubail** | `109062500098` | **Pesanan & Pembayaran** (`feat/pesanan-pembayaran`) | `pesanan`, `detail_pesanan`, `akun_pembayaran`, `pembayaran` |
+| **Albram Diazvilla Suyata** | `109062500049` | **Stok & Pengadaan** (`feat/stok-pengadaan`) | `pigura_standar`, `bahan_baku`, `distributor`, `purchase_order`, `detail_po`, `penerimaan_barang`, `detail_penerimaan` |
+| **Rafael Abednego** | `109062500011` | **Keuangan & Perawatan** (`feat/keuangan-dashboard`) | `pengeluaran`, `jadwal_perawatan`, `riwayat_perawatan` (+ 7 view laporan) |
+
+---
+
 ## Dokumentasi Tambahan
 
 - [`DESIGN.md`](DESIGN.md) — Spesifikasi sistem desain dan arah visual aplikasi.
