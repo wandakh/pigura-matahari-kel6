@@ -87,7 +87,7 @@
 
             @if ($pesanan->hasPages())
                 <x-slot:footer>
-                    {{ $pesanan->links() }}
+                    {{ $pesanan->links('components.ui.pagination') }}
                 </x-slot:footer>
             @endif
         </x-ui.table>

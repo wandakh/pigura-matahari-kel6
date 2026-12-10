@@ -54,7 +54,12 @@
                                 </x-ui.button>
                             @endif
                             <x-ui.button href="{{ route('stok.distributor.edit', $item) }}" variant="secondary" size="sm">Ubah</x-ui.button>
-                            <form method="POST" action="{{ route('stok.distributor.destroy', $item) }}" onsubmit="return confirm('Hapus distributor {{ $item->nama }}?')" class="inline">
+                            <form method="POST"
+                                  action="{{ route('stok.distributor.destroy', $item) }}"
+                                  data-confirm-title="Hapus Distributor?"
+                                  data-confirm="Hapus distributor {{ $item->nama }}? Distributor yang sudah terhubung ke Purchase Order tidak dapat dihapus."
+                                  data-confirm-label="Hapus Distributor"
+                                  class="inline">
                                 @csrf
                                 @method('DELETE')
                                 <x-ui.button type="submit" variant="danger" size="sm">Hapus</x-ui.button>

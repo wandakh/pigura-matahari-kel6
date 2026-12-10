@@ -148,6 +148,7 @@ class PesananService
      */
     public function periksaNominal(object $tagihan, string $jenis, float $nominal, int $pesananId): void
     {
+        $nominal = round($nominal, 2);
         $sisa = round((float) $tagihan->sisa_tagihan, 2);
         $total = round((float) $tagihan->total_harga, 2);
         $aktif = DB::table('pembayaran')->where('pesanan_id', $pesananId)->where('status', '<>', 'ditolak');

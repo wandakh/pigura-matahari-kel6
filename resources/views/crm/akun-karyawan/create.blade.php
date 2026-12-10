@@ -10,7 +10,7 @@
         :back-url="route('crm.akun-karyawan.index')"
         back-label="Kembali ke Akun Karyawan" />
 
-    <x-ui.card class="max-w-[680px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('crm.akun-karyawan.store') }}" class="space-y-6">
             @csrf
 

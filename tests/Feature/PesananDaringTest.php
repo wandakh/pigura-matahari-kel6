@@ -86,4 +86,28 @@ class PesananDaringTest extends TestCase
         $this->actingAs($this->buatUser('karyawan'))
             ->get(route('pesanan.saya.index'))->assertForbidden();
     }
+
+    public function test_model_nonaktif_ditolak_saat_mengajukan_pesanan(): void
+    {
+        [$user] = $this->pelangganLogin();
+        [$modelId, $warnaId] = $this->buatModelDenganWarna();
+        DB::table('model_pigura')->where('id', $modelId)->update(['aktif' => 0]);
+
+        $this->actingAs($user)->post(route('pesanan.saya.store'), [
+            'jenis' => 'custom',
+            'items' => [['model_id' => $modelId, 'warna_id' => $warnaId, 'jumlah' => 1, 'panjang_cm' => 20, 'lebar_cm' => 30]],
+        ])->assertSessionHasErrors('items.0.model_id');
+    }
+
+    public function test_detail_pesanan_dibatalkan_tidak_menampilkan_badge_lunas(): void
+    {
+        [$user, $pelangganId] = $this->pelangganLogin();
+        $batal = $this->buatPesanan($pelangganId, ['asal' => 'daring', 'status' => 'dibatalkan'], 85000);
+
+        $this->actingAs($user)
+            ->get(route('pesanan.saya.show', $batal))
+            ->assertOk()
+            ->assertSee('Pesanan Dibatalkan')
+            ->assertDontSee('Tidak Ada Sisa Tagihan');
+    }
 }

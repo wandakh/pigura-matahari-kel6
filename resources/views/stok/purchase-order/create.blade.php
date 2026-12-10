@@ -20,7 +20,7 @@
           action="{{ route('stok.purchase-order.store') }}"
           data-bahan="{{ json_encode($bahanJson) }}"
           data-standar="{{ json_encode($standarJson) }}"
-          class="space-y-6 max-w-[880px]">
+          class="space-y-6">
         @csrf
 
         <x-ui.card padding="lg">

@@ -52,7 +52,7 @@
 
 @if ($promosi->isEmpty())
     <x-ui.empty-state
-        class="mt-4 max-w-[620px] mx-auto"
+        class="mt-4"
         title="Belum ada promosi yang berlangsung hari ini"
         description="Anda tetap dapat menjelajahi seluruh koleksi bingkai Pigura Matahari atau mengajukan pesanan custom kapan saja.">
         <x-slot:icon>

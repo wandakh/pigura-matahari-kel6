@@ -51,24 +51,24 @@ class KonfirmasiController extends Controller
     public function konfirmasi(Request $request, Pesanan $pesanan)
     {
         $data = $request->validate([
-            'target_selesai'   => ['nullable', 'date', 'after_or_equal:today'],
+            'target_selesai'   => ['nullable', 'date', 'after_or_equal:' . $pesanan->tanggal_pesan],
             'kontak_dihubungi' => ['nullable', 'string', 'max:20'],
         ]);
 
         $bisa = $pesanan->status === 'menunggu_konfirmasi'
-            || ($pesanan->status === 'menunggu_bahan' && $pesanan->jenis === 'standar'); // terima ulang setelah stok masuk
+            || ($pesanan->status === 'menunggu_bahan' && $pesanan->jenis === 'standar');
 
         if (! $bisa) {
             return back()->withErrors(['konfirmasi' => 'Pesanan ini tidak bisa diterima dari status ' . $pesanan->status . '.']);
         }
 
-        $pesanan->forceFill([
-            'target_selesai'   => $data['target_selesai'] ?? $pesanan->target_selesai,
-            'kontak_dihubungi' => $data['kontak_dihubungi'] ?? $pesanan->kontak_dihubungi,
-        ])->save();
-
         try {
-            // Prosedur database: stok dipotong dan status 'diterima'; stok kurang => 'menunggu_bahan' (bukan error).
+            $pesanan->forceFill([
+                'target_selesai'   => $data['target_selesai'] ?? $pesanan->target_selesai,
+                'kontak_dihubungi' => $data['kontak_dihubungi'] ?? $pesanan->kontak_dihubungi,
+            ])->save();
+
+            // Prosedur sp_terima_pesanan memotong stok (status 'diterima') atau mengubah ke 'menunggu_bahan' bila stok kurang.
             $status = $this->layanan->terima($pesanan->id, auth()->id());
         } catch (QueryException $e) {
             return back()->withErrors(['konfirmasi' => PesanDb::ramah($e)]);

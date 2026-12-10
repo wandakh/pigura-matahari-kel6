@@ -69,12 +69,11 @@
 
                 <div class="surface-card p-7 sm:p-10">
                     <div>
-                        <span class="inline-flex items-center gap-2 rounded-full bg-canvas-mist px-3.5 py-1 text-[12px] tracking-body-sm text-muted-gray">
-                            <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                            <span>Akses Sistem</span>
-                        </span>
-                        <h1 class="mt-4 text-[26px] font-medium tracking-display text-ink-black leading-[1.15]">
-                            Masuk ke akun Anda
+                        <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
+                            Akses Sistem
+                        </p>
+                        <h1 class="mt-2 text-[26px] font-semibold tracking-display text-ink-black leading-[1.15]">
+                            Masuk ke Akun Anda
                         </h1>
                         <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.45]">
                             Gunakan username dan kata sandi untuk mengakses katalog, pesanan, atau operasional toko.

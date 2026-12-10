@@ -161,9 +161,18 @@
 
                 wrapStandar?.classList.toggle('hidden', !isStandar);
                 wrapCustom?.classList.toggle('hidden', isStandar);
-                if (selectStandar) selectStandar.required = isStandar;
-                if (inputP) inputP.required = !isStandar;
-                if (inputL) inputL.required = !isStandar;
+                if (selectStandar) {
+                    selectStandar.required = isStandar;
+                    selectStandar.disabled = !isStandar;
+                }
+                if (inputP) {
+                    inputP.required = !isStandar;
+                    inputP.disabled = isStandar;
+                }
+                if (inputL) {
+                    inputL.required = !isStandar;
+                    inputL.disabled = isStandar;
+                }
             });
             hitungTotal();
         };

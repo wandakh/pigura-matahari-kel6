@@ -10,7 +10,7 @@
         :back-url="route('stok.bahan-baku.index')"
         back-label="Kembali ke Bahan Baku" />
 
-    <x-ui.card class="max-w-[600px]" padding="lg">
+    <x-ui.card padding="lg">
         <form method="POST" action="{{ route('stok.bahan-baku.store') }}" class="space-y-5">
             @csrf
             <x-ui.input name="nama" label="Nama Bahan Baku" required maxlength="100" autofocus placeholder="Contoh: Lem Kayu, Paku Tembak" />

@@ -5,16 +5,13 @@ namespace App\Http\Requests\Pesanan;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
-/**
- * Dipakai untuk pesanan toko (karyawan) dan pesanan daring (pelanggan).
- * Pelanggan tidak boleh mengirim pelanggan_id: pesanannya selalu atas nama akunnya sendiri.
- */
 class PesananRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // akses dibatasi middleware role di routes/pesanan.php
+        return true;
     }
 
     private function staf(): bool
@@ -34,31 +31,41 @@ class PesananRequest extends FormRequest
             'kontak_dihubungi' => ['nullable', 'string', 'max:20'],
 
             'items'                     => ['required', 'array', 'min:1'],
-            'items.*.model_id'          => ['required', 'integer', 'exists:model_pigura,id'],
+            'items.*.model_id'          => ['required', 'integer', Rule::exists('model_pigura', 'id')->where('aktif', true)],
             'items.*.warna_id'          => ['required', 'integer'],
             'items.*.jumlah'            => ['required', 'integer', 'min:1'],
             'items.*.jenis_bingkai'     => ['nullable', 'string', 'max:50'],
-            // standar wajib memilih ukuran; custom wajib mengisi panjang & lebar
             'items.*.pigura_standar_id' => $jenis === 'standar' ? ['required', 'integer', 'exists:pigura_standar,id'] : ['nullable'],
             'items.*.panjang_cm'        => $jenis === 'custom' ? ['required', 'numeric', 'gt:0'] : ['nullable'],
             'items.*.lebar_cm'          => $jenis === 'custom' ? ['required', 'numeric', 'gt:0'] : ['nullable'],
         ];
     }
 
-    // Warna harus milik model yang dipilih (database juga menjaganya lewat FK gabungan, ini supaya pesannya ramah).
+    // Cek warna milik model dalam satu query agar pesan galat ramah sebelum kena FK gabungan di DB.
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function ($v) {
-            foreach ((array) $this->input('items', []) as $i => $item) {
-                if (! isset($item['model_id'], $item['warna_id'])) {
+        $validator->after(function ($v): void {
+            $items = (array) $this->input('items', []);
+            $warnaIds = collect($items)
+                ->pluck('warna_id')
+                ->filter(fn ($id) => is_numeric($id))
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values();
+
+            $modelPerWarna = $warnaIds->isEmpty()
+                ? collect()
+                : DB::table('warna_pigura')
+                    ->whereIn('id', $warnaIds)
+                    ->pluck('model_id', 'id');
+
+            foreach ($items as $i => $item) {
+                if (! isset($item['model_id'], $item['warna_id']) || ! is_numeric($item['model_id']) || ! is_numeric($item['warna_id'])) {
                     continue;
                 }
-                $cocok = DB::table('warna_pigura')
-                    ->where('id', $item['warna_id'])
-                    ->where('model_id', $item['model_id'])
-                    ->exists();
 
-                if (! $cocok) {
+                $modelCocok = $modelPerWarna->get((int) $item['warna_id']);
+                if ($modelCocok === null || (int) $modelCocok !== (int) $item['model_id']) {
                     $v->errors()->add("items.$i.warna_id", 'Warna tidak sesuai dengan model yang dipilih.');
                 }
             }

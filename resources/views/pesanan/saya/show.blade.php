@@ -54,7 +54,9 @@
             @if ($pesanan->status === 'menunggu_konfirmasi')
                 <form method="POST"
                       action="{{ route('pesanan.saya.batal', $pesanan) }}"
-                      onsubmit="return confirm('Batalkan pesanan {{ $pesanan->no_nota }}?')">
+                      data-confirm-title="Batalkan Pesanan {{ $pesanan->no_nota }}?"
+                      data-confirm="Pengajuan pesanan daring ini akan dibatalkan."
+                      data-confirm-label="Batalkan Pesanan">
                     @csrf
                     @method('PATCH')
                     <x-ui.button type="submit" variant="danger" size="sm">Batalkan Pesanan</x-ui.button>
@@ -158,10 +160,27 @@
         <aside class="lg:col-span-5">
             @if ($pesanan->status === 'menunggu_konfirmasi')
                 <x-ui.card padding="lg">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Menunggu Konfirmasi Toko</h2>
+                    <x-ui.badge variant="outline">Langkah 2 dari 3</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Menunggu Konfirmasi Toko</h2>
                     <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
-                        Karyawan Pigura Matahari sedang memeriksa pengajuan Anda. Setelah dikonfirmasi, form pembayaran QRIS statis dan transfer bank akan terbuka otomatis di sini.
+                        Karyawan Pigura Matahari sedang memeriksa pengajuan Anda. Begitu pesanan dikonfirmasi, form pilih metode pembayaran dan unggah bukti akan muncul otomatis di kotak ini.
                     </p>
+
+                    <div class="mt-5 pt-4 border-t border-faint-border space-y-2.5 text-[13px] tracking-body">
+                        <p class="font-medium text-ink-black">Metode Pembayaran yang Tersedia:</p>
+                        @if ($akunPembayaran->isEmpty())
+                            <p class="text-[12px] text-muted-gray">Rekening bank / QRIS belum diaktifkan oleh pemilik toko.</p>
+                        @else
+                            <div class="flex flex-wrap gap-2">
+                                @if ($akunPembayaran->contains('metode', 'qris'))
+                                    <x-ui.badge variant="neutral">QRIS Statis</x-ui.badge>
+                                @endif
+                                @if ($akunPembayaran->contains('metode', 'transfer'))
+                                    <x-ui.badge variant="neutral">Transfer Bank</x-ui.badge>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
                 </x-ui.card>
             @elseif ($pesanan->pembayaran->contains('status', 'menunggu_verifikasi'))
                 <x-ui.card padding="lg">
@@ -183,64 +202,107 @@
                     @if ($akunPembayaran->isEmpty())
                         <p class="text-[14px] text-muted-gray">Belum ada rekening transfer atau QRIS aktif. Hubungi toko.</p>
                     @else
+                        @php
+                            $nominalDp25 = (int) round($minimalDp);
+                            $nominalDp50 = (int) ceil($sisaTagihan * 0.5);
+                            $nominalLunas = (int) round($sisaTagihan);
+                            $pilihanSkema = $sudahAdaBayarAktif
+                                ? [
+                                    ['kode' => 'lunas', 'jenis' => 'pelunasan', 'nominal' => $nominalLunas, 'label' => 'Pelunasan Penuh'],
+                                ]
+                                : collect([
+                                    ['kode' => 'dp25', 'jenis' => 'dp', 'nominal' => $nominalDp25, 'label' => 'DP 25%'],
+                                    $nominalDp50 > $nominalDp25 && $nominalDp50 < $nominalLunas
+                                        ? ['kode' => 'dp50', 'jenis' => 'dp', 'nominal' => $nominalDp50, 'label' => 'DP 50%']
+                                        : null,
+                                    ['kode' => 'lunas', 'jenis' => 'pelunasan', 'nominal' => $nominalLunas, 'label' => 'Lunas 100%'],
+                                ])->filter()->values()->all();
+
+                            $skemaDefault = $pilihanSkema[0];
+                            $oldNominal = (int) old('nominal', $skemaDefault['nominal']);
+                            $oldJenis = old('jenis', $skemaDefault['jenis']);
+                            $skemaAktif = collect($pilihanSkema)->first(
+                                fn ($s) => $s['jenis'] === $oldJenis && $s['nominal'] === $oldNominal
+                            ) ?? $skemaDefault;
+                        @endphp
+
                         <form id="form-bayar-daring"
                               method="POST"
                               action="{{ route('pesanan.saya.pembayaran.store', $pesanan) }}"
                               enctype="multipart/form-data"
                               data-akun="{{ json_encode($akunJson) }}"
-                              data-sisa="{{ (int) round($sisaTagihan) }}"
-                              data-minimal-dp="{{ (int) round($minimalDp) }}"
                               class="space-y-5">
                             @csrf
+                            <input type="hidden" id="jenis" name="jenis" value="{{ $skemaAktif['jenis'] }}">
+                            <input type="hidden" id="nominal" name="nominal" value="{{ $skemaAktif['nominal'] }}">
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                <x-ui.select name="jenis" label="Jenis Bayar" required>
-                                    @if (! $sudahAdaBayarAktif)
-                                        <option value="dp" @selected(old('jenis') === 'dp')>DP (Min. 25%)</option>
-                                    @endif
-                                    <option value="pelunasan" @selected(old('jenis', $sudahAdaBayarAktif ? 'pelunasan' : 'dp') === 'pelunasan')>Pelunasan Penuh</option>
-                                </x-ui.select>
-
-                                <x-ui.select name="metode" label="Metode" required>
-                                    @if ($akunPembayaran->contains('metode', 'qris'))
-                                        <option value="qris" @selected(old('metode', 'qris') === 'qris')>QRIS Statis</option>
-                                    @endif
-                                    @if ($akunPembayaran->contains('metode', 'transfer'))
-                                        <option value="transfer" @selected(old('metode') === 'transfer')>Transfer Bank</option>
-                                    @endif
-                                </x-ui.select>
+                            <!-- Skema Pembayaran (Terkunci ke DP 25% / DP 50% / Lunas) -->
+                            <div>
+                                <p class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
+                                    Skema Pembayaran
+                                </p>
+                                <div class="flex flex-wrap gap-2" role="group" aria-label="Pilih skema pembayaran">
+                                    @foreach ($pilihanSkema as $skema)
+                                        @php $aktifSkema = $skema['kode'] === $skemaAktif['kode']; @endphp
+                                        <button type="button"
+                                                data-skema-btn
+                                                data-jenis="{{ $skema['jenis'] }}"
+                                                data-nominal="{{ $skema['nominal'] }}"
+                                                aria-pressed="{{ $aktifSkema ? 'true' : 'false' }}"
+                                                class="rounded-full px-4 py-2 text-[13px] tracking-body-sm transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet {{ $aktifSkema ? 'bg-ink-black text-pure-white font-medium shadow-pill' : 'surface-pill text-ink-black hover:bg-canvas-mist' }}">
+                                            {{ $skema['label'] }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                                @error('jenis')
+                                    <p class="mt-1.5 pl-2 text-[12px] font-medium text-ink-black">{{ $message }}</p>
+                                @enderror
                             </div>
 
-                            <x-ui.select name="akun_pembayaran_id" label="Tujuan Pembayaran" required></x-ui.select>
+                            <!-- Nominal Terkunci (Tidak Dapat Diubah Manual) -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2 px-2">
+                                    <span class="text-[13px] font-medium tracking-body text-ink-black">Nominal yang Dibayarkan</span>
+                                    <span class="text-[11px] tracking-body-sm text-muted-gray">Terkunci otomatis</span>
+                                </div>
+                                <div id="nominal-display"
+                                     class="w-full rounded-full bg-canvas-mist border border-faint-border px-5 py-3 text-[16px] font-medium tracking-body-lg text-ink-black select-none flex items-center justify-between">
+                                    <span id="nominal-display-text">Rp {{ number_format($skemaAktif['nominal'], 0, ',', '.') }}</span>
+                                    <svg class="w-4 h-4 text-muted-gray shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                </div>
+                                <p class="mt-1.5 pl-2 text-[12px] tracking-body-sm text-muted-gray">
+                                    Nominal mengikuti skema yang dipilih dan tidak dapat diubah manual. Transfer persis sesuai angka ini.
+                                </p>
+                                @error('nominal')
+                                    <p class="mt-1.5 pl-2 text-[12px] font-medium text-ink-black">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                @php
+                                    $metodeDefault = $akunPembayaran->contains('metode', 'qris') ? 'qris' : 'transfer';
+                                    $metodeTerpilih = old('metode', $metodeDefault);
+                                @endphp
+                                <x-ui.select name="metode" label="Metode Pembayaran" required>
+                                    @if ($akunPembayaran->contains('metode', 'qris'))
+                                        <option value="qris" @selected($metodeTerpilih === 'qris')>QRIS Statis</option>
+                                    @endif
+                                    @if ($akunPembayaran->contains('metode', 'transfer'))
+                                        <option value="transfer" @selected($metodeTerpilih === 'transfer')>Transfer Bank</option>
+                                    @endif
+                                </x-ui.select>
+
+                                <x-ui.select name="akun_pembayaran_id" label="Tujuan Pembayaran" data-old="{{ old('akun_pembayaran_id') }}" required>
+                                    @foreach ($akunPembayaran->where('metode', $metodeTerpilih) as $ak)
+                                        <option value="{{ $ak->id }}" @selected((string) old('akun_pembayaran_id') === (string) $ak->id)>
+                                            {{ $ak->metode === 'transfer' ? "{$ak->nama_bank} — {$ak->no_rekening} ({$ak->atas_nama})" : "QRIS — {$ak->atas_nama}" }}
+                                        </option>
+                                    @endforeach
+                                </x-ui.select>
+                            </div>
 
                             <!-- Panel Dinamis: Gambar QRIS Statis atau Info Rekening -->
                             <div id="info-tujuan-bayar" class="rounded-[20px] bg-canvas-mist p-5 text-center space-y-3"></div>
-
-                            <div>
-                                <x-ui.input
-                                    name="nominal"
-                                    label="Nominal yang Dibayarkan (Rp)"
-                                    type="number"
-                                    min="1"
-                                    step="100"
-                                    :value="(int) round($sudahAdaBayarAktif ? $sisaTagihan : $minimalDp)"
-                                    required
-                                    hint="Masukkan nominal persis sesuai yang Anda bayar pada QRIS / transfer." />
-
-                                @if (! $sudahAdaBayarAktif)
-                                    <div class="mt-2 flex flex-wrap gap-2 pl-2">
-                                        <button type="button" data-quick-nominal="{{ (int) round($minimalDp) }}" class="surface-pill px-3 py-1 text-[11px] text-ink-black hover:bg-canvas-mist cursor-pointer">
-                                            DP 25% (Rp {{ number_format($minimalDp, 0, ',', '.') }})
-                                        </button>
-                                        <button type="button" data-quick-nominal="{{ (int) round($sisaTagihan * 0.5) }}" class="surface-pill px-3 py-1 text-[11px] text-ink-black hover:bg-canvas-mist cursor-pointer">
-                                            50% (Rp {{ number_format(round($sisaTagihan * 0.5), 0, ',', '.') }})
-                                        </button>
-                                        <button type="button" data-quick-nominal="{{ (int) round($sisaTagihan) }}" class="surface-pill px-3 py-1 text-[11px] text-ink-black hover:bg-canvas-mist cursor-pointer">
-                                            Lunas (Rp {{ number_format($sisaTagihan, 0, ',', '.') }})
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
 
                             <x-ui.input
                                 name="no_referensi"
@@ -263,12 +325,28 @@
                         </form>
                     @endif
                 </x-ui.card>
-            @else
+            @elseif ($pesanan->status === 'dibatalkan')
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="neutral">Dibatalkan</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Pesanan Dibatalkan</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Pesanan {{ $pesanan->no_nota }} telah dibatalkan sehingga tidak memerlukan pembayaran.
+                    </p>
+                </x-ui.card>
+            @elseif ($sisaTagihan <= 0)
                 <x-ui.card variant="dark" padding="lg">
                     <x-ui.badge variant="accent">Lunas</x-ui.badge>
                     <h2 class="mt-3 text-[18px] font-medium tracking-display text-pure-white">Tidak Ada Sisa Tagihan</h2>
                     <p class="mt-2 text-[14px] tracking-body text-pure-white/70">
                         Terima kasih! Pembayaran untuk pesanan {{ $pesanan->no_nota }} telah selesai.
+                    </p>
+                </x-ui.card>
+            @else
+                <x-ui.card padding="lg">
+                    <x-ui.badge variant="neutral">{{ $teksStatus }}</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Pembayaran Tidak Tersedia</h2>
+                    <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
+                        Silakan hubungi toko untuk informasi pembayaran pesanan {{ $pesanan->no_nota }}.
                     </p>
                 </x-ui.card>
             @endif
@@ -283,14 +361,37 @@
         if (!form) return;
 
         const semuaAkun = JSON.parse(form.dataset.akun || '[]');
-        const sisa = Number(form.dataset.sisa || 0);
-        const minimalDp = Number(form.dataset.minimalDp || 0);
-
         const jenisEl = document.getElementById('jenis');
         const metodeEl = document.getElementById('metode');
         const akunEl = document.getElementById('akun_pembayaran_id');
         const nominalEl = document.getElementById('nominal');
+        const nominalTextEl = document.getElementById('nominal-display-text');
+        const skemaBtns = Array.from(form.querySelectorAll('[data-skema-btn]'));
         const infoBox = document.getElementById('info-tujuan-bayar');
+
+        const fmtRp = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+
+        skemaBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const j = btn.dataset.jenis || 'dp';
+                const nom = Number(btn.dataset.nominal || 0);
+                if (jenisEl) jenisEl.value = j;
+                if (nominalEl) nominalEl.value = nom;
+                if (nominalTextEl) nominalTextEl.textContent = fmtRp(nom);
+
+                skemaBtns.forEach((b) => {
+                    const active = b === btn;
+                    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                    b.classList.toggle('bg-ink-black', active);
+                    b.classList.toggle('text-pure-white', active);
+                    b.classList.toggle('font-medium', active);
+                    b.classList.toggle('shadow-pill', active);
+                    b.classList.toggle('surface-pill', !active);
+                    b.classList.toggle('text-ink-black', !active);
+                    b.classList.toggle('hover:bg-canvas-mist', !active);
+                });
+            });
+        });
 
         const renderInfoAkun = () => {
             const akun = semuaAkun.find((a) => Number(a.id) === Number(akunEl?.value));
@@ -320,28 +421,18 @@
         const syncAkunOptions = () => {
             const metode = metodeEl?.value;
             const cocok = semuaAkun.filter((a) => a.metode === metode);
+            const sebelumnya = akunEl.dataset.old || akunEl.value;
             akunEl.innerHTML = '';
             cocok.forEach((a) => {
                 const opt = document.createElement('option');
                 opt.value = a.id;
                 opt.textContent = a.metode === 'transfer' ? `${a.nama_bank} — ${a.no_rekening} (${a.atas_nama})` : `QRIS — ${a.atas_nama}`;
+                if (String(a.id) === String(sebelumnya)) opt.selected = true;
                 akunEl.appendChild(opt);
             });
+            akunEl.dataset.old = '';
             renderInfoAkun();
         };
-
-        jenisEl?.addEventListener('change', () => {
-            if (!nominalEl) return;
-            nominalEl.value = jenisEl.value === 'pelunasan' ? sisa : minimalDp;
-        });
-
-        document.querySelectorAll('[data-quick-nominal]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const val = Number(btn.dataset.quickNominal || 0);
-                if (nominalEl) nominalEl.value = val;
-                if (jenisEl) jenisEl.value = val >= sisa ? 'pelunasan' : 'dp';
-            });
-        });
 
         metodeEl?.addEventListener('change', syncAkunOptions);
         akunEl?.addEventListener('change', renderInfoAkun);

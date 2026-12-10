@@ -93,7 +93,9 @@
                     <p class="mt-1 text-[12px] text-muted-gray">Gunakan hanya bila pengajuan tidak dapat diproses (stok belum terpotong).</p>
                     <form method="POST"
                           action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
-                          onsubmit="return confirm('Tolak pengajuan {{ $pesanan->no_nota }}?')"
+                          data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
+                          data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan. Stok belum terpotong."
+                          data-confirm-label="Tolak Pengajuan"
                           class="mt-4">
                         @csrf
                         <x-ui.button type="submit" variant="danger" class="w-full">Tolak Pengajuan</x-ui.button>

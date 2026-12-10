@@ -28,7 +28,7 @@
           data-bahan="{{ json_encode($bahanJson) }}"
           data-standar="{{ json_encode($standarJson) }}"
           data-detail="{{ json_encode($detailJson) }}"
-          class="space-y-6 max-w-[880px]">
+          class="space-y-6">
         @csrf
         @method('PUT')
 

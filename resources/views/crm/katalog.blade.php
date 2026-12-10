@@ -96,25 +96,62 @@
     });
 @endphp
 
-<!-- Hero Discovery Constellation Band (DESIGN.md Signature) -->
-<section class="pt-2 pb-12 md:pt-4 md:pb-16">
+<!-- Hero Discovery Band (Judul Jelas di Atas + Pencarian + Sorotan Produk) -->
+<section class="pt-2 pb-12 md:pt-4 md:pb-14">
+    <div class="mb-5">
+        <a href="{{ route('beranda') }}"
+           class="inline-flex items-center gap-1.5 surface-pill px-4 py-1.5 text-[13px] tracking-body text-ink-black hover:bg-canvas-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors">
+            <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>Kembali ke Beranda</span>
+        </a>
+    </div>
+
+    <!-- Clear Top Title + Search Bar -->
+    <div class="max-w-[680px]">
+        <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
+            Katalog Produk · Pigura Matahari
+        </p>
+        <h1 class="mt-2 text-[30px] sm:text-[38px] font-semibold tracking-display leading-[1.1] text-ink-black">
+            Katalog Pigura<span class="text-shop-violet">.</span>
+        </h1>
+        <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-muted-gray leading-[1.45]">
+            Koleksi bingkai aktif Pigura Matahari — dari profil kayu klasik hingga garis minimalis untuk foto dan karya seni.
+        </p>
+    </div>
+
+    <!-- Signature 9999px Search Input with Violet Circular Submit -->
+    <form id="katalog-search-form" class="mt-6 max-w-[600px]" role="search" aria-label="Cari model pigura">
+        <div class="rounded-full bg-pure-white border border-ink-black/10 p-1 pl-5 flex items-center gap-2 shadow-pill focus-within:border-ink-black/25 transition-colors">
+            <input id="katalog-search-input"
+                   type="search"
+                   autocomplete="off"
+                   placeholder="Cari model bingkai, gaya, atau warna..."
+                   class="w-full bg-transparent text-[15px] sm:text-[16px] tracking-body-lg text-ink-black placeholder:text-muted-gray focus:outline-none py-2">
+            <button type="submit"
+                    aria-label="Cari di katalog"
+                    class="w-11 h-11 rounded-full btn-violet flex items-center justify-center shrink-0 transition cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </button>
+        </div>
+    </form>
+
     @if ($sorotanHero->isNotEmpty())
         <!-- Floating Product Constellation Row (Desktop) -->
-        <div class="hidden lg:grid grid-cols-4 gap-4 max-w-[920px] mx-auto mb-10 items-end">
+        <div class="hidden lg:grid grid-cols-4 gap-4 mt-10 mb-2 items-end">
             @foreach ($sorotanHero as $index => $sorot)
                 @php
                     $warnaUtama = $sorot->warna->first()?->nama_warna ?? $sorot->nama;
                     $gaya = $swatchWarna($warnaUtama);
                     $offset = match ($index) {
-                        0 => 'translate-y-3',
-                        1 => '-translate-y-2',
-                        2 => '-translate-y-1',
-                        default => 'translate-y-4',
+                        0 => 'translate-y-2',
+                        1 => '-translate-y-1',
+                        2 => '-translate-y-0.5',
+                        default => 'translate-y-2',
                     };
                 @endphp
                 <button type="button"
                         data-open-detail="{{ $sorot->id }}"
-                        class="text-left surface-card p-2 transition-transform duration-200 hover:-translate-y-2 cursor-pointer {{ $offset }}">
+                        class="text-left surface-card p-2 transition-transform duration-200 hover:-translate-y-1.5 cursor-pointer {{ $offset }}">
                     <div class="aspect-square rounded-[20px] overflow-hidden relative flex items-center justify-center {{ $gaya['bgClass'] }}">
                         @if ($sorot->foto)
                             <img src="{{ asset('storage/' . $sorot->foto) }}"
@@ -131,7 +168,7 @@
                     </div>
                     <div class="px-2.5 pt-2.5 pb-1.5">
                         <p class="text-[14px] font-semibold tracking-body text-ink-black truncate">{{ $sorot->nama }}</p>
-                        <p class="mt-0.5 text-[11px] tracking-micro text-muted-gray">
+                        <p class="mt-0.5 text-[11px] tracking-micro text-muted-gray tabular-nums">
                             Rp {{ number_format($sorot->harga, 0, ',', '.') }} &middot; {{ $sorot->warna->count() }} warna
                         </p>
                     </div>
@@ -140,35 +177,9 @@
         </div>
     @endif
 
-    <!-- Centered Wordmark + Search Bar -->
-    <div class="text-center max-w-[660px] mx-auto">
-        <h1 class="text-[36px] sm:text-[46px] font-medium tracking-[-0.055em] leading-[1.06] text-ink-black">
-            katalog pigura<span class="text-shop-violet">.</span>
-        </h1>
-        <p class="mt-3 text-[16px] tracking-body-lg text-muted-gray leading-[1.45]">
-            Koleksi bingkai aktif Pigura Matahari — dari profil kayu klasik hingga garis minimalis untuk foto dan karya seni.
-        </p>
-
-        <!-- Signature 9999px Search Input with Violet Circular Submit -->
-        <form id="katalog-search-form" class="mt-7 max-w-[580px] mx-auto" role="search" aria-label="Cari model pigura">
-            <div class="rounded-full bg-pure-white border border-ink-black/10 p-1 pl-5 flex items-center gap-2 shadow-pill focus-within:border-ink-black/25 transition-colors">
-                <input id="katalog-search-input"
-                       type="search"
-                       autocomplete="off"
-                       placeholder="Cari model bingkai, gaya, atau warna..."
-                       class="w-full bg-transparent text-[16px] tracking-body-lg text-ink-black placeholder:text-muted-gray focus:outline-none py-2">
-                <button type="submit"
-                        aria-label="Cari di katalog"
-                        class="w-12 h-12 rounded-full btn-violet flex items-center justify-center shrink-0 transition cursor-pointer">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-                </button>
-            </div>
-        </form>
-    </div>
-
     <!-- Category / Color Filter Pills (DESIGN.md Category Pill Spec) -->
     @if ($models->isNotEmpty())
-        <div class="mt-7 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter warna pigura">
+        <div class="mt-8 flex flex-wrap items-center justify-start gap-2" role="group" aria-label="Filter warna pigura">
             <button type="button"
                     data-warna-filter="semua"
                     aria-pressed="true"
@@ -370,11 +381,10 @@
 <section class="mt-16 md:mt-20" aria-label="Promosi dan pemesanan custom">
     <div class="bg-ink-black text-pure-white rounded-[28px] shadow-card p-8 sm:p-10 md:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
         <div class="max-w-[580px]">
-            <span class="inline-flex items-center gap-2 rounded-full bg-pure-white/10 px-3.5 py-1 text-[12px] tracking-body-sm text-pure-white/80">
-                <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                <span>Penawaran &amp; Ukuran Custom</span>
-            </span>
-            <h2 class="mt-4 text-[24px] sm:text-[30px] font-medium tracking-display leading-[1.15]">
+            <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-violet-wash">
+                Penawaran &amp; Ukuran Custom
+            </p>
+            <h2 class="mt-2.5 text-[24px] sm:text-[30px] font-medium tracking-display leading-[1.15]">
                 Butuh ukuran khusus atau promo potongan harga?
             </h2>
             <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-pure-white/70 leading-[1.5]">
