@@ -8,6 +8,19 @@
     $totalDibayar = (float) ($tagihan->total_dibayar ?? 0);
     $sisaTagihan = (float) ($tagihan->sisa_tagihan ?? 0);
 
+    $bisaKonfirmasi = $pesanan->status === 'menunggu_konfirmasi'
+        || ($pesanan->status === 'menunggu_bahan' && $pesanan->jenis === 'standar');
+
+    $stokKurang = $bisaKonfirmasi
+        ? $pesanan->detail
+            ->filter(fn ($d) => $d->piguraStandar && $d->piguraStandar->stok < $d->jumlah)
+            ->map(fn ($d) => [
+                'ukuran' => $d->piguraStandar->ukuran,
+                'butuh'  => $d->jumlah,
+                'stok'   => $d->piguraStandar->stok,
+            ])->values()
+        : collect();
+
     $bisaBayar = in_array($pesanan->status, \App\Services\PesananService::STATUS_BISA_BAYAR, true)
         && $sisaTagihan > 0
         && ! $pesanan->pembayaran->contains('status', 'menunggu_verifikasi');
@@ -33,7 +46,10 @@
         <x-slot:actions>
             <x-ui.badge variant="accent">{{ str_replace('_', ' ', ucfirst($pesanan->status)) }}</x-ui.badge>
             @if ($bisaBatal)
-                <form method="POST" action="{{ route('pesanan.batalkan', $pesanan) }}" onsubmit="return confirm('Batalkan pesanan {{ $pesanan->no_nota }}? Stok pigura standar akan dikembalikan otomatis jika sudah diterima.')">
+                <form method="POST"
+                      action="{{ route('pesanan.batalkan', $pesanan) }}"
+                      data-confirm-title="Batalkan Pesanan {{ $pesanan->no_nota }}?"
+                      data-confirm="Stok pigura standar akan dikembalikan otomatis apabila pesanan sudah diterima.">
                     @csrf
                     @method('PATCH')
                     <x-ui.button type="submit" variant="danger" size="sm">Batalkan Pesanan</x-ui.button>
@@ -114,8 +130,70 @@
             </x-ui.card>
         </div>
 
-        <!-- Kanan: Status, Penyerahan, dan Pembayaran Toko -->
+        <!-- Kanan: Konfirmasi, Status, Penyerahan, dan Pembayaran Toko -->
         <aside class="lg:col-span-5 space-y-6">
+            @if ($bisaKonfirmasi)
+                <x-ui.card padding="lg">
+                    <x-slot:header>
+                        <h2 class="text-[18px] font-semibold tracking-display text-ink-black">
+                            {{ $pesanan->status === 'menunggu_bahan' ? 'Terima Ulang Pesanan' : 'Konfirmasi & Terima Pesanan' }}
+                        </h2>
+                        <p class="mt-1 text-[13px] text-muted-gray">
+                            Terima pesanan agar status berubah menjadi <strong>diterima</strong> dan pelanggan bisa langsung mengunggah bukti pembayaran.
+                        </p>
+                    </x-slot:header>
+
+                    @if ($stokKurang->isNotEmpty())
+                        <div class="mb-4 rounded-[20px] bg-ink-black text-pure-white p-4">
+                            <p class="text-[13px] font-medium">Stok Pigura Standar Belum Cukup</p>
+                            <p class="mt-1 text-[12px] text-pure-white/70">
+                                Jika dikonfirmasi sekarang, status akan menjadi <strong>menunggu bahan</strong> tanpa memotong stok.
+                            </p>
+                            <div class="mt-2.5 flex flex-wrap gap-1.5">
+                                @foreach ($stokKurang as $k)
+                                    <span class="rounded-full bg-pure-white/12 px-3 py-1 text-[11px] text-pure-white">
+                                        {{ $k['ukuran'] }}: butuh {{ $k['butuh'] }}, stok {{ $k['stok'] }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('pesanan.antrean.konfirmasi', $pesanan) }}" class="space-y-4">
+                        @csrf
+                        <x-ui.input
+                            name="target_selesai"
+                            label="Target Selesai"
+                            type="date"
+                            :value="$pesanan->target_selesai"
+                            min="{{ today()->toDateString() }}" />
+                        <x-ui.input
+                            name="kontak_dihubungi"
+                            label="Kontak Dihubungi"
+                            :value="$pesanan->kontak_dihubungi"
+                            maxlength="20" />
+                        <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
+                            Konfirmasi &amp; Terima Pesanan
+                        </x-ui.button>
+                    </form>
+
+                    @if ($pesanan->status === 'menunggu_konfirmasi')
+                        <div class="mt-4 pt-4 border-t border-faint-border">
+                            <form method="POST"
+                                  action="{{ route('pesanan.antrean.tolak', $pesanan) }}"
+                                  data-confirm-title="Tolak Pengajuan {{ $pesanan->no_nota }}?"
+                                  data-confirm="Pengajuan pesanan daring ini akan ditolak dan dibatalkan. Stok belum terpotong."
+                                  data-confirm-label="Tolak Pengajuan">
+                                @csrf
+                                <x-ui.button type="submit" variant="danger" size="sm" class="w-full">
+                                    Tolak Pengajuan
+                                </x-ui.button>
+                            </form>
+                        </div>
+                    @endif
+                </x-ui.card>
+            @endif
+
             @if (! empty($transisi))
                 <x-ui.card padding="lg">
                     <x-slot:header>
@@ -191,6 +269,9 @@
 
                         <div id="wrap-akun-toko" class="hidden space-y-4">
                             <x-ui.select name="akun_pembayaran_id" label="Akun Tujuan"></x-ui.select>
+                            <p id="akun-toko-kosong" class="hidden pl-2 text-[12px] text-muted-gray">
+                                Belum ada akun aktif untuk metode ini. Pemilik dapat menambahkannya melalui menu Akun Pembayaran.
+                            </p>
                             <x-ui.input name="no_referensi" label="Nomor Referensi Mutasi / RRN" maxlength="100" placeholder="Opsional dari mutasi/QRIS" />
                         </div>
 
@@ -223,6 +304,7 @@
         const metodeEl = document.getElementById('metode');
         const wrapAkun = document.getElementById('wrap-akun-toko');
         const akunEl = document.getElementById('akun_pembayaran_id');
+        const kosongEl = document.getElementById('akun-toko-kosong');
 
         const sync = () => {
             const m = metodeEl?.value;
@@ -231,9 +313,14 @@
             if (!akunEl) return;
             akunEl.required = nonTunai;
             akunEl.innerHTML = '';
-            if (!nonTunai) return;
+            if (!nonTunai) {
+                kosongEl?.classList.add('hidden');
+                return;
+            }
 
-            semuaAkun.filter((a) => a.metode === m).forEach((a) => {
+            const cocok = semuaAkun.filter((a) => a.metode === m);
+            kosongEl?.classList.toggle('hidden', cocok.length > 0);
+            cocok.forEach((a) => {
                 const opt = document.createElement('option');
                 opt.value = a.id;
                 opt.textContent = a.metode === 'transfer' ? `${a.nama_bank} — ${a.no_rekening} (${a.atas_nama})` : `QRIS — ${a.atas_nama}`;

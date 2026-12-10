@@ -120,9 +120,16 @@
                         <x-ui.badge :variant="$vStatus">{{ $tStatus }}</x-ui.badge>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right">
-                        <x-ui.button href="{{ route('pesanan.pesanan.show', $item) }}" variant="secondary" size="sm">
-                            Kelola
-                        </x-ui.button>
+                        <div class="inline-flex items-center justify-end gap-2">
+                            @if ($item->status === 'menunggu_konfirmasi' || ($item->status === 'menunggu_bahan' && $item->jenis === 'standar'))
+                                <x-ui.button href="{{ route('pesanan.antrean.show', $item) }}" variant="primary" size="sm">
+                                    Konfirmasi
+                                </x-ui.button>
+                            @endif
+                            <x-ui.button href="{{ route('pesanan.pesanan.show', $item) }}" variant="secondary" size="sm">
+                                Kelola
+                            </x-ui.button>
+                        </div>
                     </td>
                 </tr>
             @endforeach

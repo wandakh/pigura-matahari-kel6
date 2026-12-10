@@ -54,7 +54,9 @@
             @if ($pesanan->status === 'menunggu_konfirmasi')
                 <form method="POST"
                       action="{{ route('pesanan.saya.batal', $pesanan) }}"
-                      onsubmit="return confirm('Batalkan pesanan {{ $pesanan->no_nota }}?')">
+                      data-confirm-title="Batalkan Pesanan {{ $pesanan->no_nota }}?"
+                      data-confirm="Pengajuan pesanan daring ini akan dibatalkan."
+                      data-confirm-label="Batalkan Pesanan">
                     @csrf
                     @method('PATCH')
                     <x-ui.button type="submit" variant="danger" size="sm">Batalkan Pesanan</x-ui.button>
@@ -158,10 +160,27 @@
         <aside class="lg:col-span-5">
             @if ($pesanan->status === 'menunggu_konfirmasi')
                 <x-ui.card padding="lg">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Menunggu Konfirmasi Toko</h2>
+                    <x-ui.badge variant="outline">Langkah 2 dari 3</x-ui.badge>
+                    <h2 class="mt-3 text-[18px] font-semibold tracking-display text-ink-black">Menunggu Konfirmasi Toko</h2>
                     <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.5]">
-                        Karyawan Pigura Matahari sedang memeriksa pengajuan Anda. Setelah dikonfirmasi, form pembayaran QRIS statis dan transfer bank akan terbuka otomatis di sini.
+                        Karyawan Pigura Matahari sedang memeriksa pengajuan Anda. Begitu pesanan dikonfirmasi, form pilih metode pembayaran dan unggah bukti akan muncul otomatis di kotak ini.
                     </p>
+
+                    <div class="mt-5 pt-4 border-t border-faint-border space-y-2.5 text-[13px] tracking-body">
+                        <p class="font-medium text-ink-black">Metode Pembayaran yang Tersedia:</p>
+                        @if ($akunPembayaran->isEmpty())
+                            <p class="text-[12px] text-muted-gray">Rekening bank / QRIS belum diaktifkan oleh pemilik toko.</p>
+                        @else
+                            <div class="flex flex-wrap gap-2">
+                                @if ($akunPembayaran->contains('metode', 'qris'))
+                                    <x-ui.badge variant="neutral">QRIS Statis</x-ui.badge>
+                                @endif
+                                @if ($akunPembayaran->contains('metode', 'transfer'))
+                                    <x-ui.badge variant="neutral">Transfer Bank</x-ui.badge>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
                 </x-ui.card>
             @elseif ($pesanan->pembayaran->contains('status', 'menunggu_verifikasi'))
                 <x-ui.card padding="lg">
@@ -201,17 +220,27 @@
                                     <option value="pelunasan" @selected(old('jenis', $sudahAdaBayarAktif ? 'pelunasan' : 'dp') === 'pelunasan')>Pelunasan Penuh</option>
                                 </x-ui.select>
 
-                                <x-ui.select name="metode" label="Metode" required>
+                                @php
+                                    $metodeDefault = $akunPembayaran->contains('metode', 'qris') ? 'qris' : 'transfer';
+                                    $metodeTerpilih = old('metode', $metodeDefault);
+                                @endphp
+                                <x-ui.select name="metode" label="Metode Pembayaran" required>
                                     @if ($akunPembayaran->contains('metode', 'qris'))
-                                        <option value="qris" @selected(old('metode', 'qris') === 'qris')>QRIS Statis</option>
+                                        <option value="qris" @selected($metodeTerpilih === 'qris')>QRIS Statis</option>
                                     @endif
                                     @if ($akunPembayaran->contains('metode', 'transfer'))
-                                        <option value="transfer" @selected(old('metode') === 'transfer')>Transfer Bank</option>
+                                        <option value="transfer" @selected($metodeTerpilih === 'transfer')>Transfer Bank</option>
                                     @endif
                                 </x-ui.select>
                             </div>
 
-                            <x-ui.select name="akun_pembayaran_id" label="Tujuan Pembayaran" required></x-ui.select>
+                            <x-ui.select name="akun_pembayaran_id" label="Tujuan Pembayaran" data-old="{{ old('akun_pembayaran_id') }}" required>
+                                @foreach ($akunPembayaran->where('metode', $metodeTerpilih) as $ak)
+                                    <option value="{{ $ak->id }}" @selected((string) old('akun_pembayaran_id') === (string) $ak->id)>
+                                        {{ $ak->metode === 'transfer' ? "{$ak->nama_bank} — {$ak->no_rekening} ({$ak->atas_nama})" : "QRIS — {$ak->atas_nama}" }}
+                                    </option>
+                                @endforeach
+                            </x-ui.select>
 
                             <!-- Panel Dinamis: Gambar QRIS Statis atau Info Rekening -->
                             <div id="info-tujuan-bayar" class="rounded-[20px] bg-canvas-mist p-5 text-center space-y-3"></div>
@@ -320,13 +349,16 @@
         const syncAkunOptions = () => {
             const metode = metodeEl?.value;
             const cocok = semuaAkun.filter((a) => a.metode === metode);
+            const sebelumnya = akunEl.dataset.old || akunEl.value;
             akunEl.innerHTML = '';
             cocok.forEach((a) => {
                 const opt = document.createElement('option');
                 opt.value = a.id;
                 opt.textContent = a.metode === 'transfer' ? `${a.nama_bank} — ${a.no_rekening} (${a.atas_nama})` : `QRIS — ${a.atas_nama}`;
+                if (String(a.id) === String(sebelumnya)) opt.selected = true;
                 akunEl.appendChild(opt);
             });
+            akunEl.dataset.old = '';
             renderInfoAkun();
         };
 
