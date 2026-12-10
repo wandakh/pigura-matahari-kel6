@@ -18,9 +18,14 @@ class LaporanController extends Controller
     //   $rekap                                        koleksi [periode, omzet, pengeluaran, selisih] urut periode
     public function index(Request $request)
     {
+        $aturanSampai = ['nullable', 'date'];
+        if ($request->filled('dari')) {
+            $aturanSampai[] = 'after_or_equal:dari';
+        }
+
         $data = $request->validate([
             'dari'   => ['nullable', 'date'],
-            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+            'sampai' => $aturanSampai,
             'per'    => ['nullable', 'in:hari,minggu,bulan'],
         ]);
 
@@ -39,7 +44,7 @@ class LaporanController extends Controller
             default  => '%Y-%m-%d',
         };
         $rekap = (clone $harian)
-            ->selectRaw("DATE_FORMAT(tanggal, '$format') as periode, SUM(pemasukan) as omzet, SUM(pengeluaran) as pengeluaran")
+            ->selectRaw('DATE_FORMAT(tanggal, ?) as periode, SUM(pemasukan) as omzet, SUM(pengeluaran) as pengeluaran', [$format])
             ->groupBy('periode')->orderBy('periode')->get()
             ->map(fn ($r) => [
                 'periode'     => $r->periode,

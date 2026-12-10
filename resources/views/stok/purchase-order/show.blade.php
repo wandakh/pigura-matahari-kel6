@@ -31,7 +31,7 @@
         <x-slot:actions>
             <x-ui.badge variant="accent">{{ str_replace('_', ' ', ucfirst($po->status)) }}</x-ui.badge>
             @if ($waLink)
-                <x-ui.button href="{{ $waLink }}" target="_blank" rel="noopener" variant="secondary" size="sm">
+                <x-ui.button href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
                     Kirim Pesan WA ke Distributor
                 </x-ui.button>
             @endif
@@ -125,8 +125,28 @@
                             <option value="dikonfirmasi">Tersedia &amp; Dikonfirmasi</option>
                             <option value="tidak_tersedia">Barang Tidak Tersedia</option>
                         </x-ui.select>
-                        <div id="wrap-jadwal">
+                        <div id="wrap-jadwal" class="space-y-4">
                             <x-ui.input name="jadwal_kirim" label="Jadwal Pengiriman" type="date" />
+                            @if ($po->detail->isNotEmpty())
+                                <div class="space-y-3 pt-1">
+                                    <p class="text-[12px] font-medium text-ink-black pl-2">Harga Kesepakatan per Item (Opsional)</p>
+                                    @foreach ($po->detail as $d)
+                                        @php
+                                            $namaItem = $d->bahanBaku
+                                                ? $d->bahanBaku->nama . ' (' . $d->jumlah . ' ' . $d->bahanBaku->satuan . ')'
+                                                : 'Pigura Standar ' . ($d->piguraStandar?->ukuran ?? '-') . ' (' . $d->jumlah . ' pcs)';
+                                        @endphp
+                                        <x-ui.input
+                                            name="harga_kesepakatan[{{ $d->id }}]"
+                                            :label="$namaItem"
+                                            type="number"
+                                            min="0"
+                                            step="1"
+                                            :value="$d->harga_kesepakatan !== null ? (int) round((float) $d->harga_kesepakatan) : ''"
+                                            placeholder="Masukkan harga kesepakatan (Rp)" />
+                                    @endforeach
+                                </div>
+                            @endif
                         </div>
                         <div id="wrap-catatan" class="hidden">
                             <x-ui.textarea name="catatan_distributor" label="Alasan / Catatan Distributor" rows="2" placeholder="Contoh: Stok batangan fiber kosong sampai pekan depan" />

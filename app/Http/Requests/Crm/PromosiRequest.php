@@ -13,11 +13,16 @@ class PromosiRequest extends FormRequest
 
     public function rules(): array
     {
+        $aturanSelesai = ['nullable', 'date'];
+        if ($this->filled('mulai')) {
+            $aturanSelesai[] = 'after_or_equal:mulai';
+        }
+
         return [
             'judul'   => ['required', 'string', 'max:150'],
             'isi'     => ['nullable', 'string'],
             'mulai'   => ['nullable', 'date'],
-            'selesai' => ['nullable', 'date', 'after_or_equal:mulai'], // sejalan dengan CHECK ck_promosi_tanggal
+            'selesai' => $aturanSelesai,
         ];
     }
 }

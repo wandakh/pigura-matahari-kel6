@@ -5,41 +5,14 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Akun Pemilik
-        User::updateOrCreate(
-            ['username' => 'pemilik'],
-            [
-                'nama' => 'Pemilik Pigura Matahari',
-                'password' => Hash::make('password123'),
-                'role' => 'pemilik',
-            ]
-        );
-
-        // 2. Akun Karyawan
-        User::updateOrCreate(
-            ['username' => 'karyawan1'],
-            [
-                'nama' => 'Staf Toko 1',
-                'password' => Hash::make('password123'),
-                'role' => 'karyawan',
-            ]
-        );
-
-        // 3. Akun Pelanggan + Profil Pelanggan
-        $userPelanggan = User::updateOrCreate(
-            ['username' => 'pelanggan1'],
-            [
-                'nama' => 'Budi Santoso',
-                'password' => Hash::make('password123'),
-                'role' => 'pelanggan',
-            ]
-        );
+        $this->seedUser('pemilik', 'Pemilik Pigura Matahari', 'pemilik');
+        $this->seedUser('karyawan1', 'Staf Toko 1', 'karyawan');
+        $userPelanggan = $this->seedUser('pelanggan1', 'Budi Santoso', 'pelanggan');
 
         DB::table('pelanggan')->updateOrInsert(
             ['user_id' => $userPelanggan->id],
@@ -50,5 +23,18 @@ class DatabaseSeeder extends Seeder
                 'alamat' => 'Purwokerto',
             ]
         );
+    }
+
+    // role sengaja tidak masuk $fillable User, jadi di-set eksplisit saat seeding.
+    private function seedUser(string $username, string $nama, string $role): User
+    {
+        $user = User::firstOrNew(['username' => $username]);
+        $user->nama = $nama;
+        $user->password = 'password123';
+        $user->role = $role;
+        $user->aktif = true;
+        $user->save();
+
+        return $user;
     }
 }

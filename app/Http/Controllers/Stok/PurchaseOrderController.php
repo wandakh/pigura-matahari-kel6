@@ -125,16 +125,44 @@ class PurchaseOrderController extends Controller
         return $this->pindahStatus($purchaseOrder, 'draft', 'terkirim', [], 'PO dikirim ke distributor.');
     }
 
-    // terkirim -> dikonfirmasi (jadwal kirim wajib) atau tidak_tersedia (alasan wajib)
+    // terkirim -> dikonfirmasi (jadwal kirim wajib; harga_kesepakatan opsional per detail PO) atau tidak_tersedia
     public function balasan(Request $request, PurchaseOrder $purchaseOrder)
     {
         $hasil = $request->validate(['hasil' => ['required', 'in:dikonfirmasi,tidak_tersedia']])['hasil'];
 
         if ($hasil === 'dikonfirmasi') {
-            $extra = $request->validate(['jadwal_kirim' => ['required', 'date']]);
-        } else {
-            $extra = $request->validate(['catatan_distributor' => ['required', 'string']]);
+            $validated = $request->validate([
+                'jadwal_kirim'        => ['required', 'date'],
+                'harga_kesepakatan'   => ['nullable', 'array'],
+                'harga_kesepakatan.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            ]);
+
+            if ($purchaseOrder->status !== 'terkirim') {
+                return back()->withErrors(['status' => "Perpindahan ke dikonfirmasi hanya bisa dari status terkirim (sekarang: {$purchaseOrder->status})."]);
+            }
+
+            DB::transaction(function () use ($purchaseOrder, $validated): void {
+                $purchaseOrder->forceFill([
+                    'jadwal_kirim' => $validated['jadwal_kirim'],
+                    'status'       => 'dikonfirmasi',
+                ])->save();
+
+                foreach ($validated['harga_kesepakatan'] ?? [] as $detailId => $harga) {
+                    if ($harga === null || $harga === '') {
+                        continue;
+                    }
+
+                    DB::table('detail_po')
+                        ->where('id', (int) $detailId)
+                        ->where('po_id', $purchaseOrder->id)
+                        ->update(['harga_kesepakatan' => $harga]);
+                }
+            });
+
+            return redirect()->route('stok.purchase-order.show', $purchaseOrder)->with('sukses', 'Balasan distributor dicatat.');
         }
+
+        $extra = $request->validate(['catatan_distributor' => ['required', 'string']]);
 
         return $this->pindahStatus($purchaseOrder, 'terkirim', $hasil, $extra, 'Balasan distributor dicatat.');
     }

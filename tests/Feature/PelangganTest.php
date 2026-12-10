@@ -105,4 +105,21 @@ class PelangganTest extends TestCase
 
         $this->assertDatabaseHas('sumber_info', ['id' => $sumberId]);
     }
+
+    public function test_ubah_nama_pelanggan_daring_menyinkronkan_nama_user(): void
+    {
+        $user = $this->buatPelangganDenganAkun('Nama Lama ' . uniqid());
+        $pelangganId = DB::table('pelanggan')->where('user_id', $user->id)->value('id');
+        $namaBaru = 'Nama Baru ' . uniqid();
+
+        $this->actingAs($this->buatUser('karyawan'))
+            ->put(route('crm.pelanggan.update', $pelangganId), [
+                'nama'  => $namaBaru,
+                'jenis' => 'individu',
+            ])
+            ->assertRedirect(route('crm.pelanggan.index'));
+
+        $this->assertDatabaseHas('pelanggan', ['id' => $pelangganId, 'nama' => $namaBaru]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'nama' => $namaBaru]);
+    }
 }

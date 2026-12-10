@@ -143,4 +143,24 @@ class PurchaseOrderTest extends TestCase
         ])->assertSessionHasErrors('status');
         $this->assertDatabaseHas('purchase_order', ['id' => $id, 'status' => 'draft']);
     }
+
+    public function test_konfirmasi_balasan_po_bisa_mengisi_harga_kesepakatan_untuk_riwayat_harga(): void
+    {
+        [$pemilik, $poId] = $this->buatPo('terkirim');
+        $bahan = $this->idBahan('Kaca');
+        $detailId = DB::table('detail_po')->insertGetId([
+            'po_id'         => $poId,
+            'bahan_baku_id' => $bahan,
+            'jumlah'        => 12,
+        ]);
+
+        $this->actingAs($pemilik)->patch(route('stok.purchase-order.balasan', $poId), [
+            'hasil'             => 'dikonfirmasi',
+            'jadwal_kirim'      => today()->addDays(2)->toDateString(),
+            'harga_kesepakatan' => [$detailId => 45000],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('purchase_order', ['id' => $poId, 'status' => 'dikonfirmasi']);
+        $this->assertEquals(45000, DB::table('detail_po')->where('id', $detailId)->value('harga_kesepakatan'));
+    }
 }
