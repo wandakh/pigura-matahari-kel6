@@ -59,7 +59,7 @@
 </section>
 
 <!-- Ringkasan Status Singkat (3 KPI Seimbang) -->
-<section class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8" aria-label="Ringkasan pesanan Anda">
+<section class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-7" aria-label="Ringkasan pesanan Anda">
     <x-ui.stat-card
         label="Sedang Diproses"
         :value="$ring['berjalan'] . ' pesanan'"
@@ -79,193 +79,236 @@
         :highlight="$ring['sisa_tagihan'] > 0" />
 </section>
 
-<!-- Blok Utama: Pelacakan Progres Pesanan Langsung di Dashboard -->
-<section class="mb-10" aria-labelledby="heading-lacak-pesanan">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div class="flex items-center gap-2">
-            <h2 id="heading-lacak-pesanan" class="text-[20px] font-semibold tracking-display text-ink-black">
-                Progres Pesanan Anda
-            </h2>
-            <svg class="w-4 h-4 text-ink-black mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+<!-- Sorotan Promosi Aktif (Langsung Tampil di Bagian Atas Dashboard Pelanggan) -->
+@if ($promosiAktif->isNotEmpty())
+    <section class="mb-8" aria-labelledby="heading-promo-dashboard">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+                <h2 id="heading-promo-dashboard" class="text-[20px] font-semibold tracking-display text-ink-black">
+                    Promo Aktif Hari Ini
+                </h2>
+                <svg class="w-4 h-4 text-ink-black mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </div>
+            <a href="{{ route('crm.promosi-aktif') }}" class="text-[13px] font-medium tracking-body text-shop-violet hover:underline">
+                Lihat semua promo
+            </a>
         </div>
-        <a href="{{ route('pesanan.saya.index') }}" class="text-[13px] font-medium tracking-body text-shop-violet hover:underline">
-            Lihat semua riwayat pesanan
-        </a>
-    </div>
 
-    @if ($pesananList->isEmpty())
-        @if ($ring['selesai'] > 0)
-            <x-ui.empty-state
-                title="Tidak ada pesanan yang sedang berjalan"
-                description="Semua pesanan Anda sudah diterima dan tersimpan rapi di riwayat Pesanan Saya.">
-                <x-slot:action>
-                    <x-ui.button href="{{ route('pesanan.saya.index') }}" variant="secondary">Lihat Riwayat Pesanan</x-ui.button>
-                    <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary">Pesan Bingkai Baru</x-ui.button>
-                </x-slot:action>
-            </x-ui.empty-state>
-        @else
-            <x-ui.empty-state
-                title="Belum ada pesanan bingkai"
-                description="Jelajahi katalog model pigura terlebih dahulu atau langsung ajukan pesanan bingkai standar maupun ukuran custom.">
-                <x-slot:action>
-                    <x-ui.button href="{{ route('crm.katalog') }}" variant="secondary">Lihat Katalog</x-ui.button>
-                    <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary">Buat Pesanan Pertama</x-ui.button>
-                </x-slot:action>
-            </x-ui.empty-state>
-        @endif
-    @else
-        <div class="space-y-4">
-            @foreach ($pesananList as $p)
-                @php
-                    $info = $tahapPesanan($p->status);
-                    $tag = $tagihanMap->get($p->id);
-                    $totalHarga = (float) ($tag->total_harga ?? 0);
-                    $sisaTag = (float) ($tag->sisa_tagihan ?? 0);
-                    $menungguVerif = $p->pembayaran->contains('status', 'menunggu_verifikasi');
-                    $perluBayar = in_array($p->status, \App\Services\PesananService::STATUS_BISA_BAYAR, true)
-                        && $sisaTag > 0
-                        && ! $menungguVerif;
-                    $ringkasItem = $p->detail
-                        ->map(fn ($d) => ($d->modelPigura?->nama ?? 'Bingkai') . ' × ' . $d->jumlah)
-                        ->take(2)
-                        ->implode(', ');
-                    if ($p->detail->count() > 2) {
-                        $ringkasItem .= ' +' . ($p->detail->count() - 2) . ' lainnya';
-                    }
-                @endphp
-
-                <article class="surface-card p-6 sm:p-7">
-                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div class="min-w-0">
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <span class="text-[17px] font-semibold tracking-display text-ink-black tabular-nums">{{ $p->no_nota }}</span>
-                                <x-ui.badge :variant="$info['variant']">{{ $info['label'] }}</x-ui.badge>
-                                @if ($menungguVerif)
-                                    <x-ui.badge variant="outline">Bukti Diverifikasi Toko</x-ui.badge>
-                                @elseif ($sisaTag <= 0 && $p->status !== 'dibatalkan' && $totalHarga > 0)
-                                    <x-ui.badge variant="success">Lunas</x-ui.badge>
-                                @endif
-                            </div>
-
-                            <p class="mt-2 text-[14px] tracking-body text-slate-ink">
-                                {{ $ringkasItem ?: 'Pesanan bingkai ' . $p->jenis }}
-                                <span class="text-muted-gray">&middot; {{ ucfirst($p->jenis) }} &middot; {{ \Illuminate\Support\Carbon::parse($p->tanggal_pesan)->locale('id')->translatedFormat('d M Y') }}</span>
-                            </p>
-                            <p class="mt-1 text-[13px] tracking-body-sm text-muted-gray">
-                                {{ $info['ket'] }}
-                                @if ($p->status === 'diambil_diantar' && $p->tgl_penyerahan)
-                                    <span class="text-slate-ink"> · Diterima {{ \Illuminate\Support\Carbon::parse($p->tgl_penyerahan)->locale('id')->translatedFormat('d M Y, H:i') }}</span>
-                                @elseif ($p->target_selesai && ! in_array($p->status, ['diambil_diantar', 'dibatalkan'], true))
-                                    <span class="text-slate-ink"> · Target selesai {{ \Illuminate\Support\Carbon::parse($p->target_selesai)->locale('id')->translatedFormat('d M Y') }}</span>
-                                @endif
-                            </p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-3 shrink-0 lg:text-right">
-                            <div class="mr-1">
-                                <p class="text-[11px] tracking-body-sm text-muted-gray">
-                                    {{ $sisaTag > 0 && $p->status !== 'dibatalkan' ? 'Sisa Tagihan' : 'Total Pesanan' }}
-                                </p>
-                                <p class="text-[17px] font-semibold tracking-display text-ink-black tabular-nums">
-                                    {{ $rp($sisaTag > 0 && $p->status !== 'dibatalkan' ? $sisaTag : $totalHarga) }}
-                                </p>
-                            </div>
-
-                            @if ($perluBayar)
-                                <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
-                                    Bayar Sekarang
-                                </x-ui.button>
-                            @elseif ($p->status === 'selesai' && $sisaTag <= 0)
-                                <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
-                                    Konfirmasi Diterima
-                                </x-ui.button>
-                            @else
-                                <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="secondary" size="sm">
-                                    Detail &amp; Lacak
-                                </x-ui.button>
+        <div class="grid grid-cols-1 {{ $promosiAktif->count() === 1 ? '' : ($promosiAktif->count() === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3') }} gap-4">
+            @foreach ($promosiAktif as $promo)
+                <article class="surface-card pm-hover-card p-5 flex flex-col justify-between gap-4 border-shop-violet/25">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-shop-violet/12 text-ink-black font-semibold px-3 py-1 text-[12px] tracking-body-sm">
+                                <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
+                                {{ $promo->labelPotongan() }}
+                            </span>
+                            @if ($promo->selesai)
+                                <span class="text-[11px] tracking-body-sm text-muted-gray">
+                                    s.d. {{ \Illuminate\Support\Carbon::parse($promo->selesai)->locale('id')->translatedFormat('d M Y') }}
+                                </span>
                             @endif
                         </div>
+
+                        <h3 class="mt-3 text-[16px] font-semibold tracking-display text-ink-black leading-[1.25]">
+                            {{ $promo->judul }}
+                        </h3>
+                        <p class="mt-1 text-[12px] font-medium text-shop-violet">
+                            {{ $promo->labelCakupan() }}
+                        </p>
+                        @if ($promo->isi)
+                            <p class="mt-1.5 text-[13px] text-muted-gray line-clamp-2 leading-[1.45]">
+                                {{ $promo->isi }}
+                            </p>
+                        @endif
                     </div>
 
-                    @if ($p->status !== 'dibatalkan')
-                        <!-- Stepper Progres 5 Tahap (Diajukan -> Diterima -> Dikerjakan -> Siap Diambil -> Barang Diterima) -->
-                        <div class="mt-5 pt-5 border-t border-faint-border">
-                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
-                                @foreach ($langkahLabel as $no => $namaLangkah)
-                                    @php
-                                        $sudahLewat = $info['step'] > $no || $p->status === 'diambil_diantar';
-                                        $sedangIni = $info['step'] === $no && $p->status !== 'diambil_diantar';
-                                    @endphp
-                                    <div>
-                                        <div class="h-1.5 rounded-full overflow-hidden bg-faint-border">
-                                            <div class="h-full rounded-full transition-all {{ $sudahLewat ? 'w-full bg-signal-success' : ($sedangIni ? 'w-full bg-shop-violet' : 'w-0') }}"></div>
-                                        </div>
-                                        <p class="mt-2 text-[11px] sm:text-[12px] tracking-body-sm {{ $sedangIni ? 'font-semibold text-ink-black' : ($sudahLewat ? 'font-medium text-signal-success' : 'text-muted-gray') }}">
-                                            {{ $no }}. {{ $namaLangkah }}
-                                        </p>
-                                    </div>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                    <div class="pt-3 border-t border-faint-border flex items-center justify-between gap-3">
+                        <a href="{{ route('pesanan.saya.create', ['promosi_id' => $promo->id]) }}"
+                           class="inline-flex items-center gap-1.5 rounded-full bg-ink-black hover:bg-slate-ink text-pure-white px-4 py-2 text-[12px] font-medium tracking-body-sm transition active:scale-[0.985]">
+                            <span>Gunakan Promo</span>
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                        </a>
+                        <a href="{{ route('crm.promosi-aktif') }}" class="text-[12px] font-medium text-muted-gray hover:text-ink-black transition">
+                            Detail
+                        </a>
+                    </div>
                 </article>
             @endforeach
         </div>
-    @endif
-</section>
+    </section>
+@endif
 
-<!-- Baris Bawah Seimbang: Promo Aktif & Pintasan Ringkas -->
-<section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-    <x-ui.card class="lg:col-span-7" padding="md">
+<!-- Blok Utama: Pelacakan Progres Pesanan Langsung di Dashboard (Satu Wadah Kartu Konsisten) -->
+<section class="mb-10" aria-labelledby="heading-lacak-pesanan">
+    <x-ui.card padding="md">
         <x-slot:header>
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-[17px] font-semibold tracking-display text-ink-black">Promosi Berlangsung</h2>
-                    <p class="mt-0.5 text-[12px] text-muted-gray">Penawaran aktif yang bisa Anda manfaatkan hari ini.</p>
+                    <h2 id="heading-lacak-pesanan" class="text-[18px] sm:text-[20px] font-semibold tracking-display text-ink-black">
+                        Progres Pesanan Anda
+                    </h2>
+                    <p class="mt-0.5 text-[12px] text-muted-gray">
+                        Daftar pesanan yang masih berjalan atau menunggu konfirmasi diterima.
+                    </p>
                 </div>
-                <a href="{{ route('crm.promosi-aktif') }}" class="text-[12px] font-medium text-shop-violet hover:underline shrink-0">
-                    Semua Promo
+                <a href="{{ route('pesanan.saya.index') }}" class="text-[13px] font-medium tracking-body text-shop-violet hover:underline shrink-0">
+                    Lihat semua riwayat pesanan
                 </a>
             </div>
         </x-slot:header>
 
-        @if ($promosiAktif->isEmpty())
-            <p class="text-[14px] text-muted-gray py-2">Belum ada promosi khusus hari ini. Cek katalog untuk melihat harga terbaru.</p>
-        @else
-            <div class="space-y-3">
-                @foreach ($promosiAktif as $promo)
-                    <div class="rounded-[20px] bg-surface-alt border border-faint-border px-4 py-3.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <p class="text-[14px] font-semibold text-ink-black">{{ $promo->judul }}</p>
-                            <x-ui.badge variant="accent">Aktif</x-ui.badge>
-                        </div>
-                        @if ($promo->isi)
-                            <p class="mt-1 text-[13px] text-muted-gray line-clamp-2">{{ $promo->isi }}</p>
-                        @endif
+        @if ($pesananList->isEmpty())
+            <div class="rounded-[20px] bg-surface-alt border border-faint-border px-6 py-10 text-center">
+                <div class="w-12 h-12 rounded-[16px] bg-pure-white border border-faint-border mx-auto flex items-center justify-center text-ink-black shadow-pill">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+                </div>
+                @if ($ring['selesai'] > 0)
+                    <h3 class="mt-4 text-[17px] font-semibold tracking-display text-ink-black">
+                        Tidak ada pesanan yang sedang berjalan
+                    </h3>
+                    <p class="mt-1.5 text-[13px] tracking-body text-muted-gray max-w-[440px] mx-auto leading-[1.5]">
+                        Semua pesanan Anda sudah diterima dan tersimpan rapi di riwayat Pesanan Saya.
+                    </p>
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                        <x-ui.button href="{{ route('pesanan.saya.index') }}" variant="secondary" size="sm">Lihat Riwayat Pesanan</x-ui.button>
+                        <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary" size="sm">Pesan Bingkai Baru</x-ui.button>
                     </div>
+                @else
+                    <h3 class="mt-4 text-[17px] font-semibold tracking-display text-ink-black">
+                        Belum ada pesanan bingkai
+                    </h3>
+                    <p class="mt-1.5 text-[13px] tracking-body text-muted-gray max-w-[440px] mx-auto leading-[1.5]">
+                        Jelajahi katalog model pigura terlebih dahulu atau langsung ajukan pesanan bingkai standar maupun ukuran custom.
+                    </p>
+                    <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                        <x-ui.button href="{{ route('crm.katalog') }}" variant="secondary" size="sm">Lihat Katalog</x-ui.button>
+                        <x-ui.button href="{{ route('pesanan.saya.create') }}" variant="primary" size="sm">Buat Pesanan Pertama</x-ui.button>
+                    </div>
+                @endif
+            </div>
+        @else
+            <div class="space-y-3.5">
+                @foreach ($pesananList as $p)
+                    @php
+                        $info = $tahapPesanan($p->status);
+                        $tag = $tagihanMap->get($p->id);
+                        $totalHarga = (float) ($tag->total_harga ?? 0);
+                        $sisaTag = (float) ($tag->sisa_tagihan ?? 0);
+                        $menungguVerif = $p->pembayaran->contains('status', 'menunggu_verifikasi');
+                        $perluBayar = in_array($p->status, \App\Services\PesananService::STATUS_BISA_BAYAR, true)
+                            && $sisaTag > 0
+                            && ! $menungguVerif;
+                        $ringkasItem = $p->detail
+                            ->map(fn ($d) => ($d->modelPigura?->nama ?? 'Bingkai') . ' × ' . $d->jumlah)
+                            ->take(2)
+                            ->implode(', ');
+                        if ($p->detail->count() > 2) {
+                            $ringkasItem .= ' +' . ($p->detail->count() - 2) . ' lainnya';
+                        }
+                    @endphp
+
+                    <article class="rounded-[20px] bg-surface-alt border border-faint-border p-5 sm:p-6 transition-colors hover:border-cool-stone/80">
+                        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="text-[17px] font-semibold tracking-display text-ink-black tabular-nums">{{ $p->no_nota }}</span>
+                                    <x-ui.badge :variant="$info['variant']">{{ $info['label'] }}</x-ui.badge>
+                                    @if ($menungguVerif)
+                                        <x-ui.badge variant="outline">Bukti Diverifikasi Toko</x-ui.badge>
+                                    @elseif ($sisaTag <= 0 && $p->status !== 'dibatalkan' && $totalHarga > 0)
+                                        <x-ui.badge variant="success">Lunas</x-ui.badge>
+                                    @endif
+                                </div>
+
+                                <p class="mt-2 text-[14px] tracking-body text-slate-ink">
+                                    {{ $ringkasItem ?: 'Pesanan bingkai ' . $p->jenis }}
+                                    <span class="text-muted-gray">&middot; {{ ucfirst($p->jenis) }} &middot; {{ \Illuminate\Support\Carbon::parse($p->tanggal_pesan)->locale('id')->translatedFormat('d M Y') }}</span>
+                                </p>
+                                <p class="mt-1 text-[13px] tracking-body-sm text-muted-gray">
+                                    {{ $info['ket'] }}
+                                    @if ($p->status === 'diambil_diantar' && $p->tgl_penyerahan)
+                                        <span class="text-slate-ink"> · Diterima {{ \Illuminate\Support\Carbon::parse($p->tgl_penyerahan)->locale('id')->translatedFormat('d M Y, H:i') }}</span>
+                                    @elseif ($p->target_selesai && ! in_array($p->status, ['diambil_diantar', 'dibatalkan'], true))
+                                        <span class="text-slate-ink"> · Target selesai {{ \Illuminate\Support\Carbon::parse($p->target_selesai)->locale('id')->translatedFormat('d M Y') }}</span>
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 shrink-0 lg:text-right">
+                                <div class="mr-1">
+                                    <p class="text-[11px] tracking-body-sm text-muted-gray">
+                                        {{ $sisaTag > 0 && $p->status !== 'dibatalkan' ? 'Sisa Tagihan' : 'Total Pesanan' }}
+                                    </p>
+                                    <p class="text-[17px] font-semibold tracking-display text-ink-black tabular-nums">
+                                        {{ $rp($sisaTag > 0 && $p->status !== 'dibatalkan' ? $sisaTag : $totalHarga) }}
+                                    </p>
+                                </div>
+
+                                @if ($perluBayar)
+                                    <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
+                                        Bayar Sekarang
+                                    </x-ui.button>
+                                @elseif ($p->status === 'selesai' && $sisaTag <= 0)
+                                    <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="primary" size="sm">
+                                        Konfirmasi Diterima
+                                    </x-ui.button>
+                                @else
+                                    <x-ui.button href="{{ route('pesanan.saya.show', $p) }}" variant="secondary" size="sm">
+                                        Detail &amp; Lacak
+                                    </x-ui.button>
+                                @endif
+                            </div>
+                        </div>
+
+                        @if ($p->status !== 'dibatalkan')
+                            <!-- Stepper Progres 5 Tahap (Diajukan -> Diterima -> Dikerjakan -> Siap Diambil -> Barang Diterima) -->
+                            <div class="mt-5 pt-4 border-t border-faint-border">
+                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
+                                    @foreach ($langkahLabel as $no => $namaLangkah)
+                                        @php
+                                            $sudahLewat = $info['step'] > $no || $p->status === 'diambil_diantar';
+                                            $sedangIni = $info['step'] === $no && $p->status !== 'diambil_diantar';
+                                        @endphp
+                                        <div>
+                                            <div class="h-1.5 rounded-full overflow-hidden bg-faint-border">
+                                                <div class="h-full rounded-full transition-all {{ $sudahLewat ? 'w-full bg-signal-success' : ($sedangIni ? 'w-full bg-shop-violet' : 'w-0') }}"></div>
+                                            </div>
+                                            <p class="mt-2 text-[11px] sm:text-[12px] tracking-body-sm {{ $sedangIni ? 'font-semibold text-ink-black' : ($sudahLewat ? 'font-medium text-signal-success' : 'text-muted-gray') }}">
+                                                {{ $no }}. {{ $namaLangkah }}
+                                            </p>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                    </article>
                 @endforeach
             </div>
         @endif
     </x-ui.card>
+</section>
 
-    <x-ui.card class="lg:col-span-5" padding="md">
+<!-- Pintasan Ringkas Layanan Pelanggan -->
+<section aria-label="Menu cepat pelanggan">
+    <x-ui.card padding="md">
         <x-slot:header>
             <h2 class="text-[17px] font-semibold tracking-display text-ink-black">Menu Cepat</h2>
             <p class="mt-0.5 text-[12px] text-muted-gray">Akses layanan pelanggan lainnya.</p>
         </x-slot:header>
 
-        <div class="space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <a href="{{ route('crm.katalog') }}" class="flex items-center justify-between rounded-[16px] bg-surface-alt border border-faint-border px-4 py-3 text-[14px] font-medium text-ink-black hover:bg-canvas-mist transition-colors">
-                <span>Katalog Model &amp; Warna Pigura</span>
-                <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                <span>Katalog Model &amp; Warna</span>
+                <svg class="w-4 h-4 text-muted-gray shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </a>
             <a href="{{ route('pesanan.saya.index') }}" class="flex items-center justify-between rounded-[16px] bg-surface-alt border border-faint-border px-4 py-3 text-[14px] font-medium text-ink-black hover:bg-canvas-mist transition-colors">
-                <span>Semua Riwayat Pesanan Saya</span>
-                <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                <span>Riwayat Pesanan Saya</span>
+                <svg class="w-4 h-4 text-muted-gray shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </a>
             <a href="{{ route('crm.profil.edit') }}" class="flex items-center justify-between rounded-[16px] bg-surface-alt border border-faint-border px-4 py-3 text-[14px] font-medium text-ink-black hover:bg-canvas-mist transition-colors">
-                <span>Pengaturan Profil &amp; Kata Sandi</span>
-                <svg class="w-4 h-4 text-muted-gray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                <span>Profil &amp; Kata Sandi</span>
+                <svg class="w-4 h-4 text-muted-gray shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
             </a>
         </div>
     </x-ui.card>
