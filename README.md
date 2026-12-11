@@ -1,4 +1,3 @@
-
 # Sistem Informasi Operasional Pigura Matahari
 
 Aplikasi web berbasis Laravel untuk mengelola operasional harian **Pigura Matahari Purwokerto** (Proyek Kelompok 6). Aplikasi ini menyatukan pencatatan pesanan toko maupun daring, verifikasi pembayaran, pengelolaan stok pigura standar dan bahan baku, pengadaan ke distributor (*Purchase Order*), hingga laporan keuangan serta pengingat perawatan mesin dalam satu sistem berbasis peran (*role-based access control*).
@@ -12,25 +11,25 @@ Aplikasi membagi akses ke dalam tiga peran (`pemilik`, `karyawan`, dan `pelangga
 ### 1. Pemilik (`pemilik`)
 Memiliki akses penuh ke seluruh modul manajerial, master data, dan operasional:
 - **Beranda Eksekutif**: Grafik omzet 7 hari & 30 hari, ringkasan pemasukan/pengeluaran harian, mingguan, dan bulanan, rincian pemasukan per metode bayar, total sisa tagihan belum lunas, serta ringkasan peringatan operasional.
-- **Keuangan & Perawatan Mesin**: Dashboard keuangan, laporan keuangan, pencatatan pengeluaran operasional, pengelolaan jadwal perawatan berkala (tambah, ubah, aktif/nonaktif), serta konfirmasi dan riwayat perawatan.
+- **Keuangan & Perawatan Mesin**: Dashboard keuangan, laporan keuangan, pencatatan pengeluaran operasional (termasuk pencatatan pengeluaran bahan baku otomatis dari penerimaan PO), pengelolaan jadwal perawatan berkala (tambah, ubah, aktif/nonaktif), serta konfirmasi dan riwayat perawatan.
 - **Pesanan & Pembayaran**: Seluruh akses operasional pesanan staf ditambah pengelolaan master **Akun Pembayaran** (rekening transfer bank & QRIS statis).
-- **Stok & Pengadaan**: Seluruh akses gudang staf ditambah pengelolaan **Purchase Order** (buat, edit, kirim ke distributor, catat balasan, tandai dikirim) dan laporan **Riwayat Harga Beli**.
-- **CRM & Manajemen Tim**: Kelola master **Model Pigura** & **Warna Pigura**, master **Sumber Info**, kelola **Promosi**, kelola data **Pelanggan**, serta manajemen **Akun Karyawan** (buat, ubah, reset kata sandi, aktif/nonaktif).
+- **Stok & Pengadaan**: Seluruh akses gudang staf ditambah pengelolaan **Purchase Order** (buat, edit, hapus draft, kirim ke distributor dengan konfirmasi, catat balasan, tandai dikirim), **Asisten Restok WhatsApp** (rekomendasi jumlah restok, deteksi item yang sedang dalam PO aktif, pembuatan Draft PO + tautan pesan WhatsApp), dan laporan **Riwayat Harga Beli**.
+- **CRM & Manajemen Tim**: Kelola master **Model Pigura** & **Warna Pigura**, master **Sumber Info**, kelola **Promosi** dengan aturan potongan harga otomatis (persen atau nominal, cakupan semua/standar/custom, serta opsional khusus model tertentu), kelola data **Pelanggan**, serta manajemen **Akun Karyawan** (buat, ubah, reset kata sandi, aktif/nonaktif).
 
 ### 2. Karyawan (`karyawan`)
 Fokus pada operasional harian toko, gudang, dan perawatan alat:
 - **Beranda Operasional**: Daftar ringkas antrean konfirmasi pesanan, antrean verifikasi pembayaran, stok yang menipis, dan jadwal perawatan jatuh tempo.
-- **Pesanan & Pembayaran**: Mencatat pesanan langsung di toko (*walk-in*), mengelola antrean konfirmasi pesanan masuk (terima/tolak), memverifikasi bukti transfer/QRIS pelanggan, mencatat pembayaran tunai/toko, mengubah status pengerjaan, menyerahkan pesanan, hingga pembatalan pesanan.
-- **Stok & Gudang**: Mengelola stok dan harga **Pigura Standar** (`4R`, `5R`, `6R`, `8R`, `12R`), master **Bahan Baku**, master **Distributor**, mencatat **Penerimaan Barang** dari PO, melakukan **Penyesuaian Stok**, serta memantau daftar **Stok Menipis**.
+- **Pesanan & Pembayaran**: Mencatat pesanan langsung di toko (*walk-in*) dengan dukungan promo aktif, mengelola antrean konfirmasi pesanan masuk (terima/tolak), memverifikasi bukti transfer/QRIS pelanggan, mencatat pembayaran tunai/toko, mengubah status pengerjaan, menyerahkan pesanan, hingga pembatalan pesanan.
+- **Stok & Gudang**: Mengelola stok dan harga **Pigura Standar** (`4R`, `5R`, `6R`, `8R`, `12R`), master **Bahan Baku**, master **Distributor**, mencatat **Penerimaan Barang** dari PO (mendukung penerimaan parsial dan pencatatan pengeluaran bahan baku otomatis), melakukan **Penyesuaian Stok**, serta memantau daftar **Stok Menipis**.
 - **CRM & Perawatan**: Mengelola data pelanggan (individu, institusi, reseller), melihat katalog & promosi aktif, serta mengonfirmasi pelaksanaan perawatan mesin yang jatuh tempo beserta riwayatnya.
 
 ### 3. Pelanggan (`pelanggan`)
 Layanan mandiri untuk pemesanan dan pemantauan status secara daring:
-- **Autentikasi Mandiri**: Registrasi akun pelanggan baru dan login (dilindungi *rate limiter*).
-- **Beranda Pelanggan**: Ringkasan progres pesanan aktif, total sisa tagihan, dan promosi yang sedang berlaku.
-- **Katalog & Promosi**: Menjelajahi daftar model pigura aktif beserta pilihan warna dan promo aktif.
-- **Pesanan Daring (`/pesanan/saya`)**: Membuat pesanan pigura standar maupun custom, memantau detail & sisa tagihan, mengunggah bukti pembayaran (DP minimal 25% atau pelunasan via transfer/QRIS), mengonfirmasi pesanan diterima, atau membatalkan pesanan yang belum diproses.
-- **Profil**: Memperbarui data profil pribadi akun yang sedang login.
+- **Autentikasi Mandiri**: Registrasi akun pelanggan dengan email unik dan login menggunakan **email atau username** (dilindungi *rate limiter*).
+- **Beranda Pelanggan**: Sorotan promo aktif dengan tombol **Gunakan Promo**, ringkasan progres pesanan aktif, dan total sisa tagihan.
+- **Katalog & Promosi**: Menjelajahi model pigura aktif lengkap dengan pilihan warna, *badge* promo, harga diskon otomatis, filter **Sedang Promo**, serta daftar promosi aktif.
+- **Pesanan Daring (`/pesanan/saya`)**: Membuat pesanan pigura standar maupun custom dengan penerapan potongan promo otomatis, memantau detail & sisa tagihan, mengunggah bukti pembayaran (DP minimal 25% atau pelunasan via transfer/QRIS), mengonfirmasi pesanan diterima, atau membatalkan pesanan yang belum diproses.
+- **Profil**: Memperbarui data profil pribadi (nama, email, nomor HP, alamat, dan kata sandi) dengan verifikasi kata sandi saat ini saat mengubah email atau kata sandi.
 
 ---
 
@@ -58,7 +57,7 @@ Proyek ini tidak menggunakan migrasi Laravel (`database/migrations/`), melainkan
 - **4 stored procedure** (`sp_cek_pembayaran`, `sp_terima_pesanan`, `sp_batalkan_pesanan`, `sp_konfirmasi_perawatan`) untuk menjamin konsistensi transaksi stok dan jadwal perawatan.
 
 ### Kontrol Keamanan Bawaan
-- **Proteksi Akun & Sesi**: Middleware `EnsureUserIsActive` otomatis mengeluarkan sesi bila akun dinonaktifkan, kolom `role` tidak dimasukkan ke `$fillable` untuk mencegah *mass assignment*, dan *rate limiter* diterapkan pada `login`, `register`, serta `sensitive-action`.
+- **Proteksi Akun & Sesi**: Middleware `EnsureUserIsActive` otomatis mengeluarkan sesi bila akun dinonaktifkan, kolom `role` tidak dimasukkan ke `$fillable` untuk mencegah *mass assignment*, perubahan email/kata sandi profil wajib memverifikasi kata sandi saat ini disertai regenerasi sesi, dan *rate limiter* diterapkan pada `login`, `register`, serta `sensitive-action`.
 - **Security Headers Global**: Middleware `SecurityHeaders` menyertakan `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, serta `Cache-Control: no-store` untuk halaman terautentikasi.
 - **Penyimpanan Bukti Pembayaran Privat**: Berkas bukti pembayaran disimpan pada disk privat (`local`), bukan `public`, dan hanya disajikan melalui rute terotorisasi (`pesanan.pembayaran.bukti`) bagi pemilik pesanan atau staf.
 
@@ -78,15 +77,15 @@ app/
 │   ├── Middleware/            # EnsureUserIsActive, RoleMiddleware, SecurityHeaders
 │   └── Requests/              # Form Request validasi per modul
 ├── Models/                    # 20 model tabel + 7 model view (V*)
-├── Services/                  # PesananService (aturan DP, harga snapshot, panggilan SP)
+├── Services/                  # PesananService, PenerimaanBarangService, RestokService
 └── Support/                   # PesanDb (pemetaan pesan galat SQL/trigger ke pesan ramah pengguna)
 database/
 ├── seeders/                   # DatabaseSeeder, DataContohSeeder, JadwalPerawatanSeeder
-└── sql/                       # pigura_matahari_schema.sql (skema final + data awal referensi)
+└── sql/                       # pigura_matahari_schema.sql (+ alter_users_email.sql, alter_promosi_potongan.sql)
 docs/                          # PANDUAN-UI.md (panduan kolaborasi & komponen UI)
 resources/
 ├── css/app.css                # Token tema Tailwind v4 (Navy + Sun Gold)
-└── views/                     # Layout utama, komponen <x-ui.*>, dan halaman per modul
+└── views/                     # Layout utama, komponen <x-ui.*>, toast notifikasi, dan halaman per modul
 routes/
 ├── web.php                    # Autentikasi, beranda, dan pemuat rute modul
 ├── crm.php                    # Prefix /crm
@@ -95,7 +94,7 @@ routes/
 └── keuangan.php               # Prefix /keuangan
 tests/
 ├── Concerns/BuatData.php      # Helper pembuatan data uji & penjaga database *_test
-└── Feature/                   # 25 berkas Feature Test (154 pengujian)
+└── Feature/                   # 25 berkas Feature Test (171 pengujian)
 ```
 
 ---
@@ -145,7 +144,7 @@ tests/
    ```bash
    mysql -u root -p < database/sql/pigura_matahari_schema.sql
    ```
-   *(Atau impor berkas `database/sql/pigura_matahari_schema.sql` melalui tab **Import** di phpMyAdmin / HeidiSQL.)*
+   *(Atau impor berkas `database/sql/pigura_matahari_schema.sql` melalui tab **Import** di phpMyAdmin / HeidiSQL. Bagi yang memperbarui dari skema versi lama tanpa menghapus data, jalankan skrip tambahan `database/sql/alter_users_email.sql` dan `database/sql/alter_promosi_potongan.sql`.)*
 
 4. **Jalankan seeder akun dan data contoh**
    ```bash
@@ -159,13 +158,13 @@ tests/
    php artisan db:seed --class=JadwalPerawatanSeeder
    ```
 
-   **Akun bawaan hasil `DatabaseSeeder`** (kata sandi semua akun: `password123`):
+   **Akun bawaan hasil `DatabaseSeeder`** (kata sandi semua akun: `password123`; login mendukung username maupun email):
 
-   | Role | Username | Nama |
-   | --- | --- | --- |
-   | Pemilik | `pemilik` | Pemilik Pigura Matahari |
-   | Karyawan | `karyawan1` | Staf Toko 1 |
-   | Pelanggan | `pelanggan1` | Budi Santoso |
+   | Role | Username | Email | Nama |
+   | --- | --- | --- | --- |
+   | Pemilik | `pemilik` | — | Pemilik Pigura Matahari |
+   | Karyawan | `karyawan1` | — | Staf Toko 1 |
+   | Pelanggan | `pelanggan1` | `pelanggan1@piguramatahari.id` | Budi Santoso |
 
 5. **Jalankan aplikasi secara lokal**
    ```bash
@@ -181,7 +180,7 @@ tests/
 
 ## Menjalankan Pengujian (`php artisan test`)
 
-Proyek ini memiliki **25 berkas Feature Test** dengan total **154 kasus uji** di `tests/Feature/` yang mencakup autentikasi, registrasi, hak akses (RBAC), keamanan (header, CSP, privasi bukti bayar, anti-IDOR), katalog, pelanggan, promosi, akun karyawan, akun pembayaran, pesanan toko & daring, antrean konfirmasi, status pesanan, pembayaran, master stok, PO, penerimaan barang, penyesuaian & stok menipis, pengeluaran, perawatan mesin, dashboard, laporan, hingga relasi model.
+Proyek ini memiliki **25 berkas Feature Test** dengan total **171 kasus uji** di `tests/Feature/` yang mencakup autentikasi (email/username), registrasi, proteksi ubah kredensial profil, hak akses (RBAC), keamanan (header, CSP, privasi bukti bayar, anti-IDOR), katalog & filter promo, pelanggan, aturan potongan promosi, akun karyawan, akun pembayaran, pesanan toko & daring, antrean konfirmasi, status pesanan, pembayaran, master stok, PO & hapus draft PO, asisten restok WhatsApp, penerimaan barang & pengeluaran bahan baku otomatis, penyesuaian & stok menipis, pengeluaran, perawatan mesin, dashboard, laporan, hingga relasi model.
 
 ### Persiapan Database Pengujian (`*_test`)
 

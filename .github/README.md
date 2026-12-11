@@ -9,7 +9,7 @@
     <img src="https://img.shields.io/badge/Laravel-13-0B224B?style=flat-square&logo=laravel&logoColor=white" alt="Laravel 13" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-4-0B224B?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4" />
     <img src="https://img.shields.io/badge/MySQL-8%2B_%2F_MariaDB-C89116?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8+" />
-    <img src="https://img.shields.io/badge/Tests-154_Feature_Tests-C89116?style=flat-square&logo=phpunit&logoColor=white" alt="154 Feature Tests" />
+    <img src="https://img.shields.io/badge/Tests-171_Feature_Tests-C89116?style=flat-square&logo=phpunit&logoColor=white" alt="171 Feature Tests" />
   </p>
 </div>
 
@@ -26,9 +26,9 @@ Aplikasi web internal dan portal pelanggan untuk **Pigura Matahari Purwokerto** 
 **Portal Pemilik — Ringkasan Bisnis**
 ![Dashboard Pemilik](assets/dashboard-pemilik.jpg)
 
-| Portal Karyawan — Daftar Pesanan | Portal Pelanggan — Katalog Pigura |
+| Portal Karyawan — Meja Kerja Harian | Portal Pelanggan — Status Pesanan |
 | :---: | :---: |
-| ![Daftar Pesanan Karyawan](assets/pesanan-karyawan.jpg) | ![Katalog Pigura Pelanggan](assets/katalog-pelanggan.png) |
+| ![Dashboard Karyawan](assets/dashboard-karyawan.jpg) | ![Dashboard Pelanggan](assets/dashboard-pelanggan.jpg) |
 
 ---
 
@@ -36,9 +36,9 @@ Aplikasi web internal dan portal pelanggan untuk **Pigura Matahari Purwokerto** 
 
 | Role | Fokus Utama | Modul yang Diakses |
 | --- | --- | --- |
-| **Pemilik** | Pemantauan bisnis, keuangan, & master data | Beranda eksekutif (omzet 7/30 hari), laporan keuangan, pengeluaran, jadwal perawatan, Purchase Order & riwayat harga beli, akun pembayaran (bank/QRIS), model & warna pigura, promosi, akun karyawan, serta seluruh operasional pesanan & stok. |
-| **Karyawan** | Operasional harian toko & gudang | Catat pesanan toko, antrean konfirmasi pesanan, verifikasi pembayaran, update status/penyerahan, stok pigura standar (`4R`–`12R`) & bahan baku, penerimaan barang PO, penyesuaian stok, data pelanggan, dan konfirmasi perawatan mesin. |
-| **Pelanggan** | Pemesanan mandiri & pelacakan | Registrasi & profil mandiri, katalog model pigura & promo aktif, buat pesanan daring (standar/custom), unggah bukti transfer/QRIS, lacak progres pesanan & sisa tagihan. |
+| **Pemilik** | Pemantauan bisnis, keuangan, & master data | Beranda eksekutif (omzet 7/30 hari), laporan keuangan, pengeluaran (termasuk pengeluaran bahan baku otomatis dari penerimaan PO), jadwal perawatan, Purchase Order & asisten restok WhatsApp, riwayat harga beli, akun pembayaran (bank/QRIS), model & warna pigura, promosi potongan otomatis, akun karyawan, serta seluruh operasional pesanan & stok. |
+| **Karyawan** | Operasional harian toko & gudang | Catat pesanan toko (dengan dukungan promo), antrean konfirmasi pesanan, verifikasi pembayaran, update status/penyerahan, stok pigura standar (`4R`–`12R`) & bahan baku, penerimaan barang PO (parsial & catat pengeluaran otomatis), penyesuaian stok, data pelanggan, dan konfirmasi perawatan mesin. |
+| **Pelanggan** | Pemesanan mandiri & pelacakan | Registrasi & login (email/username), profil terproteksi kata sandi, katalog pigura dengan *badge* & filter promo, buat pesanan daring (standar/custom) dengan diskon otomatis, unggah bukti transfer/QRIS, lacak progres pesanan & sisa tagihan. |
 
 ---
 
@@ -62,7 +62,7 @@ flowchart LR
 - **Backend:** PHP `^8.3`, Laravel `^13.17`
 - **Frontend:** Blade + komponen UI `<x-ui.*>`, Tailwind CSS `^4.0`, Vite `^8.0`
 - **Database:** MySQL `8.0.16+` / MariaDB `10.4+` (`database/sql/pigura_matahari_schema.sql`)
-- **Pengujian:** PHPUnit `^12.5` (25 berkas Feature Test / 154 kasus uji)
+- **Pengujian:** PHPUnit `^12.5` (25 berkas Feature Test / 171 kasus uji)
 
 ---
 
