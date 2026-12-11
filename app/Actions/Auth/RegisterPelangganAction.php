@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 class RegisterPelangganAction
 {
     /**
-     * @param  array{nama: string, username: string, password: string, no_hp?: ?string, alamat?: ?string}  $data
+     * @param  array{nama: string, username: string, email: string, password: string, no_hp?: ?string, alamat?: ?string}  $data
      */
     public function handle(array $data): User
     {
@@ -18,6 +18,7 @@ class RegisterPelangganAction
             $user = new User([
                 'nama' => $data['nama'],
                 'username' => $data['username'],
+                'email' => $data['email'],
                 'password' => $data['password'],
             ]);
             $user->role = 'pelanggan';

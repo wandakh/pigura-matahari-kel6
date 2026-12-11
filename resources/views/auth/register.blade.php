@@ -71,13 +71,25 @@
                         placeholder="Contoh: budi_santoso" />
                 </div>
 
-                <x-ui.input
-                    name="no_hp"
-                    label="Nomor HP / WhatsApp"
-                    type="tel"
-                    maxlength="20"
-                    autocomplete="tel"
-                    placeholder="Contoh: 081234567890" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-ui.input
+                        name="email"
+                        label="Alamat Email"
+                        type="email"
+                        required
+                        maxlength="150"
+                        autocomplete="email"
+                        placeholder="Contoh: budi@email.com"
+                        hint="Digunakan sebagai identitas akun dan alternatif login." />
+
+                    <x-ui.input
+                        name="no_hp"
+                        label="Nomor HP / WhatsApp"
+                        type="tel"
+                        maxlength="20"
+                        autocomplete="tel"
+                        placeholder="Contoh: 081234567890" />
+                </div>
 
                 <x-ui.textarea
                     name="alamat"
@@ -93,7 +105,7 @@
                         required
                         minlength="8"
                         autocomplete="new-password"
-                        placeholder="Minimal 8 karakter" />
+                        placeholder="Minimal 8 karakter (huruf & angka)" />
 
                     <x-ui.input
                         name="password_confirmation"

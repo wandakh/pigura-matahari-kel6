@@ -12,11 +12,12 @@ class LoginTest extends TestCase
 {
     use DatabaseTransactions; // semua perubahan DB di-rollback setelah tes
 
-    private function buatUser(string $role): User
+    private function buatUser(string $role, ?string $email = null): User
     {
         return User::unguarded(fn () => User::create([
             'nama'     => ucfirst($role) . ' Tes',
             'username' => 'tes_' . $role . '_' . uniqid(),
+            'email'    => $email,
             'password' => Hash::make('password123'),
             'role'     => $role,
         ]));
@@ -30,6 +31,29 @@ class LoginTest extends TestCase
             ->assertRedirect(route('beranda'));
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_berhasil_menggunakan_email(): void
+    {
+        $email = 'pelanggan_' . uniqid() . '@example.com';
+        $user = $this->buatUser('pelanggan', $email);
+
+        $this->post('/login', ['username' => strtoupper($email), 'password' => 'password123'])
+            ->assertRedirect(route('beranda'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_login_email_akun_nonaktif_tetap_ditolak(): void
+    {
+        $email = 'nonaktif_' . uniqid() . '@example.com';
+        $user = $this->buatUser('pelanggan', $email);
+        DB::table('users')->where('id', $user->id)->update(['aktif' => 0]);
+
+        $this->post('/login', ['username' => $email, 'password' => 'password123'])
+            ->assertSessionHasErrors('username');
+
+        $this->assertGuest();
     }
 
     public function test_login_gagal_jika_password_salah(): void
@@ -112,6 +136,11 @@ class LoginTest extends TestCase
 
         $this->assertDatabaseHas('users', ['username' => 'pemilik', 'role' => 'pemilik', 'aktif' => 1]);
         $this->assertDatabaseHas('users', ['username' => 'karyawan1', 'role' => 'karyawan', 'aktif' => 1]);
-        $this->assertDatabaseHas('users', ['username' => 'pelanggan1', 'role' => 'pelanggan', 'aktif' => 1]);
+        $this->assertDatabaseHas('users', [
+            'username' => 'pelanggan1',
+            'email' => 'pelanggan1@piguramatahari.id',
+            'role' => 'pelanggan',
+            'aktif' => 1,
+        ]);
     }
 }

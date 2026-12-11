@@ -48,6 +48,10 @@
                         <span class="rounded-full bg-pure-white/12 px-3 py-1 text-[12px] text-pure-white">{{ $labelJenis }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-2">
+                        <span class="text-pure-white/55 shrink-0">Email</span>
+                        <span class="text-pure-white truncate">{{ $user->email ?: 'Belum diisi' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
                         <span class="text-pure-white/55">Nomor HP</span>
                         <span class="text-pure-white">{{ $pelanggan->no_hp ?: 'Belum diisi' }}</span>
                     </div>
@@ -107,14 +111,27 @@
                                 disabled />
                         </div>
 
-                        <x-ui.input
-                            name="no_hp"
-                            label="Nomor HP / WhatsApp"
-                            type="tel"
-                            maxlength="20"
-                            autocomplete="tel"
-                            :value="$pelanggan->no_hp"
-                            placeholder="Contoh: 081234567890" />
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <x-ui.input
+                                name="email"
+                                label="Alamat Email"
+                                type="email"
+                                :value="$user->email"
+                                :required="$user->email !== null"
+                                maxlength="150"
+                                autocomplete="email"
+                                placeholder="Contoh: budi@email.com"
+                                hint="Isi kata sandi saat ini di bawah apabila mengubah alamat email." />
+
+                            <x-ui.input
+                                name="no_hp"
+                                label="Nomor HP / WhatsApp"
+                                type="tel"
+                                maxlength="20"
+                                autocomplete="tel"
+                                :value="$pelanggan->no_hp"
+                                placeholder="Contoh: 081234567890" />
+                        </div>
 
                         <x-ui.textarea
                             name="alamat"
@@ -131,7 +148,7 @@
                         Keamanan Kata Sandi
                     </h2>
                     <p class="mt-1 text-[13px] tracking-body text-muted-gray">
-                        Biarkan kosong apabila Anda tidak ingin mengganti kata sandi saat ini.
+                        Isi kata sandi saat ini apabila Anda mengubah email atau ingin mengganti kata sandi.
                     </p>
 
                     <div class="mt-6 space-y-4">
@@ -140,7 +157,7 @@
                             label="Kata Sandi Saat Ini"
                             type="password"
                             autocomplete="current-password"
-                            placeholder="Isi hanya jika ingin mengubah kata sandi" />
+                            placeholder="Wajib diisi saat mengubah email atau kata sandi" />
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <x-ui.input
@@ -149,7 +166,7 @@
                                 type="password"
                                 minlength="8"
                                 autocomplete="new-password"
-                                placeholder="Minimal 8 karakter" />
+                                placeholder="Minimal 8 karakter (huruf & angka)" />
 
                             <x-ui.input
                                 name="password_confirmation"

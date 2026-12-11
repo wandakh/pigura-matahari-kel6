@@ -92,7 +92,7 @@
                             Masuk ke Akun Anda
                         </h1>
                         <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.45]">
-                            Gunakan username dan kata sandi untuk mengakses katalog, pesanan, atau operasional toko.
+                            Gunakan email atau username beserta kata sandi untuk mengakses katalog, pesanan, atau operasional toko.
                         </p>
                     </div>
 
@@ -107,16 +107,17 @@
 
                         <div>
                             <label for="username" class="block text-[13px] font-medium tracking-body text-ink-black mb-2 pl-2">
-                                Username
+                                Email atau Username
                             </label>
                             <input id="username"
                                    name="username"
                                    type="text"
                                    value="{{ old('username') }}"
+                                   maxlength="150"
                                    autocomplete="username"
                                    required
                                    autofocus
-                                   placeholder="Masukkan username Anda"
+                                   placeholder="Masukkan email atau username Anda"
                                    class="w-full rounded-full bg-pure-white border border-ink-black/12 px-5 py-3.5 text-[16px] tracking-body-lg text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none transition-colors">
                         </div>
 

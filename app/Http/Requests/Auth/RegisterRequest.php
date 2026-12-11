@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
@@ -16,6 +18,7 @@ class RegisterRequest extends FormRequest
         $this->merge([
             'nama' => is_string($this->input('nama')) ? trim($this->input('nama')) : $this->input('nama'),
             'username' => is_string($this->input('username')) ? trim($this->input('username')) : $this->input('username'),
+            'email' => is_string($this->input('email')) ? Str::lower(trim($this->input('email'))) : $this->input('email'),
             'no_hp' => is_string($this->input('no_hp')) ? trim($this->input('no_hp')) : $this->input('no_hp'),
         ]);
     }
@@ -25,7 +28,8 @@ class RegisterRequest extends FormRequest
         return [
             'nama'     => ['required', 'string', 'max:100'],
             'username' => ['required', 'alpha_dash', 'max:50', 'unique:users,username'],
-            'password' => ['required', 'string', 'min:8', 'max:255', 'confirmed'],
+            'email'    => ['required', 'string', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers(), 'max:255', 'confirmed'],
             'no_hp'    => ['nullable', 'string', 'max:20'],
             'alamat'   => ['nullable', 'string'],
         ];

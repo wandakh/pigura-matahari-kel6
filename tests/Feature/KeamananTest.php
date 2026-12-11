@@ -232,6 +232,36 @@ class KeamananTest extends TestCase
         $this->assertTrue(Hash::check('PasswordBaru123', $user->fresh()->password));
     }
 
+    public function test_ubah_email_profil_wajib_verifikasi_password_lama_dan_meregenerasi_sesi(): void
+    {
+        $user = $this->buatUser('pelanggan');
+        $emailLama = 'lama_' . uniqid() . '@example.com';
+        $emailBaru = 'baru_' . uniqid() . '@example.com';
+        DB::table('users')->where('id', $user->id)->update(['email' => $emailLama]);
+        $user->refresh();
+        $this->buatPelanggan($user);
+
+        // Mengubah email tanpa kata sandi saat ini ditolak.
+        $this->actingAs($user)->put(route('crm.profil.update'), [
+            'nama'  => 'Pelanggan Aman',
+            'email' => $emailBaru,
+        ])->assertSessionHasErrors('password_lama');
+        $this->assertSame($emailLama, $user->fresh()->email);
+
+        // Mengubah email dengan kata sandi saat ini berhasil dan meregenerasi sesi.
+        $this->actingAs($user)->get(route('crm.profil.edit'))->assertOk();
+        $sessionIdSebelum = session()->getId();
+
+        $this->actingAs($user)->put(route('crm.profil.update'), [
+            'nama'          => 'Pelanggan Aman',
+            'email'         => strtoupper($emailBaru),
+            'password_lama' => 'password123',
+        ])->assertRedirect(route('crm.profil.edit'));
+
+        $this->assertNotSame($sessionIdSebelum, session()->getId());
+        $this->assertSame($emailBaru, $user->fresh()->email);
+    }
+
     public function test_penerimaan_barang_menolak_detail_po_milik_po_lain(): void
     {
         $pemilik = $this->buatUser('pemilik');
