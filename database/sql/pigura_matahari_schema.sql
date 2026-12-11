@@ -579,7 +579,9 @@ INSERT INTO bahan_baku (nama, satuan, stok, batas_minimum) VALUES        -- * sa
  ('Kaca', 'lembar', 0, 0),
  ('Papan belakang', 'lembar', 0, 0);
 
-INSERT INTO distributor (nama) VALUES ('Sumber Karya Frame'), ('Metro 88');
+INSERT INTO distributor (nama, kontak) VALUES
+ ('Sumber Karya Frame', '+62 812-8340-484'),
+ ('Metro 88', NULL);
 
 INSERT INTO jadwal_perawatan (tugas, interval_hari, tanggal_berikutnya) VALUES   -- * interval diatur Pemilik
  ('Isi oli kompresor', 30, DATE_ADD(CURDATE(), INTERVAL 30 DAY)),

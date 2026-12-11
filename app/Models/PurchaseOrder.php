@@ -34,4 +34,17 @@ class PurchaseOrder extends Model
     {
         return $this->hasMany(\App\Models\PenerimaanBarang::class, 'po_id');
     }
+
+    public static function labelStatus(string $status): string
+    {
+        return match ($status) {
+            'draft'          => 'Draft',
+            'terkirim'       => 'Menunggu Balasan',
+            'dikonfirmasi'   => 'Dikonfirmasi',
+            'dikirim'        => 'Barang Dikirim',
+            'diterima'       => 'Barang Diterima',
+            'tidak_tersedia' => 'Tidak Tersedia',
+            default          => str_replace('_', ' ', ucfirst($status)),
+        };
+    }
 }

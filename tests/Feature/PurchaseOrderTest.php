@@ -163,4 +163,77 @@ class PurchaseOrderTest extends TestCase
         $this->assertDatabaseHas('purchase_order', ['id' => $poId, 'status' => 'dikonfirmasi']);
         $this->assertEquals(45000, DB::table('detail_po')->where('id', $detailId)->value('harga_kesepakatan'));
     }
+
+    public function test_konfirmasi_parsial_menghapus_item_tidak_tersedia_dan_mencatat_alasan(): void
+    {
+        [$pemilik, $poId] = $this->buatPo('terkirim');
+        $fiber = $this->idBahan('Batangan fiber');
+        $kaca = $this->idBahan('Kaca');
+
+        $detailFiber = DB::table('detail_po')->insertGetId([
+            'po_id' => $poId, 'bahan_baku_id' => $fiber, 'jumlah' => 6,
+        ]);
+        $detailKaca = DB::table('detail_po')->insertGetId([
+            'po_id' => $poId, 'bahan_baku_id' => $kaca, 'jumlah' => 2,
+        ]);
+
+        // Jika semua item di-uncheck pada hasil dikonfirmasi, ditolak dengan pesan jelas
+        $this->actingAs($pemilik)->patch(route('stok.purchase-order.balasan', $poId), [
+            'hasil'               => 'dikonfirmasi',
+            'konfirmasi_per_item' => 1,
+            'jadwal_kirim'        => today()->addDays(2)->toDateString(),
+            'item_tersedia'       => [],
+        ])->assertSessionHasErrors('item_tersedia');
+
+        // Hanya Batangan fiber yang tersedia; Kaca kosong di distributor
+        $this->actingAs($pemilik)->patch(route('stok.purchase-order.balasan', $poId), [
+            'hasil'               => 'dikonfirmasi',
+            'konfirmasi_per_item' => 1,
+            'jadwal_kirim'        => today()->addDays(2)->toDateString(),
+            'item_tersedia'       => [$detailFiber],
+            'harga_kesepakatan'   => [$detailFiber => 120000, $detailKaca => 50000],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('purchase_order', ['id' => $poId, 'status' => 'dikonfirmasi']);
+        $this->assertDatabaseHas('detail_po', ['id' => $detailFiber, 'harga_kesepakatan' => 120000]);
+        $this->assertDatabaseMissing('detail_po', ['id' => $detailKaca]);
+
+        $catatan = (string) DB::table('purchase_order')->where('id', $poId)->value('catatan_distributor');
+        $this->assertStringContainsString('Kaca', $catatan);
+    }
+
+    public function test_hanya_draft_po_yang_bisa_dihapus(): void
+    {
+        [$pemilik, $draftId] = $this->buatPo('draft');
+        $bahan = $this->idBahan('Kaca');
+        DB::table('detail_po')->insert(['po_id' => $draftId, 'bahan_baku_id' => $bahan, 'jumlah' => 3]);
+
+        $this->actingAs($pemilik)
+            ->delete(route('stok.purchase-order.destroy', $draftId))
+            ->assertRedirect(route('stok.purchase-order.index'));
+
+        $this->assertDatabaseMissing('purchase_order', ['id' => $draftId]);
+        $this->assertSame(0, DB::table('detail_po')->where('po_id', $draftId)->count());
+
+        [, $terkirimId] = $this->buatPo('terkirim');
+        $this->actingAs($pemilik)
+            ->delete(route('stok.purchase-order.destroy', $terkirimId))
+            ->assertSessionHasErrors('status');
+
+        $this->assertDatabaseHas('purchase_order', ['id' => $terkirimId, 'status' => 'terkirim']);
+    }
+
+    public function test_halaman_buat_po_manual_menampilkan_peringatan_po_berjalan(): void
+    {
+        [$pemilik, $poId] = $this->buatPo('terkirim');
+        $noPo = DB::table('purchase_order')->where('id', $poId)->value('no_po');
+        $kaca = $this->idBahan('Kaca');
+        DB::table('detail_po')->insert(['po_id' => $poId, 'bahan_baku_id' => $kaca, 'jumlah' => 4]);
+
+        $this->actingAs($pemilik)
+            ->get(route('stok.purchase-order.create'))
+            ->assertOk()
+            ->assertSee($noPo)
+            ->assertSee('Sudah di ' . $noPo);
+    }
 }

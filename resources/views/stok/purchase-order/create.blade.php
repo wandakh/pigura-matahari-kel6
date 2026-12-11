@@ -4,8 +4,38 @@
 
 @section('content')
 @php
-    $bahanJson = $bahan->map(fn ($b) => ['id' => $b->id, 'label' => "{$b->nama} ({$b->satuan}, stok: {$b->stok})"])->values();
-    $standarJson = $standar->map(fn ($s) => ['id' => $s->id, 'label' => "Pigura Standar {$s->ukuran} (stok: {$s->stok})"])->values();
+    $infoPo = function (string $kunci) use ($poAktifPerItem): ?string {
+        $list = $poAktifPerItem[$kunci] ?? [];
+        if (empty($list)) {
+            return null;
+        }
+
+        return collect($list)
+            ->map(fn ($p) => "{$p['no_po']} ({$p['status_label']}, {$p['sisa']})")
+            ->implode(', ');
+    };
+
+    $bahanJson = $bahan->map(function ($b) use ($infoPo) {
+        $po = $infoPo("bahan_baku:{$b->id}");
+
+        return [
+            'id'      => $b->id,
+            'nama'    => $b->nama,
+            'label'   => "{$b->nama} ({$b->satuan}, stok: {$b->stok})" . ($po ? " [Sudah di {$po}]" : ''),
+            'po_info' => $po,
+        ];
+    })->values();
+
+    $standarJson = $standar->map(function ($s) use ($infoPo) {
+        $po = $infoPo("pigura_standar:{$s->id}");
+
+        return [
+            'id'      => $s->id,
+            'nama'    => "Pigura Standar {$s->ukuran}",
+            'label'   => "Pigura Standar {$s->ukuran} (stok: {$s->stok})" . ($po ? " [Sudah di {$po}]" : ''),
+            'po_info' => $po,
+        ];
+    })->values();
 @endphp
 
     <x-ui.page-header
@@ -14,6 +44,27 @@
         subtitle="Pilih distributor dan tambahkan daftar bahan baku atau pigura standar yang ingin dipesan."
         :back-url="route('stok.purchase-order.index')"
         back-label="Kembali ke Purchase Order" />
+
+    @if ($poBerjalan->isNotEmpty())
+        <div class="mb-6 max-w-[880px] rounded-[20px] bg-pure-white border border-signal-warning/35 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="space-y-1">
+                <p class="text-[14px] font-semibold text-ink-black">
+                    Perhatian: Ada {{ $poBerjalan->count() }} Purchase Order yang sedang berjalan
+                </p>
+                <p class="text-[13px] text-muted-gray leading-[1.5]">
+                    Periksa PO yang masih menunggu balasan atau dalam pengiriman agar tidak memesan barang yang sama dua kali.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @foreach ($poBerjalan->take(3) as $poAktif)
+                    <a href="{{ route('stok.purchase-order.show', $poAktif) }}"
+                       class="surface-pill px-3.5 py-1.5 text-[12px] font-medium text-ink-black hover:bg-canvas-mist transition">
+                        {{ $poAktif->no_po }} &middot; {{ \App\Models\PurchaseOrder::labelStatus($poAktif->status) }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     <form id="form-po"
           method="POST"
@@ -106,6 +157,7 @@
                         <input type="number" min="0" step="100" name="items[${i}][harga_kesepakatan]" placeholder="Opsional" class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2.5 text-[14px] text-ink-black">
                     </div>
                 </div>
+                <p data-po-warn class="hidden text-[12px] font-medium text-signal-warning pl-2"></p>
             `;
 
             const selBahan = row.querySelector('[data-bahan-select]');
@@ -129,6 +181,23 @@
             const jenisSel = row.querySelector('[data-jenis]');
             const wrapBahan = row.querySelector('[data-wrap="bahan"]');
             const wrapStandar = row.querySelector('[data-wrap="standar"]');
+            const warnRow = row.querySelector('[data-po-warn]');
+
+            const syncWarnRow = () => {
+                const isBahan = jenisSel.value === 'bahan';
+                const list = isBahan ? bahan : standar;
+                const val = Number(isBahan ? selBahan?.value : selStandar?.value);
+                const found = list.find((x) => Number(x.id) === val);
+                if (warnRow) {
+                    if (found?.po_info) {
+                        warnRow.textContent = `Perhatian: ${found.nama} sudah masuk PO berjalan (${found.po_info}).`;
+                        warnRow.classList.remove('hidden');
+                    } else {
+                        warnRow.textContent = '';
+                        warnRow.classList.add('hidden');
+                    }
+                }
+            };
 
             jenisSel?.addEventListener('change', () => {
                 const isBahan = jenisSel.value === 'bahan';
@@ -136,13 +205,40 @@
                 wrapStandar?.classList.toggle('hidden', isBahan);
                 if (selBahan) selBahan.disabled = !isBahan;
                 if (selStandar) selStandar.disabled = isBahan;
+                syncWarnRow();
             });
+
+            selBahan?.addEventListener('change', syncWarnRow);
+            selStandar?.addEventListener('change', syncWarnRow);
+            syncWarnRow();
 
             row.querySelector('[data-hapus]')?.addEventListener('click', () => {
                 if (container.querySelectorAll('[data-po-row]').length <= 1) return;
                 row.remove();
             });
         };
+
+        form?.addEventListener('submit', (e) => {
+            const duplikat = [];
+            container.querySelectorAll('[data-po-row]').forEach((row) => {
+                const isBahan = row.querySelector('[data-jenis]')?.value === 'bahan';
+                const list = isBahan ? bahan : standar;
+                const val = Number(isBahan
+                    ? row.querySelector('[data-bahan-select]')?.value
+                    : row.querySelector('[data-standar-select]')?.value);
+                const found = list.find((x) => Number(x.id) === val);
+                if (found?.po_info) {
+                    duplikat.push(`${found.nama} (${found.po_info})`);
+                }
+            });
+
+            if (duplikat.length > 0) {
+                const ok = window.confirm(
+                    `Perhatian: Barang berikut sudah masuk Purchase Order berjalan:\n- ${duplikat.join('\n- ')}\n\nYakin tetap ingin membuat Draft PO manual tambahan?`
+                );
+                if (!ok) e.preventDefault();
+            }
+        });
 
         btnTambah?.addEventListener('click', tambahBaris);
         tambahBaris();

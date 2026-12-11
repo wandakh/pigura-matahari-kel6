@@ -6,12 +6,12 @@
 @php
     $daftarStatus = [
         ''               => 'Semua',
-        'draft'          => 'Draft',
-        'terkirim'       => 'Terkirim',
-        'dikonfirmasi'   => 'Dikonfirmasi',
-        'dikirim'        => 'Dikirim',
-        'diterima'       => 'Diterima',
-        'tidak_tersedia' => 'Tidak Tersedia',
+        'draft'          => \App\Models\PurchaseOrder::labelStatus('draft'),
+        'terkirim'       => \App\Models\PurchaseOrder::labelStatus('terkirim'),
+        'dikonfirmasi'   => \App\Models\PurchaseOrder::labelStatus('dikonfirmasi'),
+        'dikirim'        => \App\Models\PurchaseOrder::labelStatus('dikirim'),
+        'diterima'       => \App\Models\PurchaseOrder::labelStatus('diterima'),
+        'tidak_tersedia' => \App\Models\PurchaseOrder::labelStatus('tidak_tersedia'),
     ];
 @endphp
 
@@ -65,7 +65,7 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <x-ui.badge :variant="in_array($po->status, ['dikonfirmasi', 'dikirim', 'diterima'], true) ? 'accent' : ($po->status === 'tidak_tersedia' ? 'dark' : 'outline')">
-                            {{ str_replace('_', ' ', ucfirst($po->status)) }}
+                            {{ \App\Models\PurchaseOrder::labelStatus($po->status) }}
                         </x-ui.badge>
                     </td>
                     <td class="px-6 py-4 text-right whitespace-nowrap">

@@ -79,6 +79,11 @@ class DataContohSeeder extends Seeder
         }
 
 
+        DB::table('distributor')
+            ->where('nama', 'Sumber Karya Frame')
+            ->where(fn ($q) => $q->whereNull('kontak')->orWhere('kontak', ''))
+            ->update(['kontak' => '+62 812-8340-484']);
+
         $pemilikId = DB::table('users')->where('username', 'pemilik')->value('id');
         if ($pemilikId && ! DB::table('promosi')->where('judul', 'Diskon Awal Tahun (Contoh)')->exists()) {
             DB::table('promosi')->insert([
