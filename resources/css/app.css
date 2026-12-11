@@ -299,6 +299,63 @@ a:hover > .surface-dark-brand,
     filter: blur(18px);
 }
 
+/* Showstopping Promo Spotlight Stage & Metallic Gold Voucher Card */
+.pm-promo-stage {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-ink-black);
+    background-image:
+        radial-gradient(620px circle at 88% 20%, rgba(240, 193, 75, 0.34), transparent 58%),
+        radial-gradient(420px circle at 12% 105%, rgba(217, 164, 42, 0.2), transparent 60%),
+        linear-gradient(125deg, #071736 0%, #0b224b 52%, #133166 100%);
+    border: 1px solid rgba(240, 193, 75, 0.38);
+    border-radius: 28px;
+    box-shadow: 0px 22px 44px -14px rgba(11, 34, 75, 0.42), 0px 8px 20px -8px rgba(217, 164, 42, 0.24);
+}
+
+@keyframes pm-shimmer-sweep {
+    0% {
+        transform: translateX(-140%) skewX(-20deg);
+    }
+    45%, 100% {
+        transform: translateX(260%) skewX(-20deg);
+    }
+}
+
+.pm-gold-voucher {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(140deg, #f8d878 0%, #dfa629 48%, #b97f10 100%);
+    color: var(--color-ink-black);
+    border: 1px solid rgba(255, 245, 210, 0.55);
+    box-shadow: 0px 18px 36px -10px rgba(217, 164, 42, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.pm-gold-voucher::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+    animation: pm-shimmer-sweep 4.2s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.pm-btn-shimmer {
+    position: relative;
+    overflow: hidden;
+}
+
+.pm-btn-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    animation: pm-shimmer-sweep 3.8s ease-in-out 0.8s infinite;
+    pointer-events: none;
+}
+
 /* Hide horizontal scrollbar on filter pill rails while keeping touch scroll */
 .no-scrollbar::-webkit-scrollbar {
     display: none;
