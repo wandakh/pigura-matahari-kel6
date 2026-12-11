@@ -225,12 +225,13 @@
                     $fotoUrl = $model->foto ? asset('storage/' . $model->foto) : '';
                 @endphp
                 <article data-model-card
+                         data-tilt-card
                          data-id="{{ $model->id }}"
                          data-nama="{{ mb_strtolower($model->nama) }}"
                          data-harga="{{ (int) $model->harga }}"
                          data-warna="{{ $warnaKey }}"
                          data-search="{{ mb_strtolower($model->nama . ' ' . ($model->deskripsi ?? '') . ' ' . $daftarNamaWarna->implode(' ')) }}"
-                         class="group surface-card p-2 flex flex-col transition-transform duration-200 hover:-translate-y-1">
+                         class="group surface-card pm-hover-card p-2 flex flex-col">
                     <!-- Inner 1:1 Image Frame (20px radius, 8px inset white frame) -->
                     <button type="button"
                             data-open-detail="{{ $model->id }}"
@@ -334,10 +335,11 @@
     @endif
 </section>
 
-<!-- Surface Level 3 Promo & Custom Framing Banner -->
+<!-- Surface Level 3 Promo & Custom Framing Banner (Micro-Parallax) -->
 <section class="mt-16 md:mt-20" aria-label="Promosi dan pemesanan custom">
-    <div class="bg-ink-black text-pure-white rounded-[28px] shadow-card p-8 sm:p-10 md:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-        <div class="max-w-[580px]">
+    <div data-parallax-root class="pm-hero-banner bg-ink-black text-pure-white p-8 sm:p-10 md:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+        <div data-parallax-layer="44" class="pm-hero-orb -top-20 -right-12 w-72 h-72" aria-hidden="true"></div>
+        <div class="relative z-10 max-w-[580px]">
             <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-violet-wash">
                 Penawaran &amp; Ukuran Custom
             </p>
@@ -373,7 +375,7 @@
      aria-modal="true"
      aria-labelledby="modal-model-nama">
     <div data-close-modal class="fixed inset-0 bg-ink-black/35 backdrop-blur-[2px]"></div>
-    <div class="relative z-10 w-full max-w-[680px] max-h-[90vh] overflow-y-auto surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5">
+    <div class="pm-modal-panel relative z-10 w-full max-w-[680px] max-h-[90vh] overflow-y-auto surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5">
         <button type="button"
                 data-close-modal
                 aria-label="Tutup detail model"

@@ -18,8 +18,9 @@
     <main class="flex-1 w-full max-w-[1040px] mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 flex items-center">
         <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
 
-            <!-- Left Editorial Gallery Card (Surface Level 3 Dark Card, Desktop) -->
-            <section class="hidden lg:flex lg:col-span-6 bg-ink-black text-pure-white rounded-[28px] shadow-card p-10 flex-col justify-between">
+            <!-- Left Editorial Gallery Card (Surface Level 3 Dark Card + Micro-Parallax, Desktop) -->
+            <section data-parallax-root class="hidden lg:flex lg:col-span-6 pm-hero-banner bg-ink-black text-pure-white p-10 flex-col justify-between">
+                <div data-parallax-layer="42" class="pm-hero-orb -top-16 -right-16 w-80 h-80" aria-hidden="true"></div>
                 <div class="flex items-center gap-3">
                     <img src="{{ asset('images/logo-pm.png') }}"
                          alt="Logo Pigura Matahari"
@@ -34,17 +35,21 @@
                     </div>
                 </div>
 
-                <!-- Minimalist Architectural Frame Showcase -->
-                <div class="my-10 flex items-center justify-center">
-                    <div class="relative w-full max-w-[300px] aspect-[4/3] rounded-[20px] bg-slate-ink p-6 flex items-center justify-center">
-                        <div class="w-[58%] h-[82%] rounded-[6px] bg-[#c7a47b] p-2.5 shadow-float -rotate-2">
-                            <div class="w-full h-full bg-pure-white rounded-[2px] p-3 flex items-center justify-center">
-                                <div class="w-full h-full bg-canvas-mist rounded-[1px]"></div>
+                <!-- Minimalist Architectural Frame Showcase (Layered Parallax Depth) -->
+                <div class="relative z-10 my-10 flex items-center justify-center">
+                    <div class="relative w-full max-w-[300px] aspect-[4/3] rounded-[20px] bg-slate-ink/70 border border-pure-white/10 p-6 flex items-center justify-center">
+                        <div data-parallax-layer="20" class="w-[58%] h-[82%]">
+                            <div class="pm-float-slow w-full h-full rounded-[6px] bg-[#c89116] p-2.5 shadow-float -rotate-2">
+                                <div class="w-full h-full bg-pure-white rounded-[2px] p-3 flex items-center justify-center">
+                                    <div class="w-full h-full bg-canvas-mist rounded-[1px]"></div>
+                                </div>
                             </div>
                         </div>
-                        <div class="w-[46%] h-[68%] rounded-[6px] bg-ink-black border border-pure-white/15 p-2 shadow-float -ml-6 mt-8 rotate-2">
-                            <div class="w-full h-full bg-pure-white rounded-[2px] p-2.5 flex items-center justify-center">
-                                <div class="w-full h-full bg-[#e9ebec] rounded-[1px]"></div>
+                        <div data-parallax-layer="-24" class="w-[46%] h-[68%] -ml-6 mt-8">
+                            <div class="pm-float-delayed w-full h-full rounded-[6px] bg-ink-black border border-brand-gold-bright/30 p-2 shadow-float rotate-2">
+                                <div class="w-full h-full bg-pure-white rounded-[2px] p-2.5 flex items-center justify-center">
+                                    <div class="w-full h-full bg-[#e9ebec] rounded-[1px]"></div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -176,6 +181,26 @@
                 btn.setAttribute('aria-label', showing ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
                 btn.querySelector('[data-eye-open]')?.classList.toggle('hidden', !showing);
                 btn.querySelector('[data-eye-closed]')?.classList.toggle('hidden', showing);
+            });
+        });
+
+        // Micro-Parallax on Login Gallery Card (Mouse/Trackpad)
+        document.querySelectorAll('[data-parallax-root]').forEach((root) => {
+            const layers = root.querySelectorAll('[data-parallax-layer]');
+            root.addEventListener('pointermove', (e) => {
+                if (e.pointerType === 'touch') return;
+                const rect = root.getBoundingClientRect();
+                const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+                layers.forEach((layer) => {
+                    const depth = Number(layer.dataset.parallaxLayer || 18);
+                    layer.style.transform = `translate3d(${(nx * depth).toFixed(1)}px, ${(ny * depth).toFixed(1)}px, 0)`;
+                });
+            });
+            root.addEventListener('pointerleave', () => {
+                layers.forEach((layer) => {
+                    layer.style.transform = 'translate3d(0, 0, 0)';
+                });
             });
         });
     </script>

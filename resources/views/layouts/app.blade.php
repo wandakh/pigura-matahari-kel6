@@ -218,22 +218,27 @@
 
                     <div data-group-panel="{{ $kunciGrup }}"
                          data-group-open="{{ $terbukaAwal ? 'true' : 'false' }}"
-                         class="{{ $terbukaAwal ? '' : 'hidden' }} mt-1 space-y-1">
-                        @foreach ($daftarItem as $tautan)
-                            @php
-                                $sedangAktif = $cekAktif($tautan['route']);
-                            @endphp
-                            <a href="{{ route($tautan['route']) }}"
-                               title="{{ $tautan['label'] }}"
-                               @if($sedangAktif) aria-current="page" @endif
-                               data-sidebar-link
-                               class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2 text-[14px] tracking-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:text-ink-black hover:bg-canvas-mist' }}">
-                                <span class="flex items-center gap-2.5 min-w-0">
-                                    <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
-                                    <span data-sidebar-expanded class="truncate">{{ $tautan['label'] }}</span>
-                                </span>
-                            </a>
-                        @endforeach
+                         data-accordion-closed="{{ $terbukaAwal ? 'false' : 'true' }}"
+                         class="pm-accordion-panel">
+                        <div class="pm-accordion-inner">
+                            <div data-group-list class="mt-1 space-y-1">
+                                @foreach ($daftarItem as $tautan)
+                                    @php
+                                        $sedangAktif = $cekAktif($tautan['route']);
+                                    @endphp
+                                    <a href="{{ route($tautan['route']) }}"
+                                       title="{{ $tautan['label'] }}"
+                                       @if($sedangAktif) aria-current="page" @endif
+                                       data-sidebar-link
+                                       class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2 text-[14px] tracking-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:text-ink-black hover:bg-canvas-mist' }}">
+                                        <span class="flex items-center gap-2.5 min-w-0">
+                                            <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
+                                            <span data-sidebar-expanded class="truncate">{{ $tautan['label'] }}</span>
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -327,20 +332,25 @@
                         </button>
                         <div data-group-panel="{{ $kunciGrupMobile }}"
                              data-group-open="{{ $terbukaAwal ? 'true' : 'false' }}"
-                             class="{{ $terbukaAwal ? '' : 'hidden' }} mt-1 space-y-1">
-                            @foreach ($daftarItem as $tautan)
-                                @php
-                                    $sedangAktif = $cekAktif($tautan['route']);
-                                @endphp
-                                <a href="{{ route($tautan['route']) }}"
-                                   @if($sedangAktif) aria-current="page" @endif
-                                   class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2.5 text-[14px] tracking-body transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:bg-canvas-mist' }}">
-                                    <span class="flex items-center gap-2.5 min-w-0">
-                                        <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
-                                        <span class="truncate">{{ $tautan['label'] }}</span>
-                                    </span>
-                                </a>
-                            @endforeach
+                             data-accordion-closed="{{ $terbukaAwal ? 'false' : 'true' }}"
+                             class="pm-accordion-panel">
+                            <div class="pm-accordion-inner">
+                                <div class="mt-1 space-y-1">
+                                    @foreach ($daftarItem as $tautan)
+                                        @php
+                                            $sedangAktif = $cekAktif($tautan['route']);
+                                        @endphp
+                                        <a href="{{ route($tautan['route']) }}"
+                                           @if($sedangAktif) aria-current="page" @endif
+                                           class="flex items-center justify-between gap-2.5 rounded-full px-3.5 py-2.5 text-[14px] tracking-body transition-colors {{ $sedangAktif ? 'bg-shop-violet/10 text-ink-black font-semibold border border-shop-violet/18' : 'text-ink-black/80 font-medium border border-transparent hover:bg-canvas-mist' }}">
+                                            <span class="flex items-center gap-2.5 min-w-0">
+                                                <svg class="w-[18px] h-[18px] shrink-0 {{ $sedangAktif ? 'text-shop-violet' : 'text-slate-ink/80' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikonSvgPath($tautan['route']) !!}</svg>
+                                                <span class="truncate">{{ $tautan['label'] }}</span>
+                                            </span>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
                         </div>
                     </div>
                 @endforeach
@@ -362,7 +372,7 @@
 
     <!-- Main Shell Wrapper -->
     <div id="main-shell" class="lg:pl-[252px] print:pl-0 min-h-screen flex flex-col transition-[padding] duration-200">
-        <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-9 md:pb-24 print:max-w-none print:p-0">
+        <main class="pm-page-enter flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-9 md:pb-24 print:max-w-none print:p-0">
             @yield('content')
         </main>
 
@@ -430,7 +440,7 @@
          aria-labelledby="confirm-modal-title"
          aria-describedby="confirm-modal-message">
         <div data-confirm-cancel class="fixed inset-0 bg-ink-black/30 backdrop-blur-[2px]"></div>
-        <div class="relative z-10 w-full max-w-[440px] surface-card p-6 sm:p-7 shadow-float">
+        <div class="pm-modal-panel relative z-10 w-full max-w-[440px] surface-card p-6 sm:p-7 shadow-float">
             <div class="flex items-start justify-between gap-4">
                 <div class="w-11 h-11 rounded-[16px] bg-canvas-mist flex items-center justify-center text-ink-black shrink-0">
                     <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
@@ -479,7 +489,7 @@
             openButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(true)));
             closeButtons.forEach((btn) => btn.addEventListener('click', () => setDrawer(false)));
 
-            // Collapsible Menu Groups (Desktop Sidebar & Mobile Drawer)
+            // Collapsible Menu Groups (Desktop Sidebar & Mobile Drawer — Smooth CSS Grid Accordion)
             document.querySelectorAll('[data-group-toggle]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     const key = btn.dataset.groupToggle;
@@ -487,7 +497,7 @@
                     if (!panel) return;
                     const willOpen = panel.dataset.groupOpen !== 'true';
                     panel.dataset.groupOpen = willOpen ? 'true' : 'false';
-                    panel.classList.toggle('hidden', !willOpen);
+                    panel.dataset.accordionClosed = willOpen ? 'false' : 'true';
                     btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                     btn.querySelector('[data-group-chevron]')?.classList.toggle('rotate-180', willOpen);
                 });
@@ -526,12 +536,13 @@
                     link.classList.toggle('px-3.5', !collapsed);
                 });
                 desktopSidebar.querySelectorAll('[data-group-panel]').forEach((panel) => {
+                    const list = panel.querySelector('[data-group-list]');
                     if (collapsed) {
-                        panel.classList.remove('hidden');
-                        panel.classList.remove('mt-1');
+                        panel.dataset.accordionClosed = 'false';
+                        list?.classList.remove('mt-1');
                     } else {
-                        panel.classList.toggle('hidden', panel.dataset.groupOpen !== 'true');
-                        panel.classList.add('mt-1');
+                        panel.dataset.accordionClosed = panel.dataset.groupOpen === 'true' ? 'false' : 'true';
+                        list?.classList.add('mt-1');
                     }
                 });
                 const acc = desktopSidebar.querySelector('[data-sidebar-account]');
@@ -681,6 +692,69 @@
                 el.addEventListener('focusin', pause);
                 el.addEventListener('focusout', resume);
                 resume();
+            });
+
+            // Smooth KPI Number Count-Up
+            document.querySelectorAll('[data-countup]').forEach((el) => {
+                const raw = (el.textContent || '').trim();
+                const match = raw.match(/^(.*?)(-?\d[\d.]*)(.*)$/);
+                if (!match) return;
+                const prefix = match[1];
+                const numStr = match[2];
+                const suffix = match[3];
+                const target = Number(numStr.replace(/\./g, ''));
+                if (!Number.isFinite(target) || target === 0) return;
+
+                const duration = 680;
+                const start = performance.now();
+                const tick = (now) => {
+                    const progress = Math.min(1, (now - start) / duration);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    const current = Math.round(target * eased);
+                    el.textContent = prefix + current.toLocaleString('id-ID') + suffix;
+                    if (progress < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        el.textContent = raw;
+                    }
+                };
+                requestAnimationFrame(tick);
+            });
+
+            // Micro-Parallax (Hero Banners) & Gallery 3D Tilt (Catalog Cards) — Mouse/Trackpad (works on touchscreen laptops too)
+            document.querySelectorAll('[data-parallax-root]').forEach((root) => {
+                const layers = root.querySelectorAll('[data-parallax-layer]');
+                if (!layers.length) return;
+                root.addEventListener('pointermove', (e) => {
+                    if (e.pointerType === 'touch') return;
+                    const rect = root.getBoundingClientRect();
+                    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+                    layers.forEach((layer) => {
+                        const depth = Number(layer.dataset.parallaxLayer || 16);
+                        layer.style.transform = `translate3d(${(nx * depth).toFixed(1)}px, ${(ny * depth).toFixed(1)}px, 0)`;
+                    });
+                });
+                root.addEventListener('pointerleave', () => {
+                    layers.forEach((layer) => {
+                        layer.style.transform = 'translate3d(0, 0, 0)';
+                    });
+                });
+            });
+
+            document.querySelectorAll('[data-tilt-card]').forEach((card) => {
+                card.addEventListener('pointermove', (e) => {
+                    if (e.pointerType === 'touch') return;
+                    const rect = card.getBoundingClientRect();
+                    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+                    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+                    const rx = (-ny * 6.5).toFixed(2);
+                    const ry = (nx * 6.5).toFixed(2);
+                    card.style.transform = `perspective(900px) translateY(-5px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+                });
+                card.addEventListener('pointerleave', () => {
+                    card.style.transform = '';
+                });
             });
 
             document.addEventListener('keydown', (e) => {

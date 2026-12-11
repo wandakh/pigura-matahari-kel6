@@ -176,15 +176,30 @@
                 return { ...d, x, y };
             });
 
-            // Area path & Line path
+            // Area path & Line path (with crisp draw-in animation)
             const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
             const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
-            svg.appendChild(elSvg('path', { d: areaD, fill: `url(#${gradId})` }));
-            svg.appendChild(elSvg('path', {
+            const areaPath = elSvg('path', { d: areaD, fill: `url(#${gradId})` });
+            const linePath = elSvg('path', {
                 d: lineD, fill: 'none', stroke: '#c58b16',
                 'stroke-width': 2.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-            }));
+            });
+            svg.appendChild(areaPath);
+            svg.appendChild(linePath);
+
+            if (typeof linePath.getTotalLength === 'function') {
+                const len = linePath.getTotalLength();
+                linePath.style.strokeDasharray = `${len}`;
+                linePath.style.strokeDashoffset = `${len}`;
+                areaPath.style.opacity = '0';
+                requestAnimationFrame(() => {
+                    linePath.style.transition = 'stroke-dashoffset 920ms cubic-bezier(0.16, 1, 0.3, 1)';
+                    linePath.style.strokeDashoffset = '0';
+                    areaPath.style.transition = 'opacity 680ms ease 200ms';
+                    areaPath.style.opacity = '1';
+                });
+            }
 
             // X-axis date labels (show all for 7d, every 5 days + last for 30d)
             const labelEvery = rangeKey === '30' ? 5 : 1;

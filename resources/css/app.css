@@ -83,9 +83,52 @@
 /* Signature Surfaces & Shadows (Shop 28px + Stripe subtle 1px hairline & ambient depth) */
 .surface-card {
     background-color: var(--color-pure-white);
-    border: 1px solid rgba(231, 236, 241, 0.85);
+    border: 1px solid rgba(229, 234, 241, 0.9);
     border-radius: 28px;
     box-shadow: var(--shadow-card);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 220ms ease;
+}
+
+.surface-dark-brand {
+    background-color: var(--color-ink-black);
+    background-image:
+        radial-gradient(320px circle at 96% -12%, rgba(217, 164, 42, 0.24), transparent 65%),
+        radial-gradient(240px circle at 6% 110%, rgba(30, 58, 99, 0.55), transparent 65%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: var(--shadow-card);
+    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 220ms ease;
+}
+
+/* Signature Dashboard Brand Hero Banner (Deep Navy + Sun Gold Ambient Glow + Architectural Corner) */
+.pm-hero-banner {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-ink-black);
+    background-image:
+        radial-gradient(520px circle at 94% 12%, rgba(217, 164, 42, 0.26), transparent 62%),
+        radial-gradient(380px circle at 10% 105%, rgba(28, 63, 122, 0.55), transparent 64%);
+    border: 1px solid rgba(217, 164, 42, 0.22);
+    border-radius: 28px;
+    box-shadow: 0px 18px 36px -14px rgba(11, 34, 75, 0.34), 0px 6px 14px -6px rgba(11, 34, 75, 0.16);
+}
+
+/* Tactile lift on interactive cards & KPI stat cards */
+a:hover > .surface-card,
+.pm-hover-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(184, 130, 18, 0.38);
+    box-shadow: 0px 16px 30px -8px rgba(11, 34, 75, 0.14), 0px 6px 14px -6px rgba(184, 130, 18, 0.14);
+}
+
+a:hover > .surface-dark-brand,
+.pm-hover-dark:hover {
+    transform: translateY(-4px);
+    border-color: rgba(217, 164, 42, 0.45);
+    box-shadow: 0px 18px 34px -8px rgba(11, 34, 75, 0.34), 0px 8px 18px -6px rgba(217, 164, 42, 0.22);
 }
 
 .surface-pill {
@@ -93,6 +136,11 @@
     border: 1px solid var(--color-faint-border);
     border-radius: 9999px;
     box-shadow: var(--shadow-pill);
+    transition: background-color 180ms ease, border-color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
+}
+
+.surface-pill:active {
+    transform: scale(0.985);
 }
 
 /* Primary Brand Button — Opsi 1: Logo Deep Navy on light surfaces, Sun Gold inside dark navy cards */
@@ -101,10 +149,16 @@
     color: var(--color-pure-white);
     border-radius: 9999px;
     box-shadow: var(--shadow-violet);
+    transition: background-color 180ms ease, transform 140ms ease, box-shadow 200ms ease;
 }
 
 .btn-violet:hover {
     background-color: #15356b;
+    box-shadow: 0px 10px 22px -4px rgba(11, 34, 75, 0.36);
+}
+
+.btn-violet:active {
+    transform: scale(0.98);
 }
 
 .bg-ink-black .btn-violet {
@@ -115,6 +169,7 @@
 
 .bg-ink-black .btn-violet:hover {
     background-color: #e4b13c;
+    box-shadow: 0px 10px 22px -4px rgba(217, 164, 42, 0.45);
 }
 
 .bg-ink-black .text-shop-violet {
@@ -123,6 +178,125 @@
 
 .bg-ink-black .bg-shop-violet {
     background-color: var(--color-brand-gold-bright);
+}
+
+/* Motion Primitives — Crisp, visible Stripe × Gallery motion */
+@keyframes pm-enter {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pm-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes pm-pulse-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(217, 164, 42, 0.65);
+    }
+    70% {
+        box-shadow: 0 0 0 8px rgba(217, 164, 42, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(217, 164, 42, 0);
+    }
+}
+
+@keyframes pm-float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.pm-page-enter > * {
+    animation: pm-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.pm-page-enter > *:nth-child(2) { animation-delay: 75ms; }
+.pm-page-enter > *:nth-child(3) { animation-delay: 145ms; }
+.pm-page-enter > *:nth-child(4) { animation-delay: 215ms; }
+.pm-page-enter > *:nth-child(n + 5) { animation-delay: 270ms; }
+
+.pm-modal-panel {
+    animation: pm-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.pm-pulse-dot {
+    animation: pm-pulse-ring 2s ease-out infinite;
+}
+
+.pm-float-slow {
+    animation: pm-float 5.5s ease-in-out infinite;
+}
+
+.pm-float-delayed {
+    animation: pm-float 6.2s ease-in-out 1.2s infinite;
+}
+
+/* Subtle sidebar link tactile nudge */
+[data-sidebar-link] {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-sidebar-link]:hover {
+    transform: translateX(3px);
+}
+
+/* Smooth CSS Grid Accordion for Sidebar Menu Groups */
+.pm-accordion-panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease;
+}
+
+.pm-accordion-panel[data-accordion-closed="true"] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pm-accordion-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Micro-Parallax Layers & Restrained Gallery 3D Card Tilt (GPU-only transform) */
+[data-parallax-layer] {
+    will-change: transform;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-tilt-card] {
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 220ms ease;
+}
+
+.pm-hero-orb {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(217, 164, 42, 0.42) 0%, rgba(217, 164, 42, 0.14) 45%, transparent 72%);
+    filter: blur(18px);
 }
 
 /* Hide horizontal scrollbar on filter pill rails while keeping touch scroll */

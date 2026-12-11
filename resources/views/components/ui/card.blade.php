@@ -5,7 +5,7 @@
 
 @php
     $surface = $variant === 'dark'
-        ? 'bg-ink-black text-pure-white rounded-[28px] shadow-card'
+        ? 'bg-ink-black surface-dark-brand text-pure-white rounded-[28px]'
         : 'surface-card';
 
     $pad = match ($padding) {
