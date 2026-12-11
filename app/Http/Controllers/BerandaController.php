@@ -251,12 +251,11 @@ class BerandaController extends Controller
                 ->sum('sisa_tagihan');
         }
 
-        $hariIni = today()->toDateString();
-        $promosiAktif = Promosi::where('aktif', true)
-            ->where(fn ($q) => $q->whereNull('mulai')->orWhere('mulai', '<=', $hariIni))
-            ->where(fn ($q) => $q->whereNull('selesai')->orWhere('selesai', '>=', $hariIni))
+        $promosiAktif = Promosi::with('modelPigura')
+            ->sedangBerlaku()
+            ->orderByDesc('nilai_potongan')
             ->orderByDesc('id')
-            ->limit(2)
+            ->limit(3)
             ->get();
 
         return [

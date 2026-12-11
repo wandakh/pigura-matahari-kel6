@@ -23,9 +23,24 @@ class BerandaDashboardTest extends TestCase
         ], 120000);
         $noNota = DB::table('pesanan')->where('id', $pesananId)->value('no_nota');
 
+        $pemilik = $this->buatUser('pemilik');
+        $judulPromo = 'Promo Dashboard ' . substr(uniqid(), -5);
+        DB::table('promosi')->insert([
+            'dibuat_oleh'    => $pemilik->id,
+            'judul'          => $judulPromo,
+            'jenis_potongan' => 'persen',
+            'nilai_potongan' => 15,
+            'berlaku_untuk'  => 'semua',
+            'aktif'          => 1,
+        ]);
+
         $this->actingAs($user)
             ->get(route('beranda'))
             ->assertOk()
+            ->assertSee('Promo Aktif Hari Ini')
+            ->assertSee($judulPromo)
+            ->assertSee('Diskon 15%')
+            ->assertSee('Gunakan Promo')
             ->assertSee('Progres Pesanan Anda')
             ->assertSee($noNota)
             ->assertSee('Sedang Dikerjakan')
