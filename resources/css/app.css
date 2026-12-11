@@ -133,3 +133,54 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+@keyframes toast-slide-in {
+    from {
+        opacity: 0;
+        transform: translate3d(calc(100% + 24px), 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes toast-shrink {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+.toast-item {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    animation: toast-slide-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    transition: transform 0.26s cubic-bezier(0.4, 0, 1, 1), opacity 0.22s ease;
+}
+
+.toast-item.is-leaving {
+    animation: none;
+    opacity: 0;
+    transform: translate3d(calc(100% + 24px), 0, 0);
+    pointer-events: none;
+}
+
+.toast-progress-bar {
+    animation-name: toast-shrink;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-item {
+        animation: none;
+        transition: opacity 0.15s ease;
+    }
+
+    .toast-item.is-leaving {
+        transform: none;
+    }
+}

@@ -363,50 +363,6 @@
     <!-- Main Shell Wrapper -->
     <div id="main-shell" class="lg:pl-[252px] print:pl-0 min-h-screen flex flex-col transition-[padding] duration-200">
         <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 md:pt-9 md:pb-24 print:max-w-none print:p-0">
-            @if (session('sukses') || session('success'))
-                <div role="status" data-auto-dismiss="4500" class="mb-6 surface-card px-5 py-3.5 flex items-center justify-between gap-4 transition-all duration-300">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-2 h-2 rounded-full bg-shop-violet shrink-0"></span>
-                        <p class="text-[14px] tracking-body text-ink-black">
-                            {{ session('sukses') ?? session('success') }}
-                        </p>
-                    </div>
-                    <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup notifikasi" class="text-[12px] tracking-body-sm text-muted-gray hover:text-ink-black cursor-pointer shrink-0">
-                        Tutup
-                    </button>
-                </div>
-            @endif
-
-            @if (session('peringatan'))
-                <div role="status" data-auto-dismiss="5500" class="mb-6 bg-slate-ink text-pure-white rounded-[28px] shadow-card px-5 py-3.5 flex items-center justify-between gap-4 transition-all duration-300">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-2 h-2 rounded-full bg-pure-white shrink-0"></span>
-                        <p class="text-[14px] tracking-body text-pure-white/90">
-                            {{ session('peringatan') }}
-                        </p>
-                    </div>
-                    <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup peringatan" class="text-[12px] tracking-body-sm text-pure-white/65 hover:text-pure-white cursor-pointer shrink-0">
-                        Tutup
-                    </button>
-                </div>
-            @endif
-
-            @if ($errors->any())
-                <div role="alert" class="mb-6 bg-ink-black text-pure-white rounded-[28px] shadow-card px-5 py-4 flex items-start justify-between gap-4">
-                    <div class="space-y-1">
-                        <p class="text-[14px] font-medium tracking-body">Perlu perhatian</p>
-                        <ul class="text-[13px] tracking-body text-pure-white/80 space-y-0.5">
-                            @foreach ($errors->all() as $pesanError)
-                                <li>{{ $pesanError }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                    <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup pesan kesalahan" class="text-[12px] tracking-body-sm text-pure-white/70 hover:text-pure-white cursor-pointer shrink-0">
-                        Tutup
-                    </button>
-                </div>
-            @endif
-
             @yield('content')
         </main>
 
@@ -463,6 +419,8 @@
             </div>
         </footer>
     </div>
+
+    <x-toast-notifications />
 
     <!-- Reusable DESIGN.md Confirmation Dialog (triggered by form[data-confirm]) -->
     <div id="confirm-modal"
@@ -670,24 +628,59 @@
                 btn.addEventListener('click', () => closeConfirm(false));
             });
 
-            // Auto-dismiss flash notifications (pause on hover)
-            document.querySelectorAll('[data-auto-dismiss]').forEach((el) => {
+            // Side toast notifications with countdown bar, hover pause, and slide-out dismiss.
+            document.querySelectorAll('[data-toast]').forEach((el) => {
                 const delay = Number(el.dataset.autoDismiss || 4500);
+                const progress = el.querySelector('[data-toast-progress]');
+                const closeBtn = el.querySelector('[data-toast-close]');
+                let remaining = delay;
+                let startedAt = Date.now();
                 let timer = null;
+                let dismissed = false;
+
+                if (progress) {
+                    progress.style.animationDuration = `${delay}ms`;
+                }
 
                 const dismiss = () => {
-                    el.classList.add('opacity-0', '-translate-y-1', 'pointer-events-none');
-                    setTimeout(() => el.remove(), 300);
-                };
-
-                const start = () => {
+                    if (dismissed) return;
+                    dismissed = true;
                     clearTimeout(timer);
-                    timer = setTimeout(dismiss, delay);
+                    el.classList.add('is-leaving');
+                    setTimeout(() => {
+                        const stack = el.parentElement;
+                        el.remove();
+                        if (stack && stack.children.length === 0) {
+                            stack.remove();
+                        }
+                    }, 280);
                 };
 
-                el.addEventListener('mouseenter', () => clearTimeout(timer));
-                el.addEventListener('mouseleave', start);
-                start();
+                const pause = () => {
+                    if (dismissed || timer === null) return;
+                    clearTimeout(timer);
+                    timer = null;
+                    remaining = Math.max(0, remaining - (Date.now() - startedAt));
+                    if (progress) {
+                        progress.style.animationPlayState = 'paused';
+                    }
+                };
+
+                const resume = () => {
+                    if (dismissed || timer !== null) return;
+                    startedAt = Date.now();
+                    if (progress) {
+                        progress.style.animationPlayState = 'running';
+                    }
+                    timer = setTimeout(dismiss, Math.max(remaining, 150));
+                };
+
+                closeBtn?.addEventListener('click', dismiss);
+                el.addEventListener('mouseenter', pause);
+                el.addEventListener('mouseleave', resume);
+                el.addEventListener('focusin', pause);
+                el.addEventListener('focusout', resume);
+                resume();
             });
 
             document.addEventListener('keydown', (e) => {
