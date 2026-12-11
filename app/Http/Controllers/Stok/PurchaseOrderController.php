@@ -8,6 +8,9 @@ use App\Models\BahanBaku;
 use App\Models\Distributor;
 use App\Models\PiguraStandar;
 use App\Models\PurchaseOrder;
+use App\Services\RestokService;
+use App\Support\PesanDb;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,13 +33,14 @@ class PurchaseOrderController extends Controller
         return view('stok.purchase-order.index', compact('daftar', 'status'));
     }
 
-    // View: stok.purchase-order.create — $distributor, $bahan, $standar (item PO: bahan baku atau pigura standar)
-    public function create()
+    public function create(RestokService $restok)
     {
         return view('stok.purchase-order.create', [
-            'distributor' => Distributor::orderBy('nama')->get(),
-            'bahan'       => BahanBaku::orderBy('nama')->get(),
-            'standar'     => PiguraStandar::orderBy('id')->get(),
+            'distributor'    => Distributor::orderBy('nama')->get(),
+            'bahan'          => BahanBaku::orderBy('nama')->get(),
+            'standar'        => PiguraStandar::orderBy('id')->get(),
+            'poBerjalan'     => $restok->poBerjalan(),
+            'poAktifPerItem' => $restok->petaPoAktifPerItem(),
         ]);
     }
 
@@ -68,7 +72,7 @@ class PurchaseOrderController extends Controller
             }
         }
 
-        return redirect()->route('stok.purchase-order.show', $po)->with('sukses', 'PO ' . $po->no_po . ' dibuat sebagai draft.');
+        return redirect()->route('stok.purchase-order.show', $po)->with('sukses', "{$po->no_po} dibuat sebagai draft.");
     }
 
     // View: stok.purchase-order.show — $po (+ distributor, detail.bahanBaku, detail.piguraStandar, penerimaan)
@@ -119,13 +123,30 @@ class PurchaseOrderController extends Controller
         return redirect()->route('stok.purchase-order.show', $purchaseOrder)->with('sukses', 'Draft PO diperbarui.');
     }
 
+    public function destroy(PurchaseOrder $purchaseOrder)
+    {
+        if ($purchaseOrder->status !== 'draft') {
+            return back()->withErrors(['status' => 'Hanya PO berstatus Draft yang bisa dibatalkan dan dihapus.']);
+        }
+
+        $noPo = $purchaseOrder->no_po;
+
+        try {
+            $purchaseOrder->delete();
+        } catch (QueryException $e) {
+            return back()->withErrors(['status' => PesanDb::ramah($e)]);
+        }
+
+        return redirect()->route('stok.purchase-order.index')->with('sukses', "Draft {$noPo} dibatalkan dan dihapus.");
+    }
+
     // draft -> terkirim
     public function kirim(PurchaseOrder $purchaseOrder)
     {
-        return $this->pindahStatus($purchaseOrder, 'draft', 'terkirim', [], 'PO dikirim ke distributor.');
+        return $this->pindahStatus($purchaseOrder, 'draft', 'terkirim', [], 'PO ditandai sudah dikirim ke distributor (Menunggu Balasan).');
     }
 
-    // terkirim -> dikonfirmasi (jadwal kirim wajib; harga_kesepakatan opsional per detail PO) atau tidak_tersedia
+    // terkirim -> dikonfirmasi (mendukung ketersediaan sebagian item & harga kesepakatan) atau tidak_tersedia
     public function balasan(Request $request, PurchaseOrder $purchaseOrder)
     {
         $hasil = $request->validate(['hasil' => ['required', 'in:dikonfirmasi,tidak_tersedia']])['hasil'];
@@ -133,22 +154,67 @@ class PurchaseOrderController extends Controller
         if ($hasil === 'dikonfirmasi') {
             $validated = $request->validate([
                 'jadwal_kirim'        => ['required', 'date'],
+                'konfirmasi_per_item' => ['nullable', 'boolean'],
+                'item_tersedia'       => ['nullable', 'array'],
+                'item_tersedia.*'     => ['integer'],
                 'harga_kesepakatan'   => ['nullable', 'array'],
                 'harga_kesepakatan.*' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+                'catatan_parsial'     => ['nullable', 'string'],
             ]);
 
             if ($purchaseOrder->status !== 'terkirim') {
                 return back()->withErrors(['status' => "Perpindahan ke dikonfirmasi hanya bisa dari status terkirim (sekarang: {$purchaseOrder->status})."]);
             }
 
-            DB::transaction(function () use ($purchaseOrder, $validated): void {
-                $purchaseOrder->forceFill([
-                    'jadwal_kirim' => $validated['jadwal_kirim'],
-                    'status'       => 'dikonfirmasi',
-                ])->save();
+            $purchaseOrder->load(['detail.bahanBaku', 'detail.piguraStandar']);
+            $pakaiFilterItem = ! empty($validated['konfirmasi_per_item']) && $purchaseOrder->detail->isNotEmpty();
+            $tidakTersedia = collect();
+            $tersediaIds = $purchaseOrder->detail->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+            if ($pakaiFilterItem) {
+                $dipilih = collect($validated['item_tersedia'] ?? [])
+                    ->map(fn ($id): int => (int) $id)
+                    ->unique()
+                    ->all();
+
+                $tersedia = $purchaseOrder->detail->filter(fn ($d): bool => in_array((int) $d->id, $dipilih, true));
+                $tidakTersedia = $purchaseOrder->detail->reject(fn ($d): bool => in_array((int) $d->id, $dipilih, true));
+
+                if ($tersedia->isEmpty()) {
+                    return back()->withInput()->withErrors([
+                        'item_tersedia' => 'Pilih minimal satu barang yang tersedia, atau ubah hasil konfirmasi menjadi Semua Barang Tidak Tersedia.',
+                    ]);
+                }
+
+                $tersediaIds = $tersedia->pluck('id')->map(fn ($id): int => (int) $id)->all();
+            }
+
+            $catatanList = [];
+            if ($tidakTersedia->isNotEmpty()) {
+                $namaKosong = $tidakTersedia->map(function ($d): string {
+                    return $d->bahanBaku
+                        ? "{$d->bahanBaku->nama} ({$d->jumlah} {$d->bahanBaku->satuan})"
+                        : 'Pigura Standar ' . ($d->piguraStandar?->ukuran ?? '-') . " ({$d->jumlah} pcs)";
+                })->implode(', ');
+                $catatanList[] = 'Item tidak tersedia dari distributor: ' . $namaKosong . '.';
+            }
+
+            $catatanTambahan = trim((string) ($validated['catatan_parsial'] ?? ''));
+            if ($catatanTambahan !== '') {
+                $catatanList[] = $catatanTambahan;
+            }
+
+            DB::transaction(function () use ($purchaseOrder, $validated, $tidakTersedia, $tersediaIds, $catatanList): void {
+                // PO status terkirim belum memiliki penerimaan, sehingga item tidak tersedia aman dihapus dari detail_po.
+                if ($tidakTersedia->isNotEmpty()) {
+                    DB::table('detail_po')
+                        ->where('po_id', $purchaseOrder->id)
+                        ->whereIn('id', $tidakTersedia->pluck('id')->all())
+                        ->delete();
+                }
 
                 foreach ($validated['harga_kesepakatan'] ?? [] as $detailId => $harga) {
-                    if ($harga === null || $harga === '') {
+                    if ($harga === null || $harga === '' || ! in_array((int) $detailId, $tersediaIds, true)) {
                         continue;
                     }
 
@@ -157,9 +223,24 @@ class PurchaseOrderController extends Controller
                         ->where('po_id', $purchaseOrder->id)
                         ->update(['harga_kesepakatan' => $harga]);
                 }
+
+                $payloadPo = [
+                    'jadwal_kirim' => $validated['jadwal_kirim'],
+                    'status'       => 'dikonfirmasi',
+                ];
+
+                if (! empty($catatanList)) {
+                    $payloadPo['catatan_distributor'] = implode(' ', $catatanList);
+                }
+
+                $purchaseOrder->forceFill($payloadPo)->save();
             });
 
-            return redirect()->route('stok.purchase-order.show', $purchaseOrder)->with('sukses', 'Balasan distributor dicatat.');
+            $pesan = $tidakTersedia->isNotEmpty()
+                ? 'Balasan distributor dicatat. Item yang tidak tersedia telah dihapus dari PO dan dicatat di keterangan.'
+                : 'Balasan distributor dicatat.';
+
+            return redirect()->route('stok.purchase-order.show', $purchaseOrder)->with('sukses', $pesan);
         }
 
         $extra = $request->validate(['catatan_distributor' => ['required', 'string']]);

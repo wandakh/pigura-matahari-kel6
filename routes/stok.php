@@ -38,12 +38,12 @@ Route::prefix('stok')->name('stok.')->group(function () {
     // Pemilik saja: purchase order & riwayat harga beli
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('purchase-order', PurchaseOrderController::class)
-            ->parameters(['purchase-order' => 'purchaseOrder'])
-            ->except(['destroy']);
+            ->parameters(['purchase-order' => 'purchaseOrder']);
         Route::patch('purchase-order/{purchaseOrder}/kirim', [PurchaseOrderController::class, 'kirim'])->name('purchase-order.kirim');
         Route::patch('purchase-order/{purchaseOrder}/balasan', [PurchaseOrderController::class, 'balasan'])->name('purchase-order.balasan');
         Route::patch('purchase-order/{purchaseOrder}/dikirim', [PurchaseOrderController::class, 'dikirim'])->name('purchase-order.dikirim');
 
         Route::get('riwayat-harga', [StokLaporanController::class, 'riwayatHarga'])->name('riwayat-harga');
+        Route::post('menipis/pesan-wa', [StokLaporanController::class, 'pesanRestokWa'])->name('menipis.pesan-wa');
     });
 });

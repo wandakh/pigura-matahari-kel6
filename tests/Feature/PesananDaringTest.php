@@ -203,4 +203,49 @@ class PesananDaringTest extends TestCase
             ->patch(route('pesanan.saya.diterima', $milikOrang))
             ->assertNotFound();
     }
+
+    public function test_penggunaan_promosi_otomatis_memotong_harga_pesanan_dan_tolak_promo_nonaktif(): void
+    {
+        [$user, $pelangganId] = $this->pelangganLogin();
+        $pemilik = $this->buatUser('pemilik');
+        [$modelId, $warnaId] = $this->buatModelDenganWarna(100000);
+        $standar = $this->idStandar('4R');
+        DB::table('pigura_standar')->where('id', $standar)->update(['harga' => 20000]);
+
+        // Promo diskon 20% untuk semua jenis (harga satuan dasar 120.000 -> diskon 24.000 -> 96.000 x 2 = 192.000)
+        $promoAktif = DB::table('promosi')->insertGetId([
+            'dibuat_oleh'    => $pemilik->id,
+            'judul'          => 'Diskon 20% Uji',
+            'jenis_potongan' => 'persen',
+            'nilai_potongan' => 20,
+            'berlaku_untuk'  => 'semua',
+            'aktif'          => 1,
+        ]);
+
+        $this->actingAs($user)->post(route('pesanan.saya.store'), [
+            'jenis'      => 'standar',
+            'promosi_id' => $promoAktif,
+            'items'      => [['model_id' => $modelId, 'warna_id' => $warnaId, 'pigura_standar_id' => $standar, 'jumlah' => 2]],
+        ])->assertSessionHasNoErrors();
+
+        $pesanan = DB::table('pesanan')->where('pelanggan_id', $pelangganId)->orderByDesc('id')->first();
+        $this->assertSame($promoAktif, (int) $pesanan->promosi_id);
+        $this->assertEquals(192000, (new PesananService())->tagihan($pesanan->id)->total_harga);
+
+        // Promo nonaktif ditolak
+        $promoMati = DB::table('promosi')->insertGetId([
+            'dibuat_oleh'    => $pemilik->id,
+            'judul'          => 'Promo Nonaktif',
+            'jenis_potongan' => 'nominal',
+            'nilai_potongan' => 15000,
+            'berlaku_untuk'  => 'semua',
+            'aktif'          => 0,
+        ]);
+
+        $this->actingAs($user)->post(route('pesanan.saya.store'), [
+            'jenis'      => 'standar',
+            'promosi_id' => $promoMati,
+            'items'      => [['model_id' => $modelId, 'warna_id' => $warnaId, 'pigura_standar_id' => $standar, 'jumlah' => 1]],
+        ])->assertSessionHasErrors('promosi_id');
+    }
 }

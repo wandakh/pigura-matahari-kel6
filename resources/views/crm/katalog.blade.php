@@ -68,20 +68,76 @@
         ->sort()
         ->values();
 
-    $jumlahModel = $models->count();
+    $promosiAktif = $promosiAktif ?? collect();
 
-    $dataModalJson = $models->mapWithKeys(function ($model) use ($swatchWarna) {
+    $promoTerbaikUntuk = function ($model) use ($promosiAktif) {
+        $hargaDasar = (float) $model->harga;
+
+        return $promosiAktif
+            ->filter(fn ($p) => $p->model_id === null || (int) $p->model_id === (int) $model->id)
+            ->sortByDesc(function ($p) use ($hargaDasar) {
+                $nilai = (float) $p->nilai_potongan;
+                $pot = $p->jenis_potongan === 'persen'
+                    ? $hargaDasar * ($nilai / 100)
+                    : min($hargaDasar, $nilai);
+                // Prioritaskan promo khusus model bila potongan sama besar
+                return $pot + ($p->model_id !== null ? 0.01 : 0);
+            })
+            ->first();
+    };
+
+    $promoPerModel = $models->mapWithKeys(function ($model) use ($promoTerbaikUntuk) {
+        $promo = $promoTerbaikUntuk($model);
+        if (! $promo) {
+            return [$model->id => null];
+        }
+        $hargaDasar = (float) $model->harga;
+        $nilai = (float) $promo->nilai_potongan;
+        $potongan = $promo->jenis_potongan === 'persen'
+            ? round($hargaDasar * ($nilai / 100), 2)
+            : min($hargaDasar, $nilai);
+        $hargaPromo = max(0, $hargaDasar - $potongan);
+        $cakupanJenis = match ($promo->berlaku_untuk) {
+            'standar' => 'Khusus Standar',
+            'custom'  => 'Khusus Custom',
+            default   => 'Standar & Custom',
+        };
+
+        return [
+            $model->id => [
+                'id'           => $promo->id,
+                'judul'        => $promo->judul,
+                'label'        => $promo->labelPotongan(),
+                'cakupan'      => $cakupanJenis,
+                'harga_promo'  => $hargaPromo,
+                'harga_normal' => $hargaDasar,
+            ],
+        ];
+    });
+
+    $jumlahModel = $models->count();
+    $jumlahModelPromo = $promoPerModel->filter()->count();
+
+    $dataModalJson = $models->mapWithKeys(function ($model) use ($swatchWarna, $promoPerModel) {
         $warnaList = $model->warna->map(fn ($w) => [
             'nama' => $w->nama_warna,
             'hex' => $swatchWarna($w->nama_warna)['hex'],
         ])->values();
         $utama = $swatchWarna($model->warna->first()?->nama_warna ?? $model->nama);
+        $infoPromo = $promoPerModel->get($model->id);
+        $pesanUrl = \Illuminate\Support\Facades\Route::has('pesanan.saya.create')
+            ? route('pesanan.saya.create', $infoPromo ? ['promosi_id' => $infoPromo['id']] : [])
+            : '#';
 
         return [
             $model->id => [
                 'id' => $model->id,
                 'nama' => $model->nama,
-                'harga' => 'Rp ' . number_format($model->harga, 0, ',', '.'),
+                'harga' => 'Rp ' . number_format($infoPromo ? $infoPromo['harga_promo'] : $model->harga, 0, ',', '.'),
+                'hargaAsli' => $infoPromo ? 'Rp ' . number_format($model->harga, 0, ',', '.') : null,
+                'promoLabel' => $infoPromo ? ($infoPromo['label'] . ' · ' . $infoPromo['cakupan']) : null,
+                'promoJudul' => $infoPromo['judul'] ?? null,
+                'pesanUrl' => $pesanUrl,
                 'deskripsi' => $model->deskripsi ?: 'Bingkai pilihan Pigura Matahari yang dapat dipesan dalam ukuran standar maupun custom sesuai kebutuhan Anda.',
                 'foto' => $model->foto ? asset('storage/' . $model->foto) : null,
                 'bg' => $utama['bg'],
@@ -144,6 +200,17 @@
                 <span>Semua Model</span>
                 <span class="text-[12px] opacity-75">{{ $jumlahModel }}</span>
             </button>
+
+            @if ($jumlahModelPromo > 0)
+                <button type="button"
+                        data-warna-filter="__promo__"
+                        aria-pressed="false"
+                        class="warna-pill rounded-full surface-pill px-4 py-1.5 text-[14px] font-medium tracking-body text-ink-black hover:bg-canvas-mist inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shop-violet">
+                    <span class="w-2 h-2 rounded-full bg-shop-violet shrink-0"></span>
+                    <span>Sedang Promo</span>
+                    <span class="text-[12px] opacity-75">{{ $jumlahModelPromo }}</span>
+                </button>
+            @endif
 
             @foreach ($semuaWarna as $namaWarna)
                 @php $sw = $swatchWarna($namaWarna); @endphp
@@ -223,19 +290,28 @@
                     $gaya = $swatchWarna($warnaPertama);
                     $warnaKey = $daftarNamaWarna->map(fn ($w) => mb_strtolower($w))->implode('|');
                     $fotoUrl = $model->foto ? asset('storage/' . $model->foto) : '';
+                    $infoPromo = $promoPerModel->get($model->id);
                 @endphp
                 <article data-model-card
+                         data-tilt-card
                          data-id="{{ $model->id }}"
                          data-nama="{{ mb_strtolower($model->nama) }}"
-                         data-harga="{{ (int) $model->harga }}"
+                         data-harga="{{ (int) ($infoPromo ? $infoPromo['harga_promo'] : $model->harga) }}"
+                         data-promo="{{ $infoPromo ? '1' : '0' }}"
                          data-warna="{{ $warnaKey }}"
-                         data-search="{{ mb_strtolower($model->nama . ' ' . ($model->deskripsi ?? '') . ' ' . $daftarNamaWarna->implode(' ')) }}"
-                         class="group surface-card p-2 flex flex-col transition-transform duration-200 hover:-translate-y-1">
+                         data-search="{{ mb_strtolower($model->nama . ' ' . ($model->deskripsi ?? '') . ' ' . $daftarNamaWarna->implode(' ') . ' ' . ($infoPromo ? 'promo diskon ' . $infoPromo['judul'] : '')) }}"
+                         class="group surface-card pm-hover-card p-2 flex flex-col {{ $infoPromo ? 'border-shop-violet/35' : '' }}">
                     <!-- Inner 1:1 Image Frame (20px radius, 8px inset white frame) -->
                     <button type="button"
                             data-open-detail="{{ $model->id }}"
                             aria-label="Lihat detail {{ $model->nama }}"
                             class="aspect-square w-full rounded-[20px] overflow-hidden relative flex items-center justify-center text-left cursor-pointer {{ $gaya['bgClass'] }}">
+                        @if ($infoPromo)
+                            <span class="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-gold-bright text-ink-black font-semibold px-3 py-1 text-[11px] tracking-body-sm shadow-pill">
+                                Promo &middot; {{ $infoPromo['label'] }}
+                            </span>
+                        @endif
+
                         @if ($model->foto)
                             <img src="{{ $fotoUrl }}"
                                  alt="{{ $model->nama }}"
@@ -268,9 +344,23 @@
                             </h3>
                         </div>
 
-                        <p class="mt-1 text-[16px] font-normal tracking-body-lg text-ink-black">
-                            Rp {{ number_format($model->harga, 0, ',', '.') }}
-                        </p>
+                        @if ($infoPromo)
+                            <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
+                                <p class="text-[16px] font-semibold tracking-body-lg text-ink-black">
+                                    Rp {{ number_format($infoPromo['harga_promo'], 0, ',', '.') }}
+                                </p>
+                                <p class="text-[12px] tracking-body-sm text-muted-gray line-through">
+                                    Rp {{ number_format($model->harga, 0, ',', '.') }}
+                                </p>
+                            </div>
+                            <p class="mt-0.5 text-[11px] font-medium tracking-body-sm text-shop-violet">
+                                {{ $infoPromo['cakupan'] }} &middot; {{ $infoPromo['judul'] }}
+                            </p>
+                        @else
+                            <p class="mt-1 text-[16px] font-normal tracking-body-lg text-ink-black tabular-nums">
+                                Rp {{ number_format($model->harga, 0, ',', '.') }}
+                            </p>
+                        @endif
 
                         @if ($model->deskripsi)
                             <p class="mt-1.5 text-[12px] tracking-body-sm text-muted-gray leading-[1.45] line-clamp-2">
@@ -307,9 +397,9 @@
                             </button>
 
                             @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
-                                <a href="{{ route('pesanan.saya.create') }}"
+                                <a href="{{ route('pesanan.saya.create', $infoPromo ? ['promosi_id' => $infoPromo['id']] : []) }}"
                                    class="flex-1 text-center rounded-full bg-ink-black hover:bg-slate-ink text-pure-white px-4 py-2 text-[12px] font-medium tracking-body-sm transition">
-                                    Pesan Bingkai
+                                    {{ $infoPromo ? 'Pesan Promo' : 'Pesan Bingkai' }}
                                 </a>
                             @elseif ($peran === 'pemilik' && \Illuminate\Support\Facades\Route::has('crm.model-pigura.edit'))
                                 <a href="{{ route('crm.model-pigura.edit', $model) }}"
@@ -334,37 +424,6 @@
     @endif
 </section>
 
-<!-- Surface Level 3 Promo & Custom Framing Banner -->
-<section class="mt-16 md:mt-20" aria-label="Promosi dan pemesanan custom">
-    <div class="bg-ink-black text-pure-white rounded-[28px] shadow-card p-8 sm:p-10 md:p-12 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-        <div class="max-w-[580px]">
-            <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-violet-wash">
-                Penawaran &amp; Ukuran Custom
-            </p>
-            <h2 class="mt-2.5 text-[24px] sm:text-[30px] font-medium tracking-display leading-[1.15]">
-                Butuh ukuran khusus atau promo potongan harga?
-            </h2>
-            <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-pure-white/70 leading-[1.5]">
-                Semua model pigura dapat dipesan sesuai ukuran foto, ijazah, atau lukisan Anda. Cek promosi yang sedang berlaku sebelum mengajukan pesanan.
-            </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-            @if (\Illuminate\Support\Facades\Route::has('crm.promosi-aktif'))
-                <a href="{{ route('crm.promosi-aktif') }}" class="btn-violet px-6 py-3 text-[14px] font-medium tracking-body inline-flex items-center gap-2 transition">
-                    <span>Lihat Promosi Aktif</span>
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-                </a>
-            @endif
-            @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
-                <a href="{{ route('pesanan.saya.create') }}" class="rounded-full bg-pure-white/12 hover:bg-pure-white/20 px-5 py-3 text-[14px] font-medium tracking-body text-pure-white transition">
-                    Pesan Sekarang
-                </a>
-            @endif
-        </div>
-    </div>
-</section>
-
 <!-- Quick View Detail Modal (28px White Card, 20px Inner Visual) -->
 <div id="katalog-modal"
      data-models="{{ json_encode($dataModalJson) }}"
@@ -373,7 +432,7 @@
      aria-modal="true"
      aria-labelledby="modal-model-nama">
     <div data-close-modal class="fixed inset-0 bg-ink-black/35 backdrop-blur-[2px]"></div>
-    <div class="relative z-10 w-full max-w-[680px] max-h-[90vh] overflow-y-auto surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5">
+    <div class="pm-modal-panel relative z-10 w-full max-w-[680px] max-h-[90vh] overflow-y-auto surface-card p-3 sm:p-4 shadow-float grid grid-cols-1 sm:grid-cols-12 gap-5">
         <button type="button"
                 data-close-modal
                 aria-label="Tutup detail model"
@@ -386,8 +445,15 @@
         <div class="sm:col-span-6 p-2 sm:py-3 sm:pr-3 flex flex-col justify-between">
             <div>
                 <p class="text-[11px] uppercase tracking-[0.04em] text-muted-gray">Model Pigura Aktif</p>
+                <div id="modal-model-promo" class="hidden mt-2">
+                    <span id="modal-model-promo-badge" class="inline-flex items-center rounded-full bg-brand-gold-bright text-ink-black font-semibold px-3 py-1 text-[11px] tracking-body-sm"></span>
+                    <p id="modal-model-promo-judul" class="mt-1 text-[12px] font-medium text-shop-violet"></p>
+                </div>
                 <h3 id="modal-model-nama" class="mt-1.5 text-[22px] font-medium tracking-display text-ink-black leading-[1.15]"></h3>
-                <p id="modal-model-harga" class="mt-2 text-[20px] font-normal tracking-body-lg text-ink-black"></p>
+                <div class="mt-2 flex flex-wrap items-baseline gap-2 tabular-nums">
+                    <p id="modal-model-harga" class="text-[20px] font-semibold tracking-body-lg text-ink-black"></p>
+                    <p id="modal-model-harga-asli" class="hidden text-[14px] text-muted-gray line-through"></p>
+                </div>
                 <p id="modal-model-deskripsi" class="mt-3 text-[14px] tracking-body text-muted-gray leading-[1.55]"></p>
 
                 <div class="mt-5">
@@ -398,7 +464,7 @@
 
             <div class="mt-6 pt-4 border-t border-faint-border flex flex-wrap items-center gap-2.5">
                 @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
-                    <a href="{{ route('pesanan.saya.create') }}" class="flex-1 text-center btn-violet px-5 py-2.5 text-[14px] font-medium tracking-body transition">
+                    <a id="modal-pesan-link" href="{{ route('pesanan.saya.create') }}" class="flex-1 text-center btn-violet px-5 py-2.5 text-[14px] font-medium tracking-body transition">
                         Pesan Model Ini
                     </a>
                 @elseif ($peran === 'pemilik')
@@ -439,7 +505,8 @@
 
             cards.forEach((card) => {
                 const warnaList = (card.dataset.warna || '').split('|').filter(Boolean);
-                const matchWarna = activeWarna === 'semua' || warnaList.includes(activeWarna);
+                const matchWarna = activeWarna === 'semua'
+                    || (activeWarna === '__promo__' ? card.dataset.promo === '1' : warnaList.includes(activeWarna));
                 const matchText = !q || (card.dataset.search || '').includes(q);
                 const show = matchWarna && matchText;
                 card.classList.toggle('hidden', !show);
@@ -508,9 +575,14 @@
         const modalVisual = document.getElementById('modal-model-visual');
         const modalNama = document.getElementById('modal-model-nama');
         const modalHarga = document.getElementById('modal-model-harga');
+        const modalHargaAsli = document.getElementById('modal-model-harga-asli');
+        const modalPromoWrap = document.getElementById('modal-model-promo');
+        const modalPromoBadge = document.getElementById('modal-model-promo-badge');
+        const modalPromoJudul = document.getElementById('modal-model-promo-judul');
         const modalDeskripsi = document.getElementById('modal-model-deskripsi');
         const modalWarna = document.getElementById('modal-model-warna');
         const modalEditLink = document.getElementById('modal-edit-link');
+        const modalPesanLink = document.getElementById('modal-pesan-link');
 
         const closeModal = () => {
             modal?.classList.add('hidden');
@@ -523,8 +595,18 @@
 
             modalNama.textContent = item.nama;
             modalHarga.textContent = item.harga;
+            if (modalHargaAsli) {
+                modalHargaAsli.textContent = item.hargaAsli || '';
+                modalHargaAsli.classList.toggle('hidden', !item.hargaAsli);
+            }
+            if (modalPromoWrap && modalPromoBadge && modalPromoJudul) {
+                modalPromoWrap.classList.toggle('hidden', !item.promoLabel);
+                modalPromoBadge.textContent = item.promoLabel ? `Promo · ${item.promoLabel}` : '';
+                modalPromoJudul.textContent = item.promoJudul || '';
+            }
             modalDeskripsi.textContent = item.deskripsi;
             if (modalEditLink) modalEditLink.setAttribute('href', item.editUrl);
+            if (modalPesanLink) modalPesanLink.setAttribute('href', item.pesanUrl || '#');
 
             modalVisual.style.backgroundColor = item.bg;
             modalVisual.innerHTML = '';

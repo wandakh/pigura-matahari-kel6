@@ -20,6 +20,11 @@ class Pesanan extends Model
         return $this->belongsTo(\App\Models\Pelanggan::class, 'pelanggan_id');
     }
 
+    public function promosi(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Promosi::class, 'promosi_id');
+    }
+
     public function pencatat(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(\App\Models\User::class, 'dicatat_oleh');

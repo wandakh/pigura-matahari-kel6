@@ -79,15 +79,24 @@ class DataContohSeeder extends Seeder
         }
 
 
+        DB::table('distributor')
+            ->where('nama', 'Sumber Karya Frame')
+            ->where(fn ($q) => $q->whereNull('kontak')->orWhere('kontak', ''))
+            ->update(['kontak' => '+62 812-8340-484']);
+
         $pemilikId = DB::table('users')->where('username', 'pemilik')->value('id');
         if ($pemilikId && ! DB::table('promosi')->where('judul', 'Diskon Awal Tahun (Contoh)')->exists()) {
             DB::table('promosi')->insert([
-                'dibuat_oleh' => $pemilikId,
-                'judul' => 'Diskon Awal Tahun (Contoh)',
-                'isi' => 'Potongan untuk pemesanan bingkai custom.',
-                'mulai' => null,
-                'selesai' => null,
-                'aktif' => 1,
+                'dibuat_oleh'    => $pemilikId,
+                'judul'          => 'Diskon Awal Tahun (Contoh)',
+                'isi'            => 'Potongan 15% khusus untuk pemesanan bingkai ukuran custom.',
+                'jenis_potongan' => 'persen',
+                'nilai_potongan' => 15,
+                'berlaku_untuk'  => 'custom',
+                'model_id'       => null,
+                'mulai'          => null,
+                'selesai'        => null,
+                'aktif'          => 1,
             ]);
         }
     }

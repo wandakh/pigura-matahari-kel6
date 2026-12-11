@@ -73,46 +73,109 @@
         </x-slot:action>
     </x-ui.empty-state>
 @else
-    <!-- Featured Active Promo — Surface Level 3 Dark Card -->
+    <!-- Featured Active Promo — Showstopping Sunburst + Gold Voucher Stage -->
+    @php
+        $nilaiUtama = (float) $promoUtama->nilai_potongan;
+        $angkaBesar = $nilaiUtama > 0
+            ? ($promoUtama->jenis_potongan === 'persen'
+                ? rtrim(rtrim(number_format($nilaiUtama, 2, ',', '.'), '0'), ',') . '%'
+                : 'Rp ' . number_format($nilaiUtama, 0, ',', '.'))
+            : 'SPESIAL';
+        $subAngka = $nilaiUtama > 0
+            ? ($promoUtama->jenis_potongan === 'persen' ? 'DISKON LANGSUNG' : 'POTONGAN / PCS')
+            : 'PENAWARAN TOKO';
+        $sisaHari = $promoUtama->selesai
+            ? (int) today()->diffInDays(\Carbon\Carbon::parse($promoUtama->selesai), false)
+            : null;
+    @endphp
     <section aria-label="Promosi utama">
-        <article class="bg-ink-black text-pure-white rounded-[28px] shadow-card p-8 sm:p-12 relative overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <span class="inline-flex items-center gap-2 rounded-full bg-pure-white/12 px-4 py-1.5 text-[12px] tracking-body-sm text-pure-white/90">
-                    <span class="w-1.5 h-1.5 rounded-full bg-shop-violet"></span>
-                    <span>{{ $formatPeriode($promoUtama->mulai, $promoUtama->selesai) }}</span>
-                </span>
-                <span class="text-[12px] tracking-body-sm text-pure-white/50">
-                    Penawaran Utama
-                </span>
-            </div>
+        <article data-parallax-root class="pm-promo-stage bg-ink-black text-pure-white p-7 sm:p-10 lg:p-12">
+            <!-- Ambient Sunburst & Golden Orbs (Micro-Parallax Layers) -->
+            <div data-parallax-layer="46" class="pm-hero-orb -top-24 right-4 w-96 h-96" aria-hidden="true"></div>
+            <div data-parallax-layer="-26" class="pm-hero-orb -bottom-24 -left-12 w-72 h-72 opacity-60" aria-hidden="true"></div>
+            <svg data-parallax-layer="-16" class="pointer-events-none absolute -right-16 -top-16 w-[420px] h-[420px] text-brand-gold-bright/12" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+                <circle cx="100" cy="100" r="46" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/>
+                <circle cx="100" cy="100" r="74" stroke="currentColor" stroke-width="1" stroke-dasharray="3 6"/>
+                <g stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+                    <path d="M100 6v24M100 170v24M6 100h24M170 100h24M33 33l17 17M150 150l17 17M167 33l-17 17M50 150l-17 17"/>
+                </g>
+            </svg>
 
-            <h2 class="mt-6 text-[26px] sm:text-[34px] font-medium tracking-display leading-[1.12] max-w-[720px]">
-                {{ $promoUtama->judul }}
-            </h2>
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <!-- Kolom Kiri: Headline Meriah, Periode, & Tombol Klaim -->
+                <div class="lg:col-span-7">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-2 rounded-full bg-brand-gold-bright/20 border border-brand-gold-bright/45 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-brand-gold-bright">
+                            <span class="w-2 h-2 rounded-full bg-brand-gold-bright pm-pulse-dot"></span>
+                            Promo Berlangsung
+                        </span>
+                        @if ($sisaHari !== null && $sisaHari >= 0)
+                            <span class="inline-flex items-center rounded-full bg-pure-white/12 px-3.5 py-1 text-[12px] font-medium tracking-body-sm text-pure-white/90">
+                                {{ $sisaHari === 0 ? 'Berakhir Hari Ini!' : 'Sisa ' . $sisaHari . ' hari lagi' }}
+                            </span>
+                        @endif
+                        <span class="inline-flex items-center rounded-full bg-pure-white/10 px-3.5 py-1 text-[12px] tracking-body-sm text-pure-white/75">
+                            {{ $formatPeriode($promoUtama->mulai, $promoUtama->selesai) }}
+                        </span>
+                    </div>
 
-            <p class="mt-4 text-[16px] tracking-body-lg text-pure-white/75 max-w-[660px] leading-[1.55] whitespace-pre-line">
-                {{ $promoUtama->isi ?: 'Nikmati penawaran spesial ini untuk pemesanan bingkai pilihan di Pigura Matahari.' }}
-            </p>
+                    <h2 class="mt-5 text-[30px] sm:text-[40px] font-semibold tracking-display leading-[1.08] text-pure-white">
+                        {{ $promoUtama->judul }}
+                    </h2>
 
-            <div class="mt-9 flex flex-wrap items-center gap-3">
-                @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
-                    <a href="{{ route('pesanan.saya.create') }}" class="btn-violet px-6 py-3 text-[14px] font-medium tracking-body inline-flex items-center gap-2 transition">
-                        <span>Gunakan Saat Memesan</span>
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-                    </a>
-                @endif
-                @if (\Illuminate\Support\Facades\Route::has('crm.katalog'))
-                    <a href="{{ route('crm.katalog') }}" class="{{ $peran === 'pelanggan' ? 'rounded-full bg-pure-white/12 hover:bg-pure-white/20 text-pure-white' : 'btn-violet' }} px-6 py-3 text-[14px] font-medium tracking-body inline-flex items-center gap-2 transition">
-                        <span>Pilih Model di Katalog</span>
-                    </a>
-                @endif
+                    <p class="mt-3 text-[13px] font-semibold uppercase tracking-[0.05em] text-brand-gold-bright">
+                        Berlaku untuk: {{ $promoUtama->labelCakupan() }}
+                    </p>
+
+                    <p class="mt-3 text-[15px] sm:text-[16px] tracking-body-lg text-pure-white/80 max-w-[580px] leading-[1.55] whitespace-pre-line">
+                        {{ $promoUtama->isi ?: 'Nikmati potongan harga spesial ini secara otomatis saat mengajukan pesanan bingkai di Pigura Matahari.' }}
+                    </p>
+
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
+                            <a href="{{ route('pesanan.saya.create', ['promosi_id' => $promoUtama->id]) }}" class="btn-violet pm-btn-shimmer px-7 py-3.5 text-[15px] font-semibold tracking-body inline-flex items-center gap-2 transition">
+                                <span>Klaim &amp; Gunakan Sekarang</span>
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                            </a>
+                        @endif
+                        @if (\Illuminate\Support\Facades\Route::has('crm.katalog'))
+                            <a href="{{ route('crm.katalog') }}" class="{{ $peran === 'pelanggan' ? 'rounded-full border border-pure-white/20 bg-pure-white/10 hover:bg-pure-white/18 text-pure-white' : 'btn-violet pm-btn-shimmer' }} px-6 py-3.5 text-[14px] font-medium tracking-body inline-flex items-center gap-2 transition">
+                                <span>Pilih Model di Katalog</span>
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Kartu Kupon Emas Raksasa Berkilau (Interactive Parallax) -->
+                <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                    <div data-parallax-layer="20" class="w-full max-w-[340px]">
+                        <div class="pm-gold-voucher pm-float-slow rounded-[24px] p-6 sm:p-7 text-center">
+                            <div class="rounded-[18px] border border-dashed border-ink-black/30 px-5 py-6">
+                                <p class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-black/75">
+                                    {{ $subAngka }}
+                                </p>
+                                <p class="mt-2 text-[38px] sm:text-[46px] font-semibold tracking-display leading-none text-ink-black tabular-nums">
+                                    {{ $angkaBesar }}
+                                </p>
+                                @if ($promoUtama->modelPigura)
+                                    <p class="mt-3 inline-flex items-center rounded-full bg-ink-black text-pure-white px-3.5 py-1 text-[11px] font-medium tracking-body-sm">
+                                        Khusus {{ $promoUtama->modelPigura->nama }}
+                                    </p>
+                                @endif
+                                <p class="mt-4 pt-3.5 border-t border-ink-black/15 text-[12px] font-medium text-ink-black/80">
+                                    Potongan langsung terhitung otomatis saat memesan
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </article>
     </section>
 
-    <!-- Remaining Active Promos Grid -->
+    <!-- Remaining Active Promos Grid (Voucher Ticket Style) -->
     @if ($promoLainnya->isNotEmpty())
-        <section class="mt-14 md:mt-16" aria-labelledby="heading-promo-lainnya">
+        <section class="mt-12 md:mt-14" aria-labelledby="heading-promo-lainnya">
             <div class="flex items-center gap-1.5 mb-6">
                 <h2 id="heading-promo-lainnya" class="text-[20px] font-semibold tracking-display text-ink-black">
                     Penawaran Lainnya
@@ -122,28 +185,29 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 @foreach ($promoLainnya as $item)
-                    <article class="surface-card p-2 flex flex-col">
-                        <div class="rounded-[20px] bg-canvas-mist px-6 py-4 flex items-center justify-between gap-3">
-                            <span class="text-[12px] tracking-body-sm text-slate-ink font-medium">
-                                {{ $formatPeriode($item->mulai, $item->selesai) }}
+                    <article class="surface-card pm-hover-card p-2 flex flex-col border-shop-violet/25">
+                        <div class="rounded-[20px] bg-ink-black surface-dark-brand px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-pure-white">
+                            <span class="inline-flex items-center rounded-full bg-brand-gold-bright text-ink-black font-semibold px-3.5 py-1 text-[12px] tracking-body-sm">
+                                {{ $item->labelPotongan() }}
                             </span>
-                            <span class="rounded-full bg-pure-white px-3 py-1 text-[11px] tracking-body-sm text-muted-gray shadow-pill">
-                                Aktif
+                            <span class="text-[12px] tracking-body-sm text-pure-white/75">
+                                {{ $formatPeriode($item->mulai, $item->selesai) }}
                             </span>
                         </div>
 
                         <div class="px-5 pt-5 pb-5 flex-1 flex flex-col">
-                            <h3 class="text-[18px] font-medium tracking-display text-ink-black leading-[1.25]">
+                            <p class="text-[12px] font-semibold uppercase tracking-[0.04em] text-shop-violet">{{ $item->labelCakupan() }}</p>
+                            <h3 class="mt-1.5 text-[19px] font-semibold tracking-display text-ink-black leading-[1.25]">
                                 {{ $item->judul }}
                             </h3>
-                            <p class="mt-2.5 text-[14px] tracking-body text-muted-gray leading-[1.55] whitespace-pre-line">
+                            <p class="mt-2 text-[14px] tracking-body text-muted-gray leading-[1.55] whitespace-pre-line">
                                 {{ $item->isi ?: 'Hubungi toko atau pilih model di katalog untuk menikmati penawaran ini.' }}
                             </p>
 
                             <div class="mt-auto pt-6 flex items-center gap-3">
                                 @if ($peran === 'pelanggan' && \Illuminate\Support\Facades\Route::has('pesanan.saya.create'))
-                                    <a href="{{ route('pesanan.saya.create') }}" class="rounded-full bg-ink-black hover:bg-slate-ink text-pure-white px-4 py-2 text-[12px] font-medium tracking-body-sm transition">
-                                        Pesan Bingkai
+                                    <a href="{{ route('pesanan.saya.create', ['promosi_id' => $item->id]) }}" class="rounded-full bg-ink-black hover:bg-slate-ink text-pure-white px-5 py-2.5 text-[13px] font-medium tracking-body-sm transition active:scale-[0.985]">
+                                        Klaim &amp; Gunakan Promo
                                     </a>
                                 @endif
                                 @if (\Illuminate\Support\Facades\Route::has('crm.katalog'))

@@ -24,9 +24,48 @@
 
             <x-ui.textarea
                 name="isi"
-                label="Detail &amp; Ketentuan Promosi"
-                rows="4"
+                label="Detail & Ketentuan Promosi"
+                rows="3"
                 :value="$promosi->isi" />
+
+            <div class="rounded-[20px] bg-canvas-mist p-5 space-y-4">
+                <div>
+                    <p class="text-[14px] font-semibold text-ink-black">Aturan Potongan Harga Otomatis</p>
+                    <p class="mt-0.5 text-[12px] text-muted-gray">Saat pelanggan memilih promosi ini di halaman pemesanan, potongan otomatis dihitung oleh sistem.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-ui.select name="jenis_potongan" label="Jenis Potongan" required>
+                        <option value="persen" @selected(old('jenis_potongan', $promosi->jenis_potongan ?? 'persen') === 'persen')>Persentase (%)</option>
+                        <option value="nominal" @selected(old('jenis_potongan', $promosi->jenis_potongan) === 'nominal')>Nominal Tetap (Rp / bingkai)</option>
+                    </x-ui.select>
+
+                    <x-ui.input
+                        name="nilai_potongan"
+                        label="Nilai Potongan"
+                        type="number"
+                        min="0"
+                        step="any"
+                        :value="old('nilai_potongan', (float) $promosi->nilai_potongan == (int) $promosi->nilai_potongan ? (int) $promosi->nilai_potongan : $promosi->nilai_potongan)"
+                        required
+                        hint="Isi 1–100 untuk persen (%), atau nominal rupiah per bingkai." />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <x-ui.select name="berlaku_untuk" label="Berlaku Untuk Jenis Bingkai" required>
+                        <option value="semua" @selected(old('berlaku_untuk', $promosi->berlaku_untuk ?? 'semua') === 'semua')>Semua Jenis (Standar & Custom)</option>
+                        <option value="standar" @selected(old('berlaku_untuk', $promosi->berlaku_untuk) === 'standar')>Khusus Bingkai Standar (4R – 12R)</option>
+                        <option value="custom" @selected(old('berlaku_untuk', $promosi->berlaku_untuk) === 'custom')>Khusus Bingkai Ukuran Custom</option>
+                    </x-ui.select>
+
+                    <x-ui.select name="model_id" label="Khusus Model Pigura (Opsional)" hint="Kosongkan bila berlaku untuk semua model.">
+                        <option value="">Semua Model Pigura</option>
+                        @foreach ($models as $m)
+                            <option value="{{ $m->id }}" @selected((string) old('model_id', $promosi->model_id) === (string) $m->id)>{{ $m->nama }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </div>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <x-ui.input

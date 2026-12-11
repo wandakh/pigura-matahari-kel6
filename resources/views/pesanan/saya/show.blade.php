@@ -78,7 +78,12 @@
             <x-ui.table>
                 <x-slot:toolbar>
                     <p class="text-[15px] font-medium tracking-body text-ink-black">Rincian Item Bingkai</p>
-                    <x-ui.badge variant="neutral">{{ $pesanan->detail->count() }} item</x-ui.badge>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($pesanan->promosi)
+                            <x-ui.badge variant="accent">Promo: {{ $pesanan->promosi->judul }} ({{ $pesanan->promosi->labelPotongan() }})</x-ui.badge>
+                        @endif
+                        <x-ui.badge variant="neutral">{{ $pesanan->detail->count() }} item</x-ui.badge>
+                    </div>
                 </x-slot:toolbar>
 
                 <x-slot:head>

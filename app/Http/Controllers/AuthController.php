@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -20,18 +21,26 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): RedirectResponse
     {
+        $identifier = (string) $request->validated('username');
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+
         // Tabel users tidak memiliki remember_token; filter aktif = 1 menolak akun nonaktif.
-        $credentials = $request->validated() + ['aktif' => 1];
+        $credentials = [
+            $field => $field === 'email' ? Str::lower($identifier) : $identifier,
+            'password' => $request->validated('password'),
+            'aktif' => 1,
+        ];
 
         if (! Auth::attempt($credentials)) {
             Log::warning('Percobaan login gagal.', [
-                'username' => $credentials['username'],
+                'identifier' => $identifier,
+                'field' => $field,
                 'ip' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 200),
             ]);
 
             return back()
-                ->withErrors(['username' => 'Username atau password salah, atau akun dinonaktifkan.'])
+                ->withErrors(['username' => 'Email/username atau kata sandi salah, atau akun dinonaktifkan.'])
                 ->onlyInput('username');
         }
 

@@ -4,22 +4,10 @@
 
 @section('content')
 @php
-    $kontakDist = $po->distributor?->kontak;
-    $waLink = null;
-    if ($kontakDist) {
-        $angka = preg_replace('/[^0-9]/', '', $kontakDist);
-        if (strlen($angka) >= 9) {
-            if (str_starts_with($angka, '0')) {
-                $angka = '62' . substr($angka, 1);
-            }
-            $rincian = $po->detail->map(function ($d) {
-                $nama = $d->bahanBaku ? $d->bahanBaku->nama . ' (' . $d->bahanBaku->satuan . ')' : 'Pigura Standar ' . ($d->piguraStandar?->ukuran ?? '-');
-                return "- {$nama}: {$d->jumlah}";
-            })->implode("\n");
-            $pesan = rawurlencode("Halo {$po->distributor->nama}, berikut Purchase Order {$po->no_po} dari Pigura Matahari Purwokerto:\n{$rincian}\nMohon konfirmasi ketersediaan dan jadwal pengirimannya. Terima kasih.");
-            $waLink = "https://wa.me/{$angka}?text={$pesan}";
-        }
-    }
+    $waLink = in_array($po->status, ['draft', 'terkirim'], true)
+        ? app(\App\Services\RestokService::class)->buatUrlWaDariPo($po)
+        : null;
+    $labelTombolWa = $po->status === 'draft' ? 'Kirim PO via WhatsApp' : 'Buka Ulang Chat WhatsApp';
 @endphp
 
     <x-ui.page-header
@@ -29,10 +17,10 @@
         :back-url="route('stok.purchase-order.index')"
         back-label="Kembali ke Purchase Order">
         <x-slot:actions>
-            <x-ui.badge variant="accent">{{ str_replace('_', ' ', ucfirst($po->status)) }}</x-ui.badge>
+            <x-ui.badge variant="accent">{{ \App\Models\PurchaseOrder::labelStatus($po->status) }}</x-ui.badge>
             @if ($waLink)
                 <x-ui.button href="{{ $waLink }}" target="_blank" rel="noopener noreferrer" variant="secondary" size="sm">
-                    Kirim Pesan WA ke Distributor
+                    {{ $labelTombolWa }}
                 </x-ui.button>
             @endif
             @if ($po->status === 'draft')
@@ -105,13 +93,30 @@
         <aside class="lg:col-span-5 space-y-5">
             @if ($po->status === 'draft')
                 <x-ui.card padding="lg">
-                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Kirim ke Distributor</h2>
-                    <p class="mt-1.5 text-[13px] text-muted-gray">Setelah dikirim, item PO dikunci dan menunggu balasan ketersediaan dari distributor.</p>
-                    <form method="POST" action="{{ route('stok.purchase-order.kirim', $po) }}" class="mt-5">
-                        @csrf
-                        @method('PATCH')
-                        <x-ui.button type="submit" variant="primary" size="lg" class="w-full">Tandai Terkirim ke Distributor</x-ui.button>
-                    </form>
+                    <h2 class="text-[18px] font-semibold tracking-display text-ink-black">Konfirmasi Pengiriman WhatsApp</h2>
+                    <p class="mt-1.5 text-[13px] text-muted-gray leading-[1.5]">
+                        Apakah pesan Purchase Order untuk <strong>{{ $po->distributor?->nama ?? 'distributor' }}</strong> sudah Anda kirim di WhatsApp?
+                    </p>
+                    <div class="mt-5 space-y-3">
+                        <form method="POST" action="{{ route('stok.purchase-order.kirim', $po) }}">
+                            @csrf
+                            @method('PATCH')
+                            <x-ui.button type="submit" variant="primary" size="lg" class="w-full">
+                                Ya, Pesan WA Sudah Dikirim
+                            </x-ui.button>
+                        </form>
+                        <form method="POST"
+                              action="{{ route('stok.purchase-order.destroy', $po) }}"
+                              data-confirm-title="Batalkan & Hapus Draft {{ $po->no_po }}?"
+                              data-confirm="Draft Purchase Order ini akan dihapus permanen karena belum dikirim ke distributor."
+                              data-confirm-label="Ya, Hapus Draft">
+                            @csrf
+                            @method('DELETE')
+                            <x-ui.button type="submit" variant="danger" size="sm" class="w-full">
+                                Batal &amp; Hapus Draft
+                            </x-ui.button>
+                        </form>
+                    </div>
                 </x-ui.card>
             @elseif ($po->status === 'terkirim')
                 <x-ui.card padding="lg">
@@ -122,34 +127,62 @@
                         @csrf
                         @method('PATCH')
                         <x-ui.select name="hasil" label="Hasil Konfirmasi" required>
-                            <option value="dikonfirmasi">Tersedia &amp; Dikonfirmasi</option>
-                            <option value="tidak_tersedia">Barang Tidak Tersedia</option>
+                            <option value="dikonfirmasi" @selected(old('hasil', 'dikonfirmasi') === 'dikonfirmasi')>Tersedia &amp; Dikonfirmasi (Semua / Sebagian)</option>
+                            <option value="tidak_tersedia" @selected(old('hasil') === 'tidak_tersedia')>Semua Barang Tidak Tersedia</option>
                         </x-ui.select>
                         <div id="wrap-jadwal" class="space-y-4">
-                            <x-ui.input name="jadwal_kirim" label="Jadwal Pengiriman" type="date" />
+                            <input type="hidden" name="konfirmasi_per_item" value="1">
+                            <x-ui.input name="jadwal_kirim" label="Jadwal Pengiriman" type="date" required />
                             @if ($po->detail->isNotEmpty())
                                 <div class="space-y-3 pt-1">
-                                    <p class="text-[12px] font-medium text-ink-black pl-2">Harga Kesepakatan per Item (Opsional)</p>
+                                    <div>
+                                        <p class="text-[12px] font-medium text-ink-black pl-1">Ketersediaan &amp; Harga per Item</p>
+                                        <p class="mt-0.5 text-[11px] text-muted-gray pl-1">
+                                            Hilangkan centang pada barang yang kosong di distributor. Hanya barang yang dicentang yang lanjut diproses.
+                                        </p>
+                                    </div>
+                                    @error('item_tersedia')
+                                        <p class="text-[12px] text-signal-danger pl-1">{{ $message }}</p>
+                                    @enderror
                                     @foreach ($po->detail as $d)
                                         @php
                                             $namaItem = $d->bahanBaku
                                                 ? $d->bahanBaku->nama . ' (' . $d->jumlah . ' ' . $d->bahanBaku->satuan . ')'
                                                 : 'Pigura Standar ' . ($d->piguraStandar?->ukuran ?? '-') . ' (' . $d->jumlah . ' pcs)';
+                                            $oldTersedia = old('item_tersedia');
+                                            $centang = is_array($oldTersedia)
+                                                ? in_array((string) $d->id, array_map('strval', $oldTersedia), true)
+                                                : true;
                                         @endphp
-                                        <x-ui.input
-                                            name="harga_kesepakatan[{{ $d->id }}]"
-                                            :label="$namaItem"
-                                            type="number"
-                                            min="0"
-                                            step="1"
-                                            :value="$d->harga_kesepakatan !== null ? (int) round((float) $d->harga_kesepakatan) : ''"
-                                            placeholder="Masukkan harga kesepakatan (Rp)" />
+                                        <div data-balasan-item class="rounded-[18px] bg-canvas-mist p-3.5 space-y-2.5 transition-opacity">
+                                            <label class="flex items-center justify-between gap-2 cursor-pointer">
+                                                <span class="flex items-center gap-2.5 text-[13px] font-medium text-ink-black">
+                                                    <input type="checkbox"
+                                                           name="item_tersedia[]"
+                                                           value="{{ $d->id }}"
+                                                           data-balasan-check
+                                                           @checked($centang)
+                                                           class="w-4 h-4 rounded border-ink-black/25 accent-shop-violet cursor-pointer">
+                                                    <span>{{ $namaItem }}</span>
+                                                </span>
+                                                <span data-balasan-status class="text-[11px] font-medium text-signal-success">Tersedia</span>
+                                            </label>
+                                            <input type="number"
+                                                   name="harga_kesepakatan[{{ $d->id }}]"
+                                                   min="0"
+                                                   step="1"
+                                                   data-balasan-harga
+                                                   value="{{ old("harga_kesepakatan.{$d->id}", $d->harga_kesepakatan !== null ? (int) round((float) $d->harga_kesepakatan) : '') }}"
+                                                   placeholder="Harga kesepakatan per satuan (opsional, Rp)"
+                                                   class="w-full rounded-full bg-pure-white border border-ink-black/12 px-4 py-2 text-[13px] text-ink-black placeholder:text-muted-gray focus:border-ink-black focus:outline-none">
+                                        </div>
                                     @endforeach
                                 </div>
                             @endif
+                            <x-ui.textarea name="catatan_parsial" label="Catatan Tambahan" rows="2" placeholder="Opsional, misal catatan pengganti barang yang kosong" />
                         </div>
                         <div id="wrap-catatan" class="hidden">
-                            <x-ui.textarea name="catatan_distributor" label="Alasan / Catatan Distributor" rows="2" placeholder="Contoh: Stok batangan fiber kosong sampai pekan depan" />
+                            <x-ui.textarea name="catatan_distributor" label="Alasan / Catatan Distributor" rows="2" placeholder="Contoh: Semua stok kosong sampai pekan depan" />
                         </div>
                         <x-ui.button type="submit" variant="primary" class="w-full">Simpan Balasan</x-ui.button>
                     </form>
@@ -190,11 +223,39 @@
         const hasil = document.getElementById('hasil');
         const wrapJadwal = document.getElementById('wrap-jadwal');
         const wrapCatatan = document.getElementById('wrap-catatan');
+        const jadwalInput = document.getElementById('jadwal_kirim');
+        const catatanInput = document.getElementById('catatan_distributor');
+        const balasanItems = Array.from(document.querySelectorAll('[data-balasan-item]'));
+
+        const syncItemRows = () => {
+            balasanItems.forEach((box) => {
+                const check = box.querySelector('[data-balasan-check]');
+                const harga = box.querySelector('[data-balasan-harga]');
+                const status = box.querySelector('[data-balasan-status]');
+                const ok = Boolean(check?.checked);
+
+                box.classList.toggle('opacity-55', !ok);
+                if (harga) harga.disabled = !ok;
+                if (status) {
+                    status.textContent = ok ? 'Tersedia' : 'Tidak tersedia';
+                    status.classList.toggle('text-signal-success', ok);
+                    status.classList.toggle('text-signal-danger', !ok);
+                }
+            });
+        };
+
+        balasanItems.forEach((box) => {
+            box.querySelector('[data-balasan-check]')?.addEventListener('change', syncItemRows);
+        });
+        syncItemRows();
+
         if (!hasil) return;
         const sync = () => {
             const ok = hasil.value === 'dikonfirmasi';
             wrapJadwal?.classList.toggle('hidden', !ok);
             wrapCatatan?.classList.toggle('hidden', ok);
+            if (jadwalInput) jadwalInput.required = ok;
+            if (catatanInput) catatanInput.required = !ok;
         };
         hasil.addEventListener('change', sync);
         sync();

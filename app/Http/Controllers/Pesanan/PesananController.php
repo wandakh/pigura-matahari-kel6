@@ -9,6 +9,7 @@ use App\Models\ModelPigura;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\PiguraStandar;
+use App\Models\Promosi;
 use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
@@ -65,13 +66,14 @@ class PesananController extends Controller
         return view('pesanan.pesanan.index', compact('pesanan', 'filter', 'sisaTagihanMap', 'transisiMap'));
     }
 
-    // View: pesanan.pesanan.create — $pelanggan (hanya walk-in tanpa akun daring), $models (aktif + warna), $standar
+    // View: pesanan.pesanan.create — $pelanggan (hanya walk-in tanpa akun daring), $models (aktif + warna), $standar, $promosiAktif
     public function create()
     {
         return view('pesanan.pesanan.create', [
-            'pelanggan' => Pelanggan::whereNull('user_id')->orderBy('nama')->get(['id', 'nama', 'no_hp']),
-            'models'    => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
-            'standar'   => PiguraStandar::orderBy('id')->get(),
+            'pelanggan'    => Pelanggan::whereNull('user_id')->orderBy('nama')->get(['id', 'nama', 'no_hp']),
+            'models'       => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
+            'standar'      => PiguraStandar::orderBy('id')->get(),
+            'promosiAktif' => Promosi::with('modelPigura')->sedangBerlaku()->where('nilai_potongan', '>', 0)->orderByDesc('id')->get(),
         ]);
     }
 
@@ -123,6 +125,7 @@ class PesananController extends Controller
     {
         $pesanan->load([
             'pelanggan',
+            'promosi.modelPigura',
             'pencatat',
             'detail.modelPigura',
             'detail.warna',

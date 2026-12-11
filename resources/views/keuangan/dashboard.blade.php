@@ -271,7 +271,9 @@
                        class="flex items-center justify-between rounded-[18px] bg-surface-alt border border-faint-border px-4 py-3.5 hover:bg-canvas-mist transition-colors">
                         <div>
                             <p class="text-[14px] font-medium text-ink-black">Stok Menipis</p>
-                            <p class="text-[12px] text-muted-gray">Bahan baku &amp; pigura standar di bawah minimum</p>
+                            <p class="text-[12px] text-muted-gray">
+                                {{ $stokMenipis->isNotEmpty() ? 'Pesan restok otomatis via WhatsApp' : 'Bahan baku & pigura standar di bawah minimum' }}
+                            </p>
                         </div>
                         <x-ui.badge :variant="$stokMenipis->isNotEmpty() ? 'danger' : 'success'" class="tabular-nums shrink-0">
                             {{ $stokMenipis->count() }} item

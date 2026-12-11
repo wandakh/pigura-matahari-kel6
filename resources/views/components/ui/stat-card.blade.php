@@ -9,8 +9,8 @@
 @php
     $isDark = $variant === 'dark';
     $surface = $isDark
-        ? 'bg-ink-black text-pure-white rounded-[24px] shadow-card p-5'
-        : 'surface-card rounded-[24px] p-5';
+        ? 'bg-ink-black surface-dark-brand pm-hover-dark text-pure-white rounded-[24px] p-5'
+        : 'surface-card pm-hover-card rounded-[24px] p-5';
 @endphp
 
 <div {{ $attributes->merge(['class' => $surface]) }}>
@@ -19,11 +19,11 @@
             {{ $label }}
         </p>
         @if ($highlight)
-            <span class="w-2 h-2 rounded-full bg-shop-violet shrink-0"></span>
+            <span class="w-2 h-2 rounded-full bg-shop-violet pm-pulse-dot shrink-0"></span>
         @endif
     </div>
 
-    <p class="mt-2.5 text-[20px] sm:text-[22px] font-semibold tracking-body-lg leading-[1.2] tabular-nums {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
+    <p data-countup class="mt-2.5 text-[20px] sm:text-[22px] font-semibold tracking-body-lg leading-[1.2] tabular-nums {{ $isDark ? 'text-pure-white' : 'text-ink-black' }}">
         {{ $value }}
     </p>
 

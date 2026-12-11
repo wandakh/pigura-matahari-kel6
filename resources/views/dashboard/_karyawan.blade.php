@@ -5,33 +5,41 @@
     $stokMenipis = $dashboard['stokMenipis'];
     $perawatanJatuhTempo = $dashboard['perawatanJatuhTempo'];
     $totalAntreanKonfirmasi = $dashboard['countKonfirmasi'] + $dashboard['countMenungguBahan'];
+    $jam = now()->hour;
+    $sapaan = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 18 ? 'Selamat sore' : 'Selamat malam'));
+    $tanggalHariIni = now()->locale('id')->translatedFormat('l, d M Y');
 @endphp
 
-<!-- Header Operasional Karyawan -->
-<section class="pt-2 pb-8 md:pt-4 md:pb-10">
-    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-        <div class="min-w-0">
-            <p class="text-[12px] font-semibold uppercase tracking-[0.06em] text-shop-violet">
-                Dashboard Karyawan
-            </p>
+<!-- Hero Brand Banner Karyawan -->
+<section class="mb-7">
+    <div data-parallax-root class="pm-hero-banner bg-ink-black text-pure-white px-6 py-7 sm:px-8 sm:py-8">
+        <div data-parallax-layer="44" class="pm-hero-orb -top-20 -right-12 w-72 h-72" aria-hidden="true"></div>
 
-            <h1 class="mt-2 text-[30px] sm:text-[38px] font-semibold tracking-display leading-[1.1] text-ink-black">
-                Meja Kerja Harian<span class="text-shop-violet">.</span>
-            </h1>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-[12px] font-semibold uppercase tracking-[0.07em] text-shop-violet">
+                    Dashboard Karyawan &middot; {{ $tanggalHariIni }}
+                </p>
 
-            <p class="mt-2.5 text-[15px] sm:text-[16px] tracking-body-lg text-muted-gray max-w-[620px] leading-[1.45]">
-                Halo {{ $user->nama }} — fokus prioritas hari ini: konfirmasi pesanan masuk, verifikasi bukti bayar, pantau stok menipis, dan perawatan mesin.
-            </p>
-        </div>
+                <h1 class="mt-2 text-[28px] sm:text-[36px] font-semibold tracking-display leading-[1.12] text-pure-white">
+                    Meja Kerja Harian<span class="text-shop-violet">.</span>
+                </h1>
 
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <x-ui.button href="{{ route('stok.penyesuaian.create') }}" variant="secondary">
-                Penyesuaian Stok
-            </x-ui.button>
-            <x-ui.button href="{{ route('pesanan.pesanan.create') }}" variant="primary">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                <span>Catat Pesanan Toko</span>
-            </x-ui.button>
+                <p class="mt-2.5 text-[14px] sm:text-[15px] tracking-body text-pure-white/75 max-w-[600px] leading-[1.5]">
+                    {{ $sapaan }}, {{ $user->nama }} — fokus prioritas hari ini: konfirmasi pesanan masuk, verifikasi bukti bayar, pantau stok menipis, dan perawatan mesin.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a href="{{ route('stok.penyesuaian.create') }}"
+                   class="rounded-full border border-pure-white/20 bg-pure-white/10 hover:bg-pure-white/16 px-5 py-2.5 text-[14px] font-medium tracking-body text-pure-white transition active:scale-[0.985]">
+                    Penyesuaian Stok
+                </a>
+                <x-ui.button href="{{ route('pesanan.pesanan.create') }}" variant="primary">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>Catat Pesanan Toko</span>
+                </x-ui.button>
+            </div>
         </div>
     </div>
 </section>

@@ -18,13 +18,15 @@ CREATE TABLE users (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nama        VARCHAR(100) NOT NULL,
   username    VARCHAR(50)  NOT NULL,
+  email       VARCHAR(150) NULL COMMENT 'wajib diisi saat pendaftaran pelanggan daring; dipakai untuk login alternatif',
   password    VARCHAR(255) NOT NULL COMMENT 'hash (bcrypt/argon), jangan simpan kata sandi asli',
   role        ENUM('pemilik','karyawan','pelanggan') NOT NULL,
   aktif       BOOLEAN NOT NULL DEFAULT 1,
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_users_username (username)
+  UNIQUE KEY uq_users_username (username),
+  UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB;
 
 CREATE TABLE sumber_info (
@@ -75,18 +77,24 @@ CREATE TABLE warna_pigura (
 ) ENGINE=InnoDB;
 
 CREATE TABLE promosi (
-  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  dibuat_oleh  INT UNSIGNED NOT NULL,
-  judul        VARCHAR(150) NOT NULL,
-  isi          TEXT NULL,
-  mulai        DATE NULL,
-  selesai      DATE NULL,
-  aktif        BOOLEAN NOT NULL DEFAULT 1,
-  created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  dibuat_oleh     INT UNSIGNED NOT NULL,
+  judul           VARCHAR(150) NOT NULL,
+  isi             TEXT NULL,
+  jenis_potongan  ENUM('persen','nominal') NOT NULL DEFAULT 'persen',
+  nilai_potongan  DECIMAL(12,2) NOT NULL DEFAULT 0,
+  berlaku_untuk   ENUM('semua','standar','custom') NOT NULL DEFAULT 'semua',
+  model_id        INT UNSIGNED NULL COMMENT 'kosong bila berlaku untuk semua model pigura',
+  mulai           DATE NULL,
+  selesai         DATE NULL,
+  aktif           BOOLEAN NOT NULL DEFAULT 1,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  CONSTRAINT fk_promosi_user FOREIGN KEY (dibuat_oleh) REFERENCES users (id),
-  CONSTRAINT ck_promosi_tanggal CHECK (mulai IS NULL OR selesai IS NULL OR selesai >= mulai)
+  CONSTRAINT fk_promosi_user  FOREIGN KEY (dibuat_oleh) REFERENCES users (id),
+  CONSTRAINT fk_promosi_model FOREIGN KEY (model_id)    REFERENCES model_pigura (id) ON DELETE SET NULL,
+  CONSTRAINT ck_promosi_tanggal CHECK (mulai IS NULL OR selesai IS NULL OR selesai >= mulai),
+  CONSTRAINT ck_promosi_nilai   CHECK (nilai_potongan >= 0 AND (jenis_potongan <> 'persen' OR nilai_potongan <= 100))
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -130,6 +138,7 @@ CREATE TABLE pesanan (
   id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
   no_nota            VARCHAR(30) NOT NULL COMMENT 'dibuat aplikasi, contoh PM-20261204-0001; tidak boleh kembar',
   pelanggan_id       INT UNSIGNED NOT NULL,
+  promosi_id         INT UNSIGNED NULL COMMENT 'promosi yang dipakai saat memesan (opsional)',
   dicatat_oleh       INT UNSIGNED NULL COMMENT 'karyawan yang mencatat/mengonfirmasi; kosong untuk pengajuan daring yang belum dikonfirmasi',
   jenis              ENUM('standar','custom') NOT NULL,
   asal               ENUM('toko','daring') NOT NULL,
@@ -149,6 +158,7 @@ CREATE TABLE pesanan (
   KEY ix_pesanan_tanggal (tanggal_pesan),
   KEY ix_pesanan_pelanggan (pelanggan_id),
   CONSTRAINT fk_pesanan_pelanggan FOREIGN KEY (pelanggan_id) REFERENCES pelanggan (id),
+  CONSTRAINT fk_pesanan_promosi   FOREIGN KEY (promosi_id)   REFERENCES promosi (id) ON DELETE SET NULL,
   CONSTRAINT fk_pesanan_user      FOREIGN KEY (dicatat_oleh) REFERENCES users (id),
   CONSTRAINT ck_pesanan_target    CHECK (target_selesai IS NULL OR target_selesai >= tanggal_pesan)
 ) ENGINE=InnoDB;
@@ -579,7 +589,9 @@ INSERT INTO bahan_baku (nama, satuan, stok, batas_minimum) VALUES        -- * sa
  ('Kaca', 'lembar', 0, 0),
  ('Papan belakang', 'lembar', 0, 0);
 
-INSERT INTO distributor (nama) VALUES ('Sumber Karya Frame'), ('Metro 88');
+INSERT INTO distributor (nama, kontak) VALUES
+ ('Sumber Karya Frame', '+62 812-8340-484'),
+ ('Metro 88', NULL);
 
 INSERT INTO jadwal_perawatan (tugas, interval_hari, tanggal_berikutnya) VALUES   -- * interval diatur Pemilik
  ('Isi oli kompresor', 30, DATE_ADD(CURDATE(), INTERVAL 30 DAY)),
