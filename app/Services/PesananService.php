@@ -6,6 +6,7 @@ use App\Models\DetailPesanan;
 use App\Models\ModelPigura;
 use App\Models\Pesanan;
 use App\Models\PiguraStandar;
+use App\Models\Promosi;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -60,18 +61,24 @@ class PesananService
     /**
      * Harga satuan dihitung di server (bukan dari input form), lalu disimpan sebagai snapshot di detail_pesanan:
      * standar = harga model_pigura + biaya ukuran pigura_standar, custom = harga model_pigura.
+     * Bila promosi aktif dipilih dan memenuhi syarat item, potongan langsung diterapkan di sini.
      */
-    public function hargaSatuan(string $jenis, array $item): float
+    public function hargaSatuan(string $jenis, array $item, ?Promosi $promosi = null): float
     {
         $hargaModel = (float) ModelPigura::findOrFail($item['model_id'])->harga;
+        $hargaDasar = $hargaModel;
 
         if ($jenis === 'standar') {
             $hargaUkuran = (float) PiguraStandar::findOrFail($item['pigura_standar_id'])->harga;
-
-            return $hargaModel + $hargaUkuran;
+            $hargaDasar = $hargaModel + $hargaUkuran;
         }
 
-        return $hargaModel;
+        if ($promosi) {
+            $potongan = $promosi->hitungPotonganSatuan($hargaDasar, $jenis, (int) $item['model_id']);
+            return max(0.0, round($hargaDasar - $potongan, 2));
+        }
+
+        return $hargaDasar;
     }
 
     /**
@@ -81,6 +88,9 @@ class PesananService
     public function simpan(array $header, array $items, string $asal): Pesanan
     {
         $jenis = $header['jenis'];
+        $promosi = ! empty($header['promosi_id'])
+            ? Promosi::sedangBerlaku()->find((int) $header['promosi_id'])
+            : null;
         $baris = [];
 
         foreach ($items as $it) {
@@ -92,17 +102,18 @@ class PesananService
                 'panjang_cm'        => $jenis === 'custom' ? ($it['panjang_cm'] ?? null) : null,
                 'lebar_cm'          => $jenis === 'custom' ? ($it['lebar_cm'] ?? null) : null,
                 'jumlah'            => (int) $it['jumlah'],
-                'harga_satuan'      => $this->hargaSatuan($jenis, $it),
+                'harga_satuan'      => $this->hargaSatuan($jenis, $it, $promosi),
             ];
         }
 
         for ($coba = 1; ; $coba++) {
             try {
-                return DB::transaction(function () use ($header, $baris, $asal) {
+                return DB::transaction(function () use ($header, $baris, $asal, $promosi) {
                     $pesanan = new Pesanan();
                     $pesanan->forceFill([
                         'no_nota'          => $this->buatNoNota(),
                         'pelanggan_id'     => $header['pelanggan_id'],
+                        'promosi_id'       => $promosi?->id,
                         'jenis'            => $header['jenis'],
                         'asal'             => $asal,
                         'status'           => 'menunggu_konfirmasi',

@@ -9,6 +9,7 @@ use App\Models\ModelPigura;
 use App\Models\Pelanggan;
 use App\Models\Pesanan;
 use App\Models\PiguraStandar;
+use App\Models\Promosi;
 use App\Services\PesananService;
 use App\Support\PesanDb;
 use Illuminate\Database\QueryException;
@@ -30,12 +31,14 @@ class PesananSayaController extends Controller
         return view('pesanan.saya.index', compact('pesanan'));
     }
 
-    // View: pesanan.saya.create — $models (aktif + warna), $standar (tanpa kolom stok — ERD 6.4)
-    public function create()
+    // View: pesanan.saya.create — $models (aktif + warna), $standar (tanpa kolom stok — ERD 6.4), $promosiAktif
+    public function create(Request $request)
     {
         return view('pesanan.saya.create', [
-            'models'  => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
-            'standar' => PiguraStandar::orderBy('id')->get(['id', 'ukuran', 'harga']),
+            'models'           => ModelPigura::where('aktif', true)->with('warna')->orderBy('nama')->get(),
+            'standar'          => PiguraStandar::orderBy('id')->get(['id', 'ukuran', 'harga']),
+            'promosiAktif'     => Promosi::with('modelPigura')->sedangBerlaku()->where('nilai_potongan', '>', 0)->orderByDesc('id')->get(),
+            'promosiTerpilih'  => $request->query('promosi_id'),
         ]);
     }
 
@@ -59,6 +62,7 @@ class PesananSayaController extends Controller
     {
         $this->pastikanMilikSaya($pesanan);
         $pesanan->load([
+            'promosi.modelPigura',
             'detail.modelPigura',
             'detail.warna',
             'detail.piguraStandar',

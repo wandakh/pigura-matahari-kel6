@@ -85,4 +85,35 @@ class PromosiTest extends TestCase
             'selesai' => today()->addDays(7)->toDateString(),
         ]);
     }
+
+    public function test_pemilik_simpan_aturan_potongan_persen_dan_tolak_persen_lebih_dari_100(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $judul = 'Diskon Custom ' . uniqid();
+
+        $this->actingAs($pemilik)
+            ->post(route('crm.promosi.store'), [
+                'judul'          => $judul,
+                'jenis_potongan' => 'persen',
+                'nilai_potongan' => 120,
+                'berlaku_untuk'  => 'custom',
+            ])
+            ->assertSessionHasErrors('nilai_potongan');
+
+        $this->actingAs($pemilik)
+            ->post(route('crm.promosi.store'), [
+                'judul'          => $judul,
+                'jenis_potongan' => 'persen',
+                'nilai_potongan' => 15,
+                'berlaku_untuk'  => 'custom',
+            ])
+            ->assertRedirect(route('crm.promosi.index'));
+
+        $this->assertDatabaseHas('promosi', [
+            'judul'          => $judul,
+            'jenis_potongan' => 'persen',
+            'nilai_potongan' => 15,
+            'berlaku_untuk'  => 'custom',
+        ]);
+    }
 }

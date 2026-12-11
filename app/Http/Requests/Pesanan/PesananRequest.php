@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Pesanan;
 
+use App\Models\Promosi;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class PesananRequest extends FormRequest
 
         return [
             'jenis'                => ['required', 'in:standar,custom'],
+            'promosi_id'           => ['nullable', 'integer', 'exists:promosi,id'],
             'mode_pelanggan'       => $staf ? ['nullable', 'in:lama,baru'] : ['prohibited'],
             'pelanggan_id'         => $staf
                 ? ($modeBaru ? ['nullable'] : ['required', 'integer', 'exists:pelanggan,id'])
@@ -67,6 +69,13 @@ class PesananRequest extends FormRequest
                     ->whereIn('id', $warnaIds)
                     ->pluck('model_id', 'id');
 
+            if ($this->filled('promosi_id') && is_numeric($this->input('promosi_id'))) {
+                $promoAktif = Promosi::sedangBerlaku()->whereKey((int) $this->input('promosi_id'))->exists();
+                if (! $promoAktif) {
+                    $v->errors()->add('promosi_id', 'Promosi yang dipilih sudah tidak aktif atau di luar periode berlaku.');
+                }
+            }
+
             foreach ($items as $i => $item) {
                 if (! isset($item['model_id'], $item['warna_id']) || ! is_numeric($item['model_id']) || ! is_numeric($item['warna_id'])) {
                     continue;
@@ -83,6 +92,6 @@ class PesananRequest extends FormRequest
     /** Data header pesanan yang sudah tervalidasi. */
     public function headerData(): array
     {
-        return $this->safe()->only(['jenis', 'pelanggan_id', 'target_selesai', 'catatan_khusus', 'kontak_dihubungi']);
+        return $this->safe()->only(['jenis', 'promosi_id', 'pelanggan_id', 'target_selesai', 'catatan_khusus', 'kontak_dihubungi']);
     }
 }

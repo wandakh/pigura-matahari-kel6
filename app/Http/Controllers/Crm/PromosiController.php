@@ -4,28 +4,31 @@ namespace App\Http\Controllers\Crm;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\PromosiRequest;
+use App\Models\ModelPigura;
 use App\Models\Promosi;
 
 class PromosiController extends Controller
 {
-    // View: crm.promosi.index — $promosi (paginator, relasi pembuat)   [pemilik]
+    // View: crm.promosi.index — $promosi (paginator, relasi pembuat & modelPigura)   [pemilik]
     public function index()
     {
-        $promosi = Promosi::with('pembuat')->orderByDesc('id')->paginate(10);
+        $promosi = Promosi::with(['pembuat', 'modelPigura'])->orderByDesc('id')->paginate(10);
 
         return view('crm.promosi.index', compact('promosi'));
     }
 
-    // View: crm.promosi.create
+    // View: crm.promosi.create — $models
     public function create()
     {
-        return view('crm.promosi.create');
+        $models = ModelPigura::where('aktif', true)->orderBy('nama')->get(['id', 'nama']);
+
+        return view('crm.promosi.create', compact('models'));
     }
 
     public function store(PromosiRequest $request)
     {
         $promosi = new Promosi();
-        $promosi->forceFill($request->validated() + [
+        $promosi->forceFill($request->dataTersimpan() + [
             'dibuat_oleh' => auth()->id(),
             'aktif'       => true,
         ])->save();
@@ -33,15 +36,17 @@ class PromosiController extends Controller
         return redirect()->route('crm.promosi.index')->with('sukses', 'Promosi dibuat.');
     }
 
-    // View: crm.promosi.edit — $promosi
+    // View: crm.promosi.edit — $promosi, $models
     public function edit(Promosi $promosi)
     {
-        return view('crm.promosi.edit', compact('promosi'));
+        $models = ModelPigura::orderBy('nama')->get(['id', 'nama']);
+
+        return view('crm.promosi.edit', compact('promosi', 'models'));
     }
 
     public function update(PromosiRequest $request, Promosi $promosi)
     {
-        $promosi->forceFill($request->validated())->save();
+        $promosi->forceFill($request->dataTersimpan())->save();
 
         return redirect()->route('crm.promosi.index')->with('sukses', 'Promosi diperbarui.');
     }
@@ -57,11 +62,8 @@ class PromosiController extends Controller
     // View: crm.promosi.aktif — $promosi (koleksi promosi yang sedang berlaku)   [semua role login]
     public function aktif()
     {
-        $hariIni = today()->toDateString();
-
-        $promosi = Promosi::where('aktif', true)
-            ->where(fn ($q) => $q->whereNull('mulai')->orWhere('mulai', '<=', $hariIni))
-            ->where(fn ($q) => $q->whereNull('selesai')->orWhere('selesai', '>=', $hariIni))
+        $promosi = Promosi::with('modelPigura')
+            ->sedangBerlaku()
             ->orderByDesc('id')
             ->get();
 

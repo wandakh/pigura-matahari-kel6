@@ -77,7 +77,12 @@
             <x-ui.table>
                 <x-slot:toolbar>
                     <p class="text-[15px] font-medium text-ink-black">Item Pesanan</p>
-                    <span class="text-[12px] text-muted-gray">Dicatat oleh {{ $pesanan->pencatat?->nama ?? 'Belum dikonfirmasi' }}</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($pesanan->promosi)
+                            <x-ui.badge variant="accent">Promo: {{ $pesanan->promosi->judul }} ({{ $pesanan->promosi->labelPotongan() }})</x-ui.badge>
+                        @endif
+                        <span class="text-[12px] text-muted-gray">Dicatat oleh {{ $pesanan->pencatat?->nama ?? 'Belum dikonfirmasi' }}</span>
+                    </div>
                 </x-slot:toolbar>
                 <x-slot:head>
                     <th class="px-6 py-3.5">Model &amp; Warna</th>

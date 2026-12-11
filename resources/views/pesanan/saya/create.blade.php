@@ -16,6 +16,19 @@
         'ukuran' => $s->ukuran,
         'harga'  => (float) $s->harga,
     ])->values();
+
+    $promosiJson = $promosiAktif->map(fn ($p) => [
+        'id'             => $p->id,
+        'judul'          => $p->judul,
+        'jenis_potongan' => $p->jenis_potongan,
+        'nilai_potongan' => (float) $p->nilai_potongan,
+        'berlaku_untuk'  => $p->berlaku_untuk,
+        'model_id'       => $p->model_id ? (int) $p->model_id : null,
+        'label_potongan' => $p->labelPotongan(),
+        'label_cakupan'  => $p->labelCakupan(),
+    ])->values();
+
+    $promoDipilih = old('promosi_id', $promosiTerpilih ?? '');
 @endphp
 
     <x-ui.page-header
@@ -30,6 +43,7 @@
           action="{{ route('pesanan.saya.store') }}"
           data-models="{{ json_encode($modelsJson) }}"
           data-standar="{{ json_encode($standarJson) }}"
+          data-promosi="{{ json_encode($promosiJson) }}"
           class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         @csrf
 
@@ -54,6 +68,20 @@
                             min="{{ today()->toDateString() }}"
                             hint="Perkiraan kapan bingkai ingin digunakan." />
                     </div>
+
+                    @if ($promosiAktif->isNotEmpty())
+                        <div>
+                            <x-ui.select name="promosi_id" label="Gunakan Promosi (Opsional)">
+                                <option value="">-- Tanpa Promosi --</option>
+                                @foreach ($promosiAktif as $promo)
+                                    <option value="{{ $promo->id }}" @selected((string) $promoDipilih === (string) $promo->id)>
+                                        {{ $promo->judul }} — {{ $promo->labelPotongan() }} ({{ $promo->labelCakupan() }})
+                                    </option>
+                                @endforeach
+                            </x-ui.select>
+                            <p id="promo-status-note" class="hidden mt-1.5 pl-2 text-[12px] tracking-body-sm text-shop-violet"></p>
+                        </div>
+                    @endif
 
                     <x-ui.input
                         name="kontak_dihubungi"
@@ -92,8 +120,12 @@
         <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-8">
             <x-ui.card variant="dark" padding="lg">
                 <p class="text-[12px] tracking-body-sm text-pure-white/55">Estimasi Total Tagihan</p>
-                <p id="estimasi-total" class="mt-2 text-[30px] font-medium tracking-display text-pure-white">Rp 0</p>
-                <p id="estimasi-dp" class="mt-2 text-[13px] tracking-body text-pure-white/65">
+                <p id="estimasi-total" class="mt-2 text-[30px] font-medium tracking-display text-pure-white tabular-nums">Rp 0</p>
+                <div id="estimasi-potongan-wrap" class="hidden mt-2 space-y-0.5 text-[12px] tracking-body-sm tabular-nums">
+                    <p class="text-pure-white/60">Harga normal: <span id="estimasi-normal" class="line-through">Rp 0</span></p>
+                    <p class="text-shop-violet font-medium">Hemat promo: <span id="estimasi-potongan">- Rp 0</span></p>
+                </div>
+                <p id="estimasi-dp" class="mt-2 text-[13px] tracking-body text-pure-white/65 tabular-nums">
                     Minimal DP (25%): Rp 0
                 </p>
 
@@ -119,19 +151,39 @@
         const form = document.getElementById('form-pesanan-daring');
         const models = JSON.parse(form?.dataset.models || '[]');
         const standar = JSON.parse(form?.dataset.standar || '[]');
+        const semuaPromo = JSON.parse(form?.dataset.promosi || '[]');
         const jenisSelect = document.getElementById('jenis');
+        const promoSelect = document.getElementById('promosi_id');
+        const promoNoteEl = document.getElementById('promo-status-note');
         const container = document.getElementById('daftar-item');
         const btnTambah = document.getElementById('btn-tambah-item');
         const totalEl = document.getElementById('estimasi-total');
+        const normalEl = document.getElementById('estimasi-normal');
+        const potonganEl = document.getElementById('estimasi-potongan');
+        const potonganWrap = document.getElementById('estimasi-potongan-wrap');
         const dpEl = document.getElementById('estimasi-dp');
 
         let rowIndex = 0;
 
         const fmtRp = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
 
+        const hitungPotonganItem = (promo, hargaDasar, jenis, modelId) => {
+            if (!promo || Number(promo.nilai_potongan) <= 0 || hargaDasar <= 0) return 0;
+            if (promo.berlaku_untuk !== 'semua' && promo.berlaku_untuk !== jenis) return 0;
+            if (promo.model_id !== null && Number(promo.model_id) !== Number(modelId)) return 0;
+            const nilai = Number(promo.nilai_potongan);
+            const pot = promo.jenis_potongan === 'persen'
+                ? Math.round(hargaDasar * (nilai / 100) * 100) / 100
+                : nilai;
+            return Math.min(hargaDasar, Math.max(0, pot));
+        };
+
         const hitungTotal = () => {
             const jenis = jenisSelect?.value || 'standar';
-            let total = 0;
+            const promoAktif = semuaPromo.find((p) => Number(p.id) === Number(promoSelect?.value || 0)) || null;
+            let totalNormal = 0;
+            let totalPotongan = 0;
+            let totalAkhir = 0;
 
             container.querySelectorAll('[data-item-row]').forEach((row) => {
                 const qty = Math.max(1, Number(row.querySelector('[data-field="jumlah"]')?.value || 1));
@@ -139,25 +191,47 @@
                 const m = models.find((x) => Number(x.id) === mid);
                 const hargaModel = m ? Number(m.harga) : 0;
 
-                let satuan = hargaModel;
+                let satuanDasar = hargaModel;
                 if (jenis === 'standar') {
                     const sid = Number(row.querySelector('[data-field="pigura_standar_id"]')?.value || 0);
                     const s = standar.find((x) => Number(x.id) === sid);
                     const biayaUkuran = s ? Number(s.harga) : 0;
-                    satuan = hargaModel + biayaUkuran;
+                    satuanDasar = hargaModel + biayaUkuran;
                 }
 
-                const subtotal = satuan * qty;
-                total += subtotal;
+                const potSatuan = hitungPotonganItem(promoAktif, satuanDasar, jenis, mid);
+                const satuanAkhir = Math.max(0, satuanDasar - potSatuan);
+                const subtotal = satuanAkhir * qty;
+
+                totalNormal += satuanDasar * qty;
+                totalPotongan += potSatuan * qty;
+                totalAkhir += subtotal;
 
                 const ringkasanEl = row.querySelector('[data-item-ringkasan]');
                 if (ringkasanEl) {
-                    ringkasanEl.textContent = `Harga satuan: ${fmtRp(satuan)} · Subtotal (${qty}×): ${fmtRp(subtotal)}`;
+                    ringkasanEl.textContent = potSatuan > 0
+                        ? `Harga satuan: ${fmtRp(satuanAkhir)} (diskon ${fmtRp(potSatuan)}/pcs) · Subtotal (${qty}×): ${fmtRp(subtotal)}`
+                        : `Harga satuan: ${fmtRp(satuanAkhir)} · Subtotal (${qty}×): ${fmtRp(subtotal)}`;
                 }
             });
 
-            if (totalEl) totalEl.textContent = fmtRp(total);
-            if (dpEl) dpEl.textContent = 'Minimal DP (25%): ' + fmtRp(Math.ceil(total * 0.25));
+            if (promoNoteEl) {
+                if (!promoAktif) {
+                    promoNoteEl.classList.add('hidden');
+                } else if (totalPotongan > 0) {
+                    promoNoteEl.textContent = `Promo diterapkan: hemat ${fmtRp(totalPotongan)} (${promoAktif.label_potongan}).`;
+                    promoNoteEl.classList.remove('hidden');
+                } else {
+                    promoNoteEl.textContent = `Promo "${promoAktif.judul}" hanya berlaku untuk ${promoAktif.label_cakupan}.`;
+                    promoNoteEl.classList.remove('hidden');
+                }
+            }
+
+            if (potonganWrap) potonganWrap.classList.toggle('hidden', totalPotongan <= 0);
+            if (normalEl) normalEl.textContent = fmtRp(totalNormal);
+            if (potonganEl) potonganEl.textContent = '- ' + fmtRp(totalPotongan);
+            if (totalEl) totalEl.textContent = fmtRp(totalAkhir);
+            if (dpEl) dpEl.textContent = 'Minimal DP (25%): ' + fmtRp(Math.ceil(totalAkhir * 0.25));
         };
 
         const syncJenisFields = () => {
@@ -289,6 +363,7 @@
         };
 
         jenisSelect?.addEventListener('change', syncJenisFields);
+        promoSelect?.addEventListener('change', hitungTotal);
         btnTambah?.addEventListener('click', tambahBaris);
 
         tambahBaris();

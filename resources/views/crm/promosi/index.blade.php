@@ -67,6 +67,7 @@
 
             <x-slot:head>
                 <th class="px-6 py-3.5">Judul &amp; Ringkasan</th>
+                <th class="px-6 py-3.5">Potongan &amp; Berlaku</th>
                 <th class="px-6 py-3.5">Periode</th>
                 <th class="px-6 py-3.5">Status</th>
                 <th class="px-6 py-3.5 text-right">Aksi</th>
@@ -87,6 +88,11 @@
                                 Dibuat oleh {{ $item->pembuat->nama }}
                             </p>
                         @endif
+                    </td>
+
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <x-ui.badge :variant="$item->nilai_potongan > 0 ? 'accent' : 'neutral'">{{ $item->labelPotongan() }}</x-ui.badge>
+                        <p class="mt-1 text-[12px] text-muted-gray">{{ $item->labelCakupan() }}</p>
                     </td>
 
                     <td class="px-6 py-4 whitespace-nowrap text-[14px] tracking-body text-slate-ink">
