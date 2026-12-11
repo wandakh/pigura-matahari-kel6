@@ -22,7 +22,7 @@
                     <x-ui.select name="po_id" label="Pilih Purchase Order">
                         @foreach ($daftarPo as $po)
                             <option value="{{ $po->id }}" @selected($poTerpilih && $poTerpilih->id === $po->id)>
-                                {{ $po->no_po }} — {{ $po->distributor?->nama ?? '-' }} ({{ ucfirst($po->status) }})
+                                {{ $po->no_po }} · {{ $po->distributor?->nama ?? '-' }} ({{ \App\Models\PurchaseOrder::labelStatus($po->status) }})
                             </option>
                         @endforeach
                     </x-ui.select>
@@ -38,7 +38,7 @@
                         Item PO {{ $poTerpilih->no_po }}
                     </h2>
                     <p class="mt-1 text-[12px] text-muted-gray">
-                        Catatan penerimaan bersifat permanen (trigger database). Jika ada selisih di kemudian hari, gunakan menu Penyesuaian Stok.
+                        Catatan penerimaan bersifat permanen. Untuk item yang memiliki harga kesepakatan, biaya pembelian otomatis dicatat ke Pengeluaran (Bahan Baku) di Laporan Keuangan.
                     </p>
                 </x-slot:header>
 
@@ -64,6 +64,9 @@
                                     <p class="text-[15px] font-medium text-ink-black">{{ $namaBarang }}</p>
                                     <p class="text-[12px] text-muted-gray">
                                         Dipesan: {{ $d->jumlah }} &middot; Sudah diterima: {{ $sudah }} &middot; Sisa: {{ $sisa }}
+                                        @if ($d->harga_kesepakatan !== null && (float) $d->harga_kesepakatan > 0)
+                                            &middot; Harga: Rp {{ number_format((float) $d->harga_kesepakatan, 0, ',', '.') }}
+                                        @endif
                                     </p>
                                 </div>
                                 <div class="sm:col-span-5">
