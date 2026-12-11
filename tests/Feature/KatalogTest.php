@@ -148,4 +148,29 @@ class KatalogTest extends TestCase
         Storage::disk('public')->assertMissing($fotoAwal);
         Storage::disk('public')->assertExists($fotoBaru);
     }
+
+    public function test_katalog_menandai_model_yang_sedang_promo(): void
+    {
+        $pemilik = $this->buatUser('pemilik');
+        $modelPromo = $this->buatModel(['nama' => 'Model Promo Khusus ' . uniqid(), 'harga' => 100000]);
+        $modelBiasa = $this->buatModel(['nama' => 'Model Tanpa Promo ' . uniqid(), 'harga' => 80000]);
+
+        DB::table('promosi')->insert([
+            'dibuat_oleh'    => $pemilik->id,
+            'judul'          => 'Promo Uji Katalog',
+            'jenis_potongan' => 'persen',
+            'nilai_potongan' => 20,
+            'berlaku_untuk'  => 'semua',
+            'model_id'       => $modelPromo,
+            'aktif'          => 1,
+        ]);
+
+        $this->actingAs($this->buatUser('pelanggan'))
+            ->get(route('crm.katalog'))
+            ->assertOk()
+            ->assertSee('Sedang Promo')
+            ->assertSee('Promo &middot; Diskon 20%', false)
+            ->assertSee('Rp 80.000')
+            ->assertSee('Promo Uji Katalog');
+    }
 }
