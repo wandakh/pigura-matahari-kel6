@@ -12,18 +12,20 @@ class RoleMiddleware
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (! Auth::check()) {
-            if ($request->expectsJson()) {
+        $user = $request->user();
+
+        if (! $user) {
+            if ($request->is('api/*') || $request->expectsJson()) {
                 abort(401, 'Unauthenticated.');
             }
 
             return redirect()->route('login');
         }
 
-        if (! in_array(Auth::user()->role, $roles, true)) {
+        if (! in_array($user->role, $roles, true)) {
             Log::warning('Akses ditolak oleh RoleMiddleware.', [
-                'user_id' => Auth::id(),
-                'role' => Auth::user()->role,
+                'user_id' => $user->id,
+                'role' => $user->role,
                 'required_roles' => $roles,
                 'path' => $request->path(),
                 'method' => $request->method(),
