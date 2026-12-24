@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class BahanBaku extends Model
+{
+    protected $table = 'bahan_baku';
+
+    public $timestamps = false;
+
+    protected $fillable = [
+        'nama', 'satuan', 'batas_minimum',
+    ];
+
+  
+    public function detailPo(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Models\DetailPo::class, 'bahan_baku_id');
+    }
+
+}

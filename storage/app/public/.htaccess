@@ -1,0 +1,12 @@
+# Prevent script execution inside public uploaded storage directory
+Options -Indexes -ExecCGI
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+<FilesMatch "\.(php|phtml|phar|php[3-8]|cgi|pl|py|sh|exe|bat|cmd|svg|html|htm)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>

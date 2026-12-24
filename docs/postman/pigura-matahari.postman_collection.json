@@ -1,0 +1,589 @@
+{
+  "info": {
+    "_postman_id": "a6f7c210-6b4e-4d89-9f21-8c340e91a606",
+    "name": "Pigura Matahari REST API (Kelompok 6)",
+    "description": "Koleksi REST API Sistem Informasi Operasional Pigura Matahari Purwokerto.\n\nCara pakai:\n1. Ubah variabel koleksi `base_url` ke domain Railway (contoh: `https://nama-app.up.railway.app`) atau `http://127.0.0.1:8000` untuk lokal.\n2. Jalankan salah satu request Login di folder `01. Health & Auth` — Bearer `token` otomatis tersimpan ke variabel koleksi.\n3. Jalankan endpoint lainnya (variabel `pesanan_id` dan `pembayaran_id` juga tersimpan otomatis setelah membuat pesanan/pembayaran).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pesanan_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "pembayaran_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check API & Database",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/health"
+          }
+        },
+        {
+          "name": "Login (Pemilik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pemilik\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Karyawan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"karyawan1\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Pelanggan — Username atau Email)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"pelanggan1@piguramatahari.id\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register Pelanggan Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('token', res.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Siti Aminah\",\n  \"username\": \"sitiaminah\",\n  \"email\": \"siti@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"no_hp\": \"081234567899\",\n  \"alamat\": \"Jl. Jenderal Sudirman, Purwokerto\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Profil Pengguna Login (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Logout (Cabut Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Katalog & CRM",
+      "item": [
+        {
+          "name": "Lihat Katalog Model Pigura (Publik)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/katalog"
+          }
+        },
+        {
+          "name": "Detail Model Pigura",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/katalog/1"
+          }
+        },
+        {
+          "name": "Daftar Promosi Aktif (Publik)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/promosi"
+          }
+        },
+        {
+          "name": "Tambah Model Pigura + Foto (Pemilik)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama", "value": "Pigura Ukir Klasik", "type": "text" },
+                { "key": "deskripsi", "value": "Bingkai motif ukir klasik untuk foto keluarga", "type": "text" },
+                { "key": "harga", "value": "55000", "type": "text" },
+                { "key": "warna[]", "value": "Emas", "type": "text" },
+                { "key": "warna[]", "value": "Cokelat Tua", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/katalog"
+          }
+        },
+        {
+          "name": "Daftar Pelanggan (Staf)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/pelanggan"
+          }
+        },
+        {
+          "name": "Tambah Pelanggan Baru (Staf)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"Studio Foto Nusantara\",\n  \"jenis\": \"reseller\",\n  \"no_hp\": \"081390001122\",\n  \"alamat\": \"Purwokerto Timur\"\n}"
+            },
+            "url": "{{base_url}}/api/pelanggan"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Pesanan & Pembayaran",
+      "item": [
+        {
+          "name": "Daftar Akun Pembayaran Aktif",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/akun-pembayaran"
+          }
+        },
+        {
+          "name": "Daftar Pesanan",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/pesanan"
+          }
+        },
+        {
+          "name": "Buat Pesanan Daring Custom (Pelanggan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.pesanan && res.data.pesanan.id) {",
+                  "  pm.collectionVariables.set('pesanan_id', String(res.data.pesanan.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"custom\",\n  \"catatan_khusus\": \"Packing bubble wrap tebal\",\n  \"items\": [\n    {\n      \"model_id\": 1,\n      \"warna_id\": 1,\n      \"panjang_cm\": 30,\n      \"lebar_cm\": 40,\n      \"jumlah\": 2\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/pesanan"
+          }
+        },
+        {
+          "name": "Buat Pesanan Toko Standar (Staf)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.pesanan && res.data.pesanan.id) {",
+                  "  pm.collectionVariables.set('pesanan_id', String(res.data.pesanan.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"standar\",\n  \"pelanggan_id\": 1,\n  \"items\": [\n    {\n      \"model_id\": 1,\n      \"warna_id\": 1,\n      \"pigura_standar_id\": 1,\n      \"jumlah\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/pesanan"
+          }
+        },
+        {
+          "name": "Detail Pesanan & Tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}"
+          }
+        },
+        {
+          "name": "Konfirmasi Pesanan (Staf — sp_terima_pesanan)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}/konfirmasi"
+          }
+        },
+        {
+          "name": "Ubah Status Pesanan (Staf)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"dikerjakan\"\n}"
+            },
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}/status"
+          }
+        },
+        {
+          "name": "Catat Pembayaran Toko (Staf)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.pembayaran && res.data.pembayaran.id) {",
+                  "  pm.collectionVariables.set('pembayaran_id', String(res.data.pembayaran.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis\": \"dp\",\n  \"metode\": \"tunai\",\n  \"nominal\": 50000\n}"
+            },
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}/pembayaran"
+          }
+        },
+        {
+          "name": "Unggah Bukti Pembayaran Daring (Pelanggan — multipart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('pembayaran_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "jenis", "value": "dp", "type": "text" },
+                { "key": "metode", "value": "transfer", "type": "text" },
+                { "key": "nominal", "value": "50000", "type": "text" },
+                { "key": "akun_pembayaran_id", "value": "1", "type": "text" },
+                { "key": "no_referensi", "value": "TRF-20261224-001", "type": "text" },
+                { "key": "bukti", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}/pembayaran"
+          }
+        },
+        {
+          "name": "Verifikasi Pembayaran (Staf)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aksi\": \"terima\"\n}"
+            },
+            "url": "{{base_url}}/api/pembayaran/{{pembayaran_id}}/verifikasi"
+          }
+        },
+        {
+          "name": "Batalkan Pesanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/pesanan/{{pesanan_id}}/batalkan"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Stok & Gudang (Staf)",
+      "item": [
+        {
+          "name": "Stok Pigura Standar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/stok/pigura-standar"
+          }
+        },
+        {
+          "name": "Stok Bahan Baku",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/stok/bahan-baku"
+          }
+        },
+        {
+          "name": "Daftar Stok Menipis",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/stok/menipis"
+          }
+        },
+        {
+          "name": "Daftar Distributor",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/stok/distributor"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Keuangan (Pemilik)",
+      "item": [
+        {
+          "name": "Dashboard Keuangan",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/keuangan/dashboard"
+          }
+        },
+        {
+          "name": "Daftar Pengeluaran",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/keuangan/pengeluaran"
+          }
+        },
+        {
+          "name": "Catat Pengeluaran Baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kategori\": \"operasional\",\n  \"tanggal\": \"2026-12-24\",\n  \"nominal\": 50000,\n  \"keterangan\": \"Pembelian plastik packing & lakban\"\n}"
+            },
+            "url": "{{base_url}}/api/keuangan/pengeluaran"
+          }
+        },
+        {
+          "name": "Laporan Keuangan (Harian & Bulanan)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/keuangan/laporan"
+          }
+        }
+      ]
+    }
+  ]
+}
