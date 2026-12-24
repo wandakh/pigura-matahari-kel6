@@ -33,4 +33,9 @@ if (is_string($sslCaPem) && trim($sslCaPem) !== '') {
     $_SERVER['MYSQL_ATTR_SSL_CA'] = $caFile;
 }
 
+// Vercel menjalankan entrypoint di /api/index.php sehingga Symfony Request mengira basePath = /api
+// dan memotong prefix /api dari semua route /api/*. Reset ke /index.php agar route REST API cocok.
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 require __DIR__ . '/../public/index.php';
