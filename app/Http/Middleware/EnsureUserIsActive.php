@@ -22,13 +22,18 @@ class EnsureUserIsActive
                 'ip' => $request->ip(),
             ]);
 
+            if ($request->is('api/*') || $request->expectsJson() || ! $request->hasSession()) {
+                $token = $user->currentAccessToken();
+                if ($token && method_exists($token, 'delete')) {
+                    $token->delete();
+                }
+
+                abort(403, 'Akun Anda telah dinonaktifkan.');
+            }
+
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-
-            if ($request->expectsJson()) {
-                abort(403, 'Akun Anda telah dinonaktifkan.');
-            }
 
             return redirect()
                 ->route('login')
