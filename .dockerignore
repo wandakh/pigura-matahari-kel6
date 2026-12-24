@@ -25,6 +25,9 @@ phpunit.xml
 _ide_helper.php
 _ide_helper_custom.php
 *.zip
+*.mp4
+*.mov
 *.log
+naskah-voiceover.md
 Thumbs.db
 .DS_Store

@@ -15,6 +15,10 @@ mkdir -p \
 
 chown -R www-data:www-data /app/storage /app/bootstrap/cache
 chmod -R ug+rwx /app/storage /app/bootstrap/cache
+# Pastikan user nginx (Alpine) bisa membaca file publik di Railway Volume, sedangkan private tetap terkunci.
+chmod a+rx /app/storage /app/storage/app
+chmod -R a+rX /app/storage/app/public
+chmod 770 /app/storage/app/private
 
 echo "[startup] Membuat ulang symlink public/storage..."
 rm -rf /app/public/storage /app/public/hot
@@ -30,5 +34,5 @@ echo "[startup] Mengonfigurasi Nginx pada port ${PORT}..."
 envsubst '${PORT}' < /etc/nginx/templates/default.conf.template > /etc/nginx/http.d/default.conf
 
 echo "[startup] Menjalankan PHP-FPM dan Nginx..."
-php-fpm -D
+php-fpm -F &
 exec nginx -g "daemon off;"
