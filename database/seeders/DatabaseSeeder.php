@@ -10,6 +10,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(DataReferensiSeeder::class);
+
         $this->seedUser('pemilik', 'Pemilik Pigura Matahari', 'pemilik');
         $this->seedUser('karyawan1', 'Staf Toko 1', 'karyawan');
         $userPelanggan = $this->seedUser('pelanggan1', 'Budi Santoso', 'pelanggan', 'pelanggan1@piguramatahari.id');
